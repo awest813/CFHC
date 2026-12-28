@@ -288,6 +288,7 @@ public final class SeasonController {
     }
 
     private void handleCoachCarousel(SeasonAdvanceResult.Builder result) {
+        CoachMarket.placeFiredUser(league);
         league.coachCarousel();
         league.currentWeek++;
         result.weekAdvanced();
@@ -295,6 +296,7 @@ public final class SeasonController {
     }
 
     private void handleHireAssistants(SeasonAdvanceResult.Builder result) {
+        league.cpuCoordinatorHires();
         if (league.userTeam != null && league.userTeam.isUserControlled()) {
             bridge.showCoordinatorHiringDialog();
             result.needsDialog(SeasonAdvanceResult.DialogType.COORDINATOR_HIRING, null);

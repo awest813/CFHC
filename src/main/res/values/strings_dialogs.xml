@@ -8,8 +8,6 @@
     <string name="dlg_score_separator">–</string>
     <string name="dlg_coach_retired">Retired</string>
     <string name="dlg_coach_unemployed">Unemployed</string>
-    <string name="dlg_carousel_current">Current</string>
-    <string name="dlg_carousel_decline">Decline offers</string>
     <string name="dlg_portal_count">%d in the portal</string>
 
     <!-- Box score -->
@@ -47,7 +45,6 @@
     <string name="dlg_settings_game_editor">Game Editor (Beta)</string>
     <string name="dlg_settings_fix_bowls">Fix Bowl Names</string>
     <string name="dlg_settings_convert_pro_rel">Convert to Pro-Rel</string>
-    <string name="dlg_settings_resign">Resign from Job</string>
 
     <!-- Team strategy -->
     <string name="dlg_strategy_offense">Offensive identity</string>
@@ -104,4 +101,44 @@
     <string name="news_show_less">Show less</string>
     <string name="dlg_scores_empty">No games are set for this week yet.</string>
     <string name="dlg_history_empty">League History\nNo seasons completed yet.\nChampions and award winners appear here after the first season.</string>
+
+    <!-- Contract, job offers and coordinator hires -->
+    <string name="contract_years_left">Years left</string>
+    <string name="contract_salary">Salary a year</string>
+    <string name="contract_approval">AD approval</string>
+    <string name="contract_status">Job status</string>
+    <string name="contract_let_go">Let go</string>
+    <string name="contract_news">Coaching news</string>
+    <string name="contract_open">Contract</string>
+    <string name="offer_title">Job offers</string>
+    <string name="offer_fired">%1$s has let you go. These schools want to talk.</string>
+    <string name="offer_rising">Your work at %1$s (prestige #%2$d) has been noticed.</string>
+    <string name="offer_new_coach">These schools would hand their program to a new coach.</string>
+    <string name="offer_line">%1$s · Prestige %2$d (#%3$d) · %4$s\n%5$s</string>
+    <string name="offer_lead">%1$s · %2$s last season. %3$s.</string>
+    <string name="offer_prestige">Prestige</string>
+    <string name="offer_step">Next to your job</string>
+    <string name="offer_contract">Contract</string>
+    <string name="offer_years">%1$d years</string>
+    <string name="offer_take">Take the job</string>
+    <string name="offer_back">Back</string>
+    <string name="offer_stay">Stay</string>
+    <string name="staff_subtitle">A coordinator\'s rating counts twice as much on game day as yours. His scheme should match yours.</string>
+    <string name="staff_line">%1$s · age %2$d\n%3$s</string>
+    <string name="staff_line_fits">%1$s · age %2$d\n%3$s, your scheme</string>
+    <string name="retire_title">Retirement</string>
+    <string name="retire_question">You are %1$d. You can keep coaching, hand over to a new coach in their thirties, or end your career here.</string>
+    <string name="retire_continue">Keep coaching</string>
+    <string name="retire_new_coach">New coach</string>
+    <string name="retire_now">Retire</string>
+    <string name="retire_exit">Exit game</string>
+    <string name="retire_new_coach_title">Next coach</string>
+    <string name="retire_new_coach_lead">%1$s retires. The next coach can start at %2$s or look for another school.</string>
+    <string name="retire_new_coach_stay">Start here</string>
+    <string name="retire_new_coach_look">Look elsewhere</string>
+    <string name="retire_win_pct">Winning percentage</string>
+    <string name="retire_titles">National titles</string>
+    <string name="retire_conf_titles">Conference titles</string>
+    <string name="retire_bowls">Bowl wins</string>
+    <string name="retire_seasons">Seasons</string>
 </resources>

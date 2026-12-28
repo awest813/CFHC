@@ -73,12 +73,4 @@ public class AiProgramFollowUpTest {
         kneel.invoke(g);
         assertEquals("never kneels into the end zone", 1, g.gameYardLine);
     }
-
-    @Test
-    public void earlyPromotion_neverPicksAWorseCoordinatorOverAnAvailableCoach() {
-        League l = newLeague(5153L);
-        Team t = l.getTeamList().get(5);
-        int[] wt = {1, 1, 1, 1};
-        assertTrue(League.bestCoordinatorOvr(t, wt) > 0);
-    }
 }

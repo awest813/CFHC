@@ -199,7 +199,6 @@ public class Team {
     public boolean fired;
     public boolean newContract;
     public boolean retired;
-    public String contractString;
 
     // Players on team — package-private for RosterManager/DepthChartManager.
     // Outside simulation/, use getTeam*()/addPlayer*()/clearAllRosters() (unmodifiable getters).
@@ -674,9 +673,6 @@ public class Team {
         fired = s.bool("fired", fired);
         newContract = s.bool("newContract", newContract);
         retired = s.bool("retired", retired);
-        if (s.has("contract")) {
-            contractString = s.str("contract", contractString);
-        }
         int[] pts = parseInts(s.str("prestigePts", ""));
         if (pts.length > 0) {
             prestigePts = pts;
@@ -752,9 +748,6 @@ public class Team {
         if (winStreak != null) {
             b.put("streak", winStreak.getStreakLength() + "," + winStreak.getStartYear() + ","
                     + winStreak.getEndYear() + "," + (winStreak.getTeam() != null ? winStreak.getTeam() : ""));
-        }
-        if (contractString != null) {
-            b.put("contract", contractString);
         }
         if (prestigePts != null) {
             StringBuilder sb = new StringBuilder();
@@ -847,7 +840,6 @@ public class Team {
         }
         out.put("redshirts", new ArrayList<>(redshirtList));
         out.put("campFocus", new ArrayList<>(trainingCampFocusNames));
-        out.put("contract", SaveStateCodec.optional(contractString));
         out.put("suspensionNews", SaveStateCodec.optional(suspensionNews));
         java.util.List<String> hist = new ArrayList<>();
         for (TeamHistoryRecord h : teamHistory) {
@@ -920,9 +912,6 @@ public class Team {
         if ((v = lists.get("campFocus")) != null) {
             trainingCampFocusNames.clear();
             trainingCampFocusNames.addAll(v);
-        }
-        if ((v = lists.get("contract")) != null) {
-            contractString = SaveStateCodec.optional(v);
         }
         if ((v = lists.get("suspensionNews")) != null) {
             suspensionNews = SaveStateCodec.optional(v);
@@ -5920,8 +5909,6 @@ public class Team {
     public void setOC(staff.OC oc) { this.OC = oc; }
     public staff.DC getDC() { return DC; }
     public void setDC(staff.DC dc) { this.DC = dc; }
-    public String getContractString() { return contractString; }
-    public void setContractString(String cs) { this.contractString = cs; }
 
     // Misc
     public String getSuspensionNews() { return suspensionNews; }

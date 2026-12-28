@@ -38,6 +38,9 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
 - Program money: `simulation.AthleticDepartment` owns every facility / NIL / stadium purchase and the gate multiplier;
   `Team.getBudgetPlan()` decides the order (user-picked, CPU via `cpuPlan`). `simulation.JobSecurity` is the single
   rule for mid-contract buyouts and the head-coach status label.
+- Coaching careers: `simulation.CoachReview` judges every contract (the same points feed `ContractView` on the coach screens),
+  `CoachMarket` fills head coaching jobs and makes and settles the user's offers, `StaffSearch` runs his coordinator hires.
+  Unanswered choices are settled by the engine (`CoachMarket.placeFiredUser`, `StaffSearch.settle`).
 - Transfer portal: `simulation.TransferPortal` owns who leaves, where they go, the user's offers and requests. It is open
   only at `SeasonFlowOrder.transferPortalWeek`; screens use `TransferPortalView`. Move players with
   `Team.adoptPlayer` (`Team.addPlayer` makes a copy). Hosts answer `GameUiBridge.transferPlayer` with

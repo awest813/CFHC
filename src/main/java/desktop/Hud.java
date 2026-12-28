@@ -208,6 +208,16 @@ final class Hud {
 
     /** Shows {@link #page} in a dialog that scrolls, with a Close button. */
     static void showPage(java.awt.Window owner, String title, JPanel page, int width, int height) {
+        javax.swing.JButton close = new javax.swing.JButton("Close");
+        DesktopTheme.styleSecondaryButton(close);
+        javax.swing.JDialog d = dialog(owner, title, page, width, height, close);
+        close.addActionListener(e -> d.dispose());
+        d.setVisible(true);
+    }
+
+    /** A modal dialog around {@link #page}, not shown yet; {@code buttons} line up on the right, the default one last. */
+    static javax.swing.JDialog dialog(java.awt.Window owner, String title, JPanel page, int width, int height,
+                                      javax.swing.JButton... buttons) {
         javax.swing.JDialog d = new javax.swing.JDialog(owner, title, java.awt.Dialog.ModalityType.APPLICATION_MODAL);
         d.setLayout(new BorderLayout());
         DesktopTheme.styleDialogContentPane(d.getContentPane());
@@ -218,20 +228,32 @@ final class Hud {
         scroll.getViewport().setBackground(DesktopTheme.windowBackground());
         scroll.getVerticalScrollBar().setUnitIncrement(16);
         d.add(scroll, BorderLayout.CENTER);
-        javax.swing.JButton close = new javax.swing.JButton("Close");
-        DesktopTheme.styleSecondaryButton(close);
-        close.addActionListener(e -> d.dispose());
-        JPanel footer = new JPanel(new BorderLayout());
-        footer.setOpaque(false);
-        footer.setBorder(BorderFactory.createEmptyBorder(8, 16, 12, 16));
-        footer.add(close, BorderLayout.EAST);
-        d.add(footer, BorderLayout.SOUTH);
-        DesktopTheme.installDialogKeys(d, close);
+        if (buttons.length > 0) {
+            JPanel footer = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 0));
+            footer.setOpaque(false);
+            footer.setBorder(BorderFactory.createEmptyBorder(8, 8, 12, 8));
+            for (javax.swing.JButton b : buttons) footer.add(b);
+            d.add(footer, BorderLayout.SOUTH);
+            DesktopTheme.installDialogKeys(d, buttons[buttons.length - 1]);
+        }
         d.pack();
         // As tall as the page needs, up to the given height.
         d.setSize(width, Math.min(height, d.getPreferredSize().height + 8));
         d.setLocationRelativeTo(owner);
-        d.setVisible(true);
+        return d;
+    }
+
+    /** A grid of facts: a muted label over a bold value. */
+    static JPanel facts(int columns, String... labelsAndValues) {
+        JPanel grid = new JPanel(new java.awt.GridLayout(0, columns, 12, 10));
+        grid.setOpaque(false);
+        for (int i = 0; i + 1 < labelsAndValues.length; i += 2) {
+            JPanel cell = stack(1);
+            cell.add(muted(labelsAndValues[i]));
+            cell.add(text(labelsAndValues[i + 1], LEAD, true, DesktopTheme.textPrimary()));
+            grid.add(cell);
+        }
+        return grid;
     }
 
     static JLabel pill(String s, Color color) {

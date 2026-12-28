@@ -2317,8 +2317,8 @@ public class League {
     }
 
     public void hireMissingCoaches() {
-        for(Team t : teamList) {
-            if(t.getHeadCoach() == null) coachHiringSingleTeam(t);
+        if (userTeam != null && userTeam.isUserControlled() && userTeam.getHeadCoach() != null) {
+            StaffSearch.settle(this, userTeam); // the user never answered: his staff stays on
         }
         coordinatorCarousel();
     }
@@ -4979,120 +4979,9 @@ public class League {
         }
     }
 
-    //COACHING CAROUSEL HIRING METHOD
-    //THIS METHOD TAKES THE COACH LIST CREATED AFTER FIRING AND PUTS IT INTO A POPULATION FOR TEAMS WITH NO COACHES TO HIRE FROM
-    /** Overall of the better of a team's coordinators, or -1 with none. */
-    static int bestCoordinatorOvr(Team t, int[] wt) {
-        int best = -1;
-        if (t.getOC() != null) best = Math.max(best, t.getOC().getStaffOverall(wt));
-        if (t.getDC() != null) best = Math.max(best, t.getDC().getStaffOverall(wt));
-        return best;
-    }
-
-    /** Best overall among fired head coaches eligible for {@code t} (not its own last coach). */
-    private int bestFiredCoachOvrFor(Team t, int[] wt) {
-        int best = -1;
-        for (Staff c : coachList) {
-            if (c == null) continue;
-            String prevTeam = c.team != null && c.team.getName() != null ? c.team.getName() : "N/A";
-            int o = c.getStaffOverall(wt);
-            if (o >= t.getMinCoachHireReq() && !t.getName().equals(prevTeam)) best = Math.max(best, o);
-        }
-        return best;
-    }
-
+    /** Every school without a head coach hires one (see {@link CoachMarket}). */
     public void coachCarousel() {
-        int[] ovr = {1,1,1,1};
-        Collections.sort(teamList, new CompTeamPrestige());
-        // The candidate loops walk copies: a hire removes the coach from its list,
-        // which used to skip the next candidate in line.
-        //Rising Star Coaches
-        for (Staff star : new ArrayList<>(coachStarList)) {
-            if (!holdsPost(star)) continue;
-            for (Team t : teamList) {
-                if (t.getHeadCoach() == null && star.getStaffOverall(ovr) >= t.getMinCoachHireReq() && t != star.team
-                        && SimRandom.nextDouble() > 0.66 && isRisingStarMove(star, t)) {
-                    hireRisingStar(t, star, false);
-                    break;
-                }
-            }
-        }
-
-        //Coaches who were fired previous years
-        Collections.sort(coachFreeAgents, new CompCoachOvr());
-        for (Staff c : new ArrayList<>(coachFreeAgents)) {
-            if (c.retired || !hasHeadCoachingRecord(c)) continue;
-            for (Team t : teamList) {
-                if (t.getHeadCoach() == null && c.getStaffOverall(ovr) >= t.getMinCoachHireReq() && SimRandom.nextDouble() < 0.60) {
-                    t.setHeadCoach(new HeadCoach(c, t));
-                    t.getHeadCoach().contractLength = 6;
-                    t.getHeadCoach().contractYear = 0;
-                    t.getHeadCoach().baselinePrestige = t.getTeamPrestige();
-                    t.getHeadCoach().team = t;
-                    coachFreeAgents.remove(c);
-                    newsStories.get(currentWeek + 1).add("Return to the Sidelines: " + t.getName() + ">After an extensive search for a new head coach, " + t.strRankTeamRecord() + " has hired " + t.getHeadCoach().name +
-                            " to lead the team. Head Coach " + t.getHeadCoach().name + " has been out of football, but is returning this season!");
-                    newsHeadlines.add(t.strRankTeamRecord() + " has hired unemployed " + t.getHeadCoach().name + " to lead the team.");
-
-                    t.newCoachDecisions();
-                    break;
-                }
-            }
-        }
-
-        //Assistants Promoted (early: only when the in-house coordinator is at
-        // least as good as the best fired head coach this program could hire in
-        // the next pass; it used to promote ~40% of openings blind)
-        for (int t = 0; t < teamList.size(); ++t) {
-            if (teamList.get(t).getHeadCoach() == null && SimRandom.nextDouble() > 0.60
-                    && bestCoordinatorOvr(teamList.get(t), ovr) >= bestFiredCoachOvrFor(teamList.get(t), ovr)) {
-                teamList.get(t).promoteCoach();
-                teamList.get(t).getHeadCoach().history.add("");
-                newsStories.get(currentWeek + 1).add("Coaching Promotion: " + teamList.get(t).getName() + ">Following the departure of their previous head coach, " + teamList.get(t).strRankTeamRecord() + " has promoted assistant " + teamList.get(t).getHeadCoach().name +
-                        " to lead the team.");
-                newsHeadlines.add(teamList.get(t).getName() + " has promoted coordinator " + teamList.get(t).getHeadCoach().name + " to Head Coach position.");
-            }
-        }
-
-        //Coaches who were fired
-        Collections.sort(coachList, new CompCoachOvr());
-        for (Staff c : new ArrayList<>(coachList)) {
-            if (c == null) {
-                continue;
-            }
-            String prevTeam = c.team != null && c.team.getName() != null ? c.team.getName() : "N/A";
-            for (Team t : teamList) {
-                if (t.getHeadCoach() == null && c.getStaffOverall(ovr) >= t.getMinCoachHireReq()
-                        && !t.getName().equals(prevTeam) && SimRandom.nextDouble() > 0.60) {
-
-                    newsStories.get(currentWeek + 1).add("Coaching Switch: " + t.getName() + ">After an extensive search for a new head coach, " + t.strRankTeamRecord() + " has hired " + c.name +
-                            " to lead the team. Head Coach " + c.name + " previously coached at " + prevTeam + ", before being let go this past season.");
-                    newsHeadlines.add(t.strRankTeamRecord() + " has hired recently fired " + c.name + ".");
-                    t.setHeadCoach(new HeadCoach(c, t));
-                    t.getHeadCoach().contractLength = 6;
-                    t.getHeadCoach().contractYear = 0;
-                    t.getHeadCoach().baselinePrestige = t.getTeamPrestige();
-                    t.getHeadCoach().team = t;
-                    coachList.remove(c);
-
-                    t.newCoachDecisions();
-                    break;
-                }
-            }
-        }
-
-        //Assistants Promoted
-        for (int t = 0; t < teamList.size(); ++t) {
-            if (teamList.get(t).getHeadCoach() == null) {
-                teamList.get(t).promoteCoach();
-                teamList.get(t).getHeadCoach().history.add("");
-                newsStories.get(currentWeek + 1).add("Coaching Promotion: " + teamList.get(t).getName() + ">Following the departure of their previous head coach, " + teamList.get(t).strRankTeamRecord() + " has promoted assistant " + teamList.get(t).getHeadCoach().name +
-                        " to lead the team.");
-                newsHeadlines.add(teamList.get(t).getName() + " has promoted coordinator " + teamList.get(t).getHeadCoach().name + " to Head Coach position.");
-            }
-        }
-
-
+        CoachMarket.fill(this, teamList);
     }
 
     /**
@@ -5113,127 +5002,10 @@ public class League {
                 || to.getConfPrestige() > cPres + 10 && to.getTeamPrestige() >= tmPres - 10;
     }
 
-    /**
-     * Hires a rising star away from their current job and backfills it. A head
-     * coach's old school usually promotes a coordinator; otherwise the job stays
-     * open for the rest of the carousel or, outside it ({@code fillVacancyNow}),
-     * is filled right away. A coordinator is replaced by an assistant of the
-     * program's calibre; the user's staff is left for the user to fill.
-     */
-    private void hireRisingStar(Team school, Staff star, boolean fillVacancyNow) {
-        final Team from = star.team;
-        final String pos = star.position;
-        HeadCoach hired = new HeadCoach(star, school);
-        school.setHeadCoach(hired);
-        hired.contractLength = 6;
-        hired.contractYear = 0;
-        hired.baselinePrestige = school.getTeamPrestige();
-        hired.team = school;
-        coachStarList.remove(star);
-        newsStories.get(currentWeek + 1).add("Rising Star Head Coach Hired: " + school.getName() + ">Coach " + hired.name + " has announced his departure from " +
-                from.getName() + " after being selected by " + school.strRankTeamRecord() + " as their new head coach. His previous track record has had him on the top list of many schools.");
-        newsHeadlines.add(hired.name + " has announced his departure from " + from.getName() + " after being selected by " + school.strRankTeamRecord());
-
-        if (pos.equals("HC")) {
-            from.setHeadCoach(null);
-            if (SimRandom.nextDouble() > (fillVacancyNow ? 0.25 : 0.20)) {
-                from.promoteCoach();
-                from.getHeadCoach().history.add("");
-                newsStories.get(currentWeek + 1).add("Replacement Promoted: " + from.getName() + ">" + from.strRankTeamRecord() +
-                        " hopes to continue their recent success, despite the recent loss of coach " + hired.name + ". The team has promoted his Coordinator " + from.getHeadCoach().name + " to the head coaching job at the school.");
-                newsHeadlines.add(from.getName() + " has promoted coordinator " + from.getHeadCoach().name + " to Head Coach position.");
-            } else if (fillVacancyNow) {
-                coachHiringSingleTeam(from);
-            }
-        } else if (pos.equals("OC")) {
-            from.setOC(null);
-            if (!from.isUserControlled()) {
-                from.setOC(new OC(getRandName(), from.assistantCoachStars(), 0, from));
-                newsStories.get(currentWeek + 1).add("Replacement Promoted: " + from.getName() + ">" + from.strRankTeamRecord() +
-                        " hopes to continue their recent success, despite the recent loss of OC " + hired.name + ". The team has promoted his assistant coach " + from.getOC().name + " to the Off Coordinator job at the school.");
-            }
-        } else if (pos.equals("DC")) {
-            from.setDC(null);
-            if (!from.isUserControlled()) {
-                from.setDC(new DC(getRandName(), from.assistantCoachStars(), 0, from));
-                newsStories.get(currentWeek + 1).add("Replacement Promoted: " + from.getName() + ">" + from.strRankTeamRecord() +
-                        " hopes to continue their recent success, despite the recent loss of DC " + hired.name + ". The team has promoted his assistant coach " + from.getDC().name + " to the Def Coordinator job at the school.");
-            }
-        }
-        school.newCoachDecisions();
-    }
-
-    //Hiring method for teams that get poached
+    /** Fills one school's opening, as in the carousel. */
     public void coachHiringSingleTeam(Team school) {
-        if (school == null) {
-            return;
-        }
-        int[] ovr = {1,1,1,1};
-        //Rising Star Coaches
-        for (Staff c : new ArrayList<>(coachStarList)) {
-            if (!holdsPost(c) || c.team == school) {
-                continue;
-            }
-            if (c.getStaffOverall(ovr) >= school.getMinCoachHireReq() && SimRandom.nextDouble() > 0.60 && isRisingStarMove(c, school)) {
-                hireRisingStar(school, c, true);
-                break;
-            }
-        }
-
-        if (school.getHeadCoach() == null) {
-            //Coaches who were fired previous years
-            Collections.sort(coachFreeAgents, new CompCoachOvr());
-            for (Staff c : new ArrayList<>(coachFreeAgents)) {
-                if (!c.retired && hasHeadCoachingRecord(c) && c.getStaffOverall(ovr) >= school.getMinCoachHireReq() && SimRandom.nextDouble() < 0.65) {
-                    school.setHeadCoach(new HeadCoach(c, school));
-                    school.getHeadCoach().contractLength = 6;
-                    school.getHeadCoach().contractYear = 0;
-                    school.getHeadCoach().baselinePrestige = school.getTeamPrestige();
-                    school.getHeadCoach().team = school;
-                    coachFreeAgents.remove(c);
-                    newsStories.get(currentWeek + 1).add("Back to Coaching: " + school.getName() + ">After an extensive search for a new head coach, " + school.getName() + " has hired " + school.getHeadCoach().name +
-                            " to lead the team. Head Coach " + school.getHeadCoach().name + " has been out of football, but is returning this upcoming season!");
-                    newsHeadlines.add(school.getName() + " has hired unemployed " + school.getHeadCoach().name + " to lead the team.");
-                    school.newCoachDecisions();
-                    break;
-                }
-            }
-        }
-
-        if (school.getHeadCoach() == null) {
-            //Coaches who were fired
-            Collections.sort(coachList, new CompCoachOvr());
-            for (Staff c : new ArrayList<>(coachList)) {
-                if (c == null) {
-                    continue;
-                }
-                String prevTeam = c.team != null && c.team.getName() != null ? c.team.getName() : "N/A";
-                if (c.getStaffOverall(ovr) + 5 >= school.getMinCoachHireReq()
-                        && !school.getName().equals(prevTeam) && SimRandom.nextDouble() > 0.45) {
-                    school.setHeadCoach(new HeadCoach(c, school));
-                    school.getHeadCoach().contractLength = 6;
-                    school.getHeadCoach().contractYear = 0;
-                    school.getHeadCoach().baselinePrestige = school.getTeamPrestige();
-                    school.getHeadCoach().team = school;
-                    coachList.remove(c);
-                    newsStories.get(currentWeek + 1).add("Coaching Change: " + school.getName() + ">After an extensive search for a new head coach, " + school.getName() + " has hired " + school.getHeadCoach().name +
-                            " to lead the team. Head Coach " + school.getHeadCoach().name + " previously coached at " + prevTeam + ", before being let go this past season.");
-                    newsHeadlines.add(school.getName() + " has hired recently unemployed " + school.getHeadCoach().name + ".");
-
-                    school.newCoachDecisions();
-                    break;
-                }
-            }
-        }
-
-        if (school.getHeadCoach() == null) {
-            school.promoteCoach();
-            school.getHeadCoach().history.add("");
-            newsStories.get(currentWeek + 1).add("Coaching Promotion: " + school.getName() + ">Following the departure of their previous head coach, " + school.getName() + " has promoted assistant " + school.getHeadCoach().name +
-                    " to lead the team.");
-        }
+        if (school != null) CoachMarket.fill(this, List.of(school));
     }
-
 
     /**
      * On the hot seat: in the last year of his contract with the program below
@@ -5280,8 +5052,8 @@ public class League {
     /** Most free agents a coordinator search shows; fresh names fill a thin list. */
     private static final int COORDINATOR_LIST_MAX = 8;
 
-    /** Offensive coordinator candidates for the user: the best scheme fits in the pool, topped up with assistants of the program's calibre. */
-    public ArrayList<Staff> getOCList(HeadCoach hc) {
+    /** The best unemployed offensive coaches who run {@code hc}'s scheme. */
+    private ArrayList<Staff> poolOCs(HeadCoach hc) {
         ArrayList<Staff> list = new ArrayList<>();
         for (Staff c : coachFreeAgents) {
             if (c.ratOff >= c.ratDef && hc.offStrat == c.offStrat && !c.retired) {
@@ -5292,6 +5064,12 @@ public class League {
         if (list.size() > COORDINATOR_LIST_MAX) {
             list = new ArrayList<>(list.subList(0, COORDINATOR_LIST_MAX));
         }
+        return list;
+    }
+
+    /** Offensive coordinator candidates for the user: the best scheme fits in the pool, topped up with assistants of the program's calibre. */
+    public ArrayList<Staff> getOCList(HeadCoach hc) {
+        ArrayList<Staff> list = poolOCs(hc);
 
         if (list.size() < 5) {
             int stars = hc.team != null ? hc.team.assistantCoachStars() : 6;
@@ -5304,8 +5082,8 @@ public class League {
         return list;
     }
 
-    /** Defensive coordinator candidates for the user; see {@link #getOCList(HeadCoach)}. */
-    public ArrayList<Staff> getDCList(HeadCoach hc) {
+    /** The best unemployed defensive coaches who run {@code hc}'s scheme. */
+    private ArrayList<Staff> poolDCs(HeadCoach hc) {
         ArrayList<Staff> list = new ArrayList<>();
         for (Staff c : coachFreeAgents) {
             if (c.ratDef > c.ratOff && hc.defStrat == c.defStrat && !c.retired) {
@@ -5316,6 +5094,12 @@ public class League {
         if (list.size() > COORDINATOR_LIST_MAX) {
             list = new ArrayList<>(list.subList(0, COORDINATOR_LIST_MAX));
         }
+        return list;
+    }
+
+    /** Defensive coordinator candidates for the user; see {@link #getOCList(HeadCoach)}. */
+    public ArrayList<Staff> getDCList(HeadCoach hc) {
+        ArrayList<Staff> list = poolDCs(hc);
 
         if (list.size() < 5) {
             int stars = hc.team != null ? hc.team.assistantCoachStars() : 6;
@@ -5328,10 +5112,26 @@ public class League {
     }
 
     public void coordinatorCarousel() {
-        for(Team t : teamList) {
-            if(t.getHeadCoach() == null) coachHiringSingleTeam(t);
-        }
+        coachCarousel();
         OCCarousel();
+    }
+
+    /**
+     * The CPU schools' coordinator hires. The user's own openings wait for his choice, and the free agents who
+     * suit his scheme stay available until he has made it.
+     */
+    void cpuCoordinatorHires() {
+        List<Staff> reserved = new ArrayList<>();
+        HeadCoach hc = userTeam != null && userTeam.isUserControlled() ? userTeam.getHeadCoach() : null;
+        if (hc != null) {
+            for (StaffSearch.Side side : StaffSearch.due(userTeam)) {
+                reserved.addAll(side == StaffSearch.Side.OFFENSE ? poolOCs(hc) : poolDCs(hc));
+            }
+        }
+        coachFreeAgents.removeAll(reserved);
+        hireOCs(hc != null ? userTeam : null);
+        hireDCs(hc != null ? userTeam : null);
+        coachFreeAgents.addAll(reserved);
     }
 
     /**
@@ -5350,9 +5150,14 @@ public class League {
      * top and bottom staffs within a few seasons).
      */
     public void OCCarousel() {
+        hireOCs(null);
+        DCCarousel();
+    }
+
+    private void hireOCs(Team except) {
         Collections.sort(teamList, new CompTeamPrestige());
         for (Team t : teamList) {
-            if (t.getOC() == null) {
+            if (t != except && t.getOC() == null) {
                 int stars = t.assistantCoachStars();
                 Staff best = null;
                 for (Staff c : coachFreeAgents) {
@@ -5374,14 +5179,17 @@ public class League {
                 t.getOC().contractYear = 0;
             }
         }
-        DCCarousel();
     }
 
     /** Fills open DC jobs; see {@link #OCCarousel()}. */
     public void DCCarousel() {
+        hireDCs(null);
+    }
+
+    private void hireDCs(Team except) {
         Collections.sort(teamList, new CompTeamPrestige());
         for(Team t : teamList) {
-            if (t.getDC() == null) {
+            if (t != except && t.getDC() == null) {
                 int stars = t.assistantCoachStars();
                 Staff best = null;
                 for (Staff c : coachFreeAgents) {

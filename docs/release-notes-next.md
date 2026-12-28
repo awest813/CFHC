@@ -58,6 +58,14 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   need real ticket demand, sell more seats, and add crowd noise from tier 3.
 - **Job security.** A school can buy out a coach mid-contract (you too, with career movement on) when the program has
   collapsed on his watch, the season was poor and it can afford to. The contract screen warns you first.
+- **Contracts you can see coming.** Every coach is reviewed on the same points: prestige since signing, how you finished
+  next to where the program ranks, your record, and titles. My Coach and the contract screen show your points all year.
+- **One hiring market.** Every opening goes to the best applicant who wants it: rising head coaches, coaches who were let
+  go, and coordinators ready for the step up. A school that loses its coach hires one too.
+- **Job offers and coordinator hires rebuilt** on phone and desktop: what the job pays, what the school expects, who
+  returns; and for coordinators, rating, background and whether the scheme fits yours.
+- **Fixed:** On desktop a fired coach could close the offers and keep the job. CPU schools could go without a coordinator
+  search when you had nobody to hire, and the phone skipped your defensive coordinator after renewing the offensive one.
 - **Good seasons keep coaches.** A school outside the top 15 whose program was rising still fired its coach 40% of the time
   when his contract was up, even after 11 wins (you too, with career movement on). Coaches who are ahead are renewed.
 - **Sanctions end.** Bowl bans and fines last one season. They were never lifted, so one minor infraction froze a

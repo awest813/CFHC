@@ -24,7 +24,6 @@ import android.widget.Toast;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.text.DecimalFormat;
 import java.util.concurrent.CountDownLatch;
 import java.util.ArrayList;
 import java.util.List;
@@ -40,7 +39,10 @@ import androidx.drawerlayout.widget.DrawerLayout;
 import androidx.core.view.GravityCompat;
 import com.google.android.material.navigation.NavigationView;
 import positions.Player;
+import simulation.CoachMarket;
+import simulation.CoachReview;
 import simulation.SeasonAdvanceResult;
+import simulation.StaffSearch;
 import simulation.SeasonFlowOrder;
 import simulation.Conference;
 
@@ -92,13 +94,10 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     private ArrayAdapter<String> dataAdapterConf;
     private androidx.recyclerview.widget.RecyclerView mainList;
 
-    private ArrayList<Team> jobList;
 
     //Universe Settings
     private final int seasonStart = 2026;
-    private final int retireAge = 67;
 
-    private final DecimalFormat df2 = new DecimalFormat("#.##");
 
     public int theme;
     private final ActivityResultLauncher<String[]> importDocumentPicker =
@@ -253,7 +252,6 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
                 }
             }
         });
-        jobList = new ArrayList<>();
 
         //Load Data
         checkRestoreFromAutosave(savedInstanceState);
@@ -396,6 +394,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             simLeague.setTeamRanksAfterLoad();
             examineTeam(userTeam.getName());
             resumeDeferredRecruitingIfNeeded();
+            resumeCareerDecision();
         }
 
         if (simLeague.getYear() != seasonStart && !restoredFromAutosave) {
@@ -1118,21 +1117,21 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     public void showJobOffersDialog() {
         if (bulkQueueDialog(this::showJobOffersDialog)) return;
         if (simLeague.isCareerMode() && userTeam != null && userTeam.fired) {
-            jobOffers(userHC);
+            jobOffers();
         }
     }
 
     @Override
     public void showPromotionsDialog() {
         if (bulkQueueDialog(this::showPromotionsDialog)) return;
-        if (simLeague.isCareerMode()) promotions(userHC);
+        if (simLeague.isCareerMode()) promotions();
     }
 
     @Override
     public void showCoordinatorHiringDialog() {
         if (bulkQueueDialog(this::showCoordinatorHiringDialog)) return;
         if (userTeam != null && userTeam.isUserControlled()) {
-            hireAssistants();
+            hireStaff(StaffSearch.due(userTeam));
         }
     }
 
@@ -2052,194 +2051,64 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         SeasonalDialogController.showPrestigeChange(this, simLeague, userTeam);
     }
 
-    //Contract Status Dialog
+    /** The app was closed with job offers or a coordinator search open: ask again. */
+    private void resumeCareerDecision() {
+        if (userTeam.fired) showJobOffersDialog();
+        else if (simLeague.currentWeek == SeasonFlowOrder.coordinatorHiringWeek(simLeague.regSeasonWeeks) + 1) {
+            showCoordinatorHiringDialog();
+        }
+    }
+
     private void contractDialog() {
         if (userHC == null) return;
-        if (simLeague.isCareerMode()) {
-            if (userHC.age > retireAge) {
-                userHC.retirement = true;
-            }
-        }
-
-        if (userHC.retirement && !gameState.isSkipRetirementQ() && !simLeague.neverRetire) {
-            retirementQuestion();
-            gameState.setSkipRetirementQ(true);
-
+        if (userHC.age > CoachReview.RETIREMENT_AGE && !simLeague.neverRetire) {
+            CareerDialogController.showRetirementQuestion(this, userHC, this::showContract, this::newCoach, this::retire);
         } else {
-            CareerDialogController.showContractDialog(this,
-                    userTeam.getContractString(), simLeague.getYear() + " Contract Status",
-                    () -> { if (goals == null || goals.isEmpty()) seasonGoals(); },
-                    this::showSeasonGoalsDialog,
-                    this::showNewsStoriesDialog);
+            showContract();
         }
     }
 
-    //Job Offers Dialog when fired or resignation from previous team
-    private void jobOffers(HeadCoach headCoach) {
-        gameState.setJobType(1);
-        gameState.setJobListSet(true);
-        jobList.clear();
+    /** The user's contract, also opened from the coach's own profile. */
+    void showContract() {
+        CareerDialogController.showContract(this, userTeam, this::showNewsStoriesDialog);
+    }
 
-        userHC = headCoach;
-        int ratOvr = userHC.getStaffOverall(userHC.overallWt);
-        if (ratOvr < 40) ratOvr = 40;
-        String oldTeam = "NO TEAM";
-        if(userHC.team != null) oldTeam = userHC.team.getName();
-        updateHeaderBar();
-        jobList = simLeague.getCoachListFired(ratOvr, oldTeam);
-        String[] teams = CareerDialogController.buildJobTeamList(jobList, userHC, df2);
+    /** Offers after a firing, one of which has to be taken. */
+    private void jobOffers() {
+        CareerDialogController.showJobOffers(this, getString(R.string.offer_fired, userTeam.getName()),
+                CoachMarket.offers(simLeague, userHC, true), this::takeJob, null);
+    }
 
-        if (jobList.isEmpty()) {
-            CareerDialogController.showJobOffersEmpty(this, "Head Coach Opportunities",
-                    "No immediate head coach openings are available right now. You will remain on the market until a program makes a move.");
-        } else {
-            CareerDialogController.showJobOffersDialog(this, "Head Coach Opportunities",
-                    "Review each opening before you decide. Every move resets your contract clock and ties your new expectations to that program's prestige.",
-                    teams, item -> viewTeam(jobList, item));
+    /** Offers to a coach on the rise. Without any there is nothing to show. */
+    private void promotions() {
+        if (userHC == null) return;
+        List<CoachMarket.Offer> offers = CoachMarket.offers(simLeague, userHC, false);
+        if (offers.isEmpty()) {
+            userHC.promotionCandidate = false;
+            return;
         }
+        CareerDialogController.showJobOffers(this, getString(R.string.offer_rising, userTeam.getName(), userTeam.getRankTeamPrestige()),
+                offers, this::takeJob, () -> userHC.promotionCandidate = false);
     }
 
-    //Job offers from other teams
-    private void promotions(HeadCoach headCoach) {
-        gameState.setJobType(2);
-        gameState.setJobListSet(true);
-        jobList.clear();
-
-        userHC = headCoach;
-        if (userHC.promotionCandidate) {
-            HeadCoach currentCoach = userTeam != null ? userTeam.getHeadCoach() : null;
-            int[] overallWeights = currentCoach != null ? currentCoach.overallWt : userHC.overallWt;
-            int ratOvr = userHC.getStaffOverall(overallWeights);
-            if (ratOvr < 40) ratOvr = 40;
-            double offers = 2;
-            String oldTeam = "NO TEAM";
-            if(userHC.team != null) oldTeam = userHC.team.getName();
-            updateHeaderBar();
-            jobList = simLeague.getCoachPromotionList(ratOvr, offers, oldTeam);
-            String[] teams = CareerDialogController.buildJobTeamList(jobList, userHC, df2);
-
-            if (jobList.isEmpty()) {
-                userHC.promotionCandidate = false;
-                CareerDialogController.showJobOffersEmpty(this, "Head Coach Opportunities",
-                        "No job offers came through this cycle. Build on this season and stronger offers should return if you keep climbing.");
-            } else {
-                CareerDialogController.showPromotionsDialog(this,
-                        "Career Advancement Opportunities",
-                        "Programs are interested in your work. Review the roster foundation, prestige, and expectations before making your move.",
-                        teams, item -> viewTeam(jobList, item),
-                        () -> userHC.promotionCandidate = false);
-            }
-        } else {
-            CareerDialogController.showJobOffersEmpty(this, "Career Advancement Opportunities",
-                    "No job offers are available this offseason. Your program did not build enough momentum to put you on other schools' short lists.");
-        }
-    }
-
-    //Choose ANY team (manually change from Options Menu)
-    private void selectNewTeam(HeadCoach headCoach) {
-        gameState.setJobType(0);
-        gameState.setJobListSet(true);
-        jobList.clear();
-
-        userHC = headCoach;
-        updateHeaderBar();
-        jobList = new ArrayList<>(simLeague.getTeamList());
-        CareerDialogController.showSelectNewTeamDialog(this, simLeague.getTeamListStr(),
-                item -> viewTeam(jobList, item));
-    }
-
-    //View Team prior to choosing
-    private void viewTeam(final ArrayList<Team> teamList, final int item) {
-        final Team selectedTeam = teamList.get(item);
-        String summary = CareerDialogController.buildJobOpportunitySummary(selectedTeam, userHC, df2);
-
-        CareerDialogController.showTeamReviewDialog(this, selectedTeam, summary,
-                () -> {
-                    if (gameState.getJobType() == 2) promotions(userHC);
-                    else if (gameState.getJobType() == 1) jobOffers(userHC);
-                    else selectNewTeam(userHC);
-                },
-                () -> {
-                    userHC.promotionCandidate = false;
-                    changeTeams(jobList, item);
-                });
-    }
-
-
-    //Method to actually switch teams
-    private void changeTeams(ArrayList<Team> teamList, int item) {
-        if (!userTeam.fired) {
-            // A firing already took the coaching-change prestige hit at contracts.
-            userTeam.newCoachTeamChanges();
-        }
-        userTeam.setUserControlled(false);
-        userTeam.setHeadCoach(null);
-        simLeague.coachHiringSingleTeam(userTeam);
-        simLeague.newJobtransfer(teamList.get(item).name);
-        userTeam = simLeague.userTeam;
+    private void takeJob(CoachMarket.Offer offer) {
+        userTeam = CoachMarket.accept(simLeague, userHC, offer.team());
         userTeamStr = userTeam.getName();
         currentTeam = userTeam;
-        userTeam.setHeadCoach(null);
-
-        if(gameState.isReincarnate()) {
+        if (gameState.isReincarnate()) {
             userTeam.setupUserCoach(userHC.getName());
             userHC = userTeam.getHeadCoach();
             gameState.setReincarnate(false);
             userNameDialog();
-        } else {
-            userTeam.setHeadCoach(userHC);
         }
-
-        userHC.team = userTeam;
-        userTeam.fired = false;
-        userHC.contractYear = 0;
-        userHC.contractLength = 6;
-        userHC.baselinePrestige = userTeam.getTeamPrestige();
-        userHC.promotionCandidate = false;
-        simLeague.addNewsStory(simLeague.currentWeek + 1, "Coaching Hire: " + currentTeam.getName() + ">After an extensive search for a new head coach, " + currentTeam.getName() + " has hired " + userHC.getName() +
-                " to lead the team.");
         updateHeaderBar();
         examineTeam(currentTeam.getName());
-        hireOCNewTeam();
+        hireStaff(List.of(StaffSearch.Side.values())); // the ones already there can stay
     }
 
-    public void hireAssistants() {
-
-        if(userTeam.OC == null || userTeam.OC.contractYear >=  userTeam.OC.contractLength) hireOC();
-        else if(userTeam.DC == null || userTeam.DC.contractYear >= userTeam.DC.contractLength) hireDC();
-        else simLeague.coordinatorCarousel();
-        resetUI();
+    private void hireStaff(List<StaffSearch.Side> sides) {
+        CareerDialogController.showStaffSearch(this, simLeague, sides, this::resetUI);
     }
-
-    private void showHireCoordinatorDialog(
-            final boolean isOffense,
-            final boolean isNewTeam) {
-        final ArrayList<Staff> list = isOffense
-                ? simLeague.getOCList(userTeam.getHeadCoach())
-                : simLeague.getDCList(userTeam.getHeadCoach());
-        CareerDialogController.showHireCoordinatorDialog(this, isOffense, isNewTeam,
-                list, userTeam, simLeague, this::resetUI);
-    }
-
-    public void hireOC() {
-        showHireCoordinatorDialog(true, false);
-    }
-
-    public void hireDC() {
-        showHireCoordinatorDialog(false, false);
-    }
-
-    public void hireOCNewTeam() {
-        showHireCoordinatorDialog(true, true);
-    }
-
-    public void hireDCNewTeam() {
-        showHireCoordinatorDialog(false, true);
-    }
-
-    //Television Contract News
-
-
 
     //Television Contract News
     private void newsTV() {
@@ -2319,39 +2188,33 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         RecruitingOptionsDialogController.showRecruitingClassRankings(this, simLeague, userTeam, this::seasonGoals);
     }
 
-    //Retirement vs Eternal
-    private void retirementQuestion() {
-        CareerDialogController.showRetirementQuestion(this,
-                () -> { if (gameState.isSkipRetirementQ()) contractDialog(); },
-                this::reincarnation,
-                this::retire);
-    }
-
     private void retire() {
-        CareerDialogController.showRetireSummary(this, currentTeam, this::exitMainActivity);
+        CareerDialogController.showRetireSummary(this, userHC, this::exitMainActivity);
     }
 
-    private void reincarnation() {
-        userTeam.setTeamPrestige((int)(userTeam.getTeamPrestige() * Team.knockdownRet));
-        CareerDialogController.showReincarnationDialog(this, userTeam, currentTeam,
-                () -> {
-                    userTeam.newCoachTeamChanges();
-                    userHC.retired = true;
-                    userHC.team = null;
-                    simLeague.addCoachFreeAgent(new HeadCoach(userHC, userTeam));
-                    userTeam.setupUserCoach(userHC.getName());
-                    gameState.setNewGame(true);
-                    userNameDialog();
-                },
-                () -> {
-                    userTeam.newCoachTeamChanges();
-                    gameState.setReincarnate(true);
-                    userHC.retired = true;
-                    userHC.team = null;
-                    simLeague.addCoachFreeAgent(new HeadCoach(userHC, userTeam));
-                    jobOffers(userHC);
-                    gameState.setNewGame(true);
-                });
+    /** The old coach retires and a new one in his thirties takes over his career, here or elsewhere. */
+    private void newCoach() {
+        userTeam.setTeamPrestige((int) (userTeam.getTeamPrestige() * Team.knockdownRet));
+        CareerDialogController.showNewCoach(this, userHC, userTeam, () -> {
+            userTeam.newCoachTeamChanges();
+            retireUserCoach();
+            userTeam.setupUserCoach(userHC.getName());
+            userHC = userTeam.getHeadCoach();
+            gameState.setNewGame(true);
+            userNameDialog();
+        }, () -> {
+            retireUserCoach();
+            gameState.setReincarnate(true);
+            gameState.setNewGame(true);
+            CareerDialogController.showJobOffers(this, getString(R.string.offer_new_coach),
+                    CoachMarket.offers(simLeague, userHC, true), this::takeJob, null);
+        });
+    }
+
+    private void retireUserCoach() {
+        userHC.retired = true;
+        userHC.team = null;
+        simLeague.addCoachFreeAgent(new HeadCoach(userHC, userTeam));
     }
 
     //CUSTOM DATA

@@ -17,6 +17,9 @@ public final class CoachProfileDialogController {
                 .setView(activity.getLayoutInflater().inflate(R.layout.coach_profile, null, false))
                 .setPositiveButton(R.string.action_close, (dialog, which) -> {})
                 .setNeutralButton(R.string.coach_profile_history, (dialog, which) -> onHistoryClick.run());
+        if (activity.simLeague.isCareerMode() && activity.userTeam != null && p == activity.userTeam.getHeadCoach()) {
+            builder.setNegativeButton(R.string.contract_open, (dialog, which) -> activity.showContract());
+        }
 
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);

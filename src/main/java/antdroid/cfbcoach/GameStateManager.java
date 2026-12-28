@@ -9,12 +9,9 @@ public final class GameStateManager {
     private int season;
     private boolean newGame;
     private boolean loadedLeague;
-    private boolean skipRetirementQ;
     private boolean reincarnate;
     private boolean wantUpdateConf = true;
     private int currPage;
-    private boolean jobListSet;
-    private int jobType;
 
     public int getSeason() {
         return season;
@@ -38,14 +35,6 @@ public final class GameStateManager {
 
     public void setLoadedLeague(boolean loadedLeague) {
         this.loadedLeague = loadedLeague;
-    }
-
-    public boolean isSkipRetirementQ() {
-        return skipRetirementQ;
-    }
-
-    public void setSkipRetirementQ(boolean skipRetirementQ) {
-        this.skipRetirementQ = skipRetirementQ;
     }
 
     public boolean isReincarnate() {
@@ -72,19 +61,4 @@ public final class GameStateManager {
         this.currPage = currPage;
     }
 
-    public boolean isJobListSet() {
-        return jobListSet;
-    }
-
-    public void setJobListSet(boolean jobListSet) {
-        this.jobListSet = jobListSet;
-    }
-
-    public int getJobType() {
-        return jobType;
-    }
-
-    public void setJobType(int jobType) {
-        this.jobType = jobType;
-    }
 }

@@ -327,17 +327,14 @@ public class DesktopUiBridge implements GameUiBridge {
     public void showJobOffersDialog() {
         runDecisionUi(() -> {
             if (league.isCareerMode() && league.userTeam != null && league.userTeam.fired) {
-                boolean accepted = JobOffersDialog.showJobOffers(owner, league);
-                if (accepted && userTeamNeedsCoordinatorHire(league.userTeam)) {
-                    // Only open the hire pass when the new staff is actually
-                    // short a coordinator; the dialog itself runs the CPU
-                    // carousel on close.
-                    CoordinatorHiringDialog.show(owner, league);
-                } else if (accepted) {
-                    league.coordinatorCarousel();
-                }
+                if (JobOffersDialog.showJobOffers(owner, league)) hireNewStaff();
             }
         });
+    }
+
+    /** A coach at a new school picks both coordinators; the ones already there can stay. */
+    private void hireNewStaff() {
+        CoordinatorHiringDialog.show(owner, league, java.util.List.of(simulation.StaffSearch.Side.values()));
     }
 
     @Override
@@ -352,8 +349,7 @@ public class DesktopUiBridge implements GameUiBridge {
                     && !league.userTeam.getHeadCoach().promotionCandidate) {
                 return;
             }
-            // Hiring is owned by showCoordinatorHiringDialog on the next offseason step.
-            JobOffersDialog.showPromotions(owner, league);
+            if (JobOffersDialog.showPromotions(owner, league)) hireNewStaff();
         });
     }
 
@@ -363,18 +359,8 @@ public class DesktopUiBridge implements GameUiBridge {
             if (league.userTeam == null || !league.userTeam.isUserControlled()) {
                 return;
             }
-            if (userTeamNeedsCoordinatorHire(league.userTeam)) {
-                CoordinatorHiringDialog.show(owner, league);
-            }
+            CoordinatorHiringDialog.show(owner, league); // nothing to show when nobody's contract is up
         });
-    }
-
-    private static boolean userTeamNeedsCoordinatorHire(Team team) {
-        if (team.OC == null || team.DC == null) {
-            return true;
-        }
-        return team.OC.contractYear >= team.OC.contractLength
-                || team.DC.contractYear >= team.DC.contractLength;
     }
 
     @Override

@@ -87,7 +87,7 @@ public class SaveCareerAliasingTest {
         HeadCoach original = t.getHeadCoach();
         original.recordWins(5);
         // The original stays referenced as Coach of the Year and a rising star while
-        // the carousel hires a copy of him (coachCarousel / hireRisingStar).
+        // the carousel hires a copy of him (CoachMarket.fill).
         a.coachWinner = original;
         a.coachStarList.add(original);
         t.setHeadCoach(new HeadCoach(original, t));

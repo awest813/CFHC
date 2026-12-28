@@ -91,13 +91,15 @@ public class TeamFinance {
 
     /** Annual head-coach salary in $M, from program prestige and coach pedigree. */
     public double headCoachSalary() {
-        if (team.HC == null) {
-            return 0;
-        }
+        return team.HC == null ? 0 : headCoachSalary(team.HC, team.HC.baselinePrestige);
+    }
+
+    /** What this school pays {@code coach} if he signs with the program at {@code signedAt} prestige. */
+    double headCoachSalary(HeadCoach coach, int signedAt) {
         double salary = 0.8
                 + team.teamPrestige * 0.055
-                + Math.max(0, team.HC.baselinePrestige) * 0.10
-                + (team.HC.ratOff + team.HC.ratDef) / 2.0 * 0.02;
+                + Math.max(0, signedAt) * 0.10
+                + (coach.ratOff + coach.ratDef) / 2.0 * 0.02;
         return Math.max(0.5, Math.min(12.0, salary));
     }
 
@@ -169,7 +171,6 @@ public class TeamFinance {
         int age = team.HC.age;
         int wins = team.HC.getWins();
         int losses = team.HC.getLosses();
-        boolean proveIt = false;
 
         //RETIREMENT
         if (team.HC.age > retire && !team.userControlled) {
@@ -198,120 +199,58 @@ public class TeamFinance {
                     team.league.coachStarList.add(team.HC);
                 }
             }
-            //New Contracts or Firing
-            if ((team.HC.contractYear) >= team.HC.contractLength || team.natChampWL.equals("NCW") || team.natChampWL.equals("NCL") || (team.HC.contractYear + 1 == team.HC.contractLength && SimRandom.nextDouble() < 0.38) || (team.HC.contractYear + 2 == team.HC.contractLength && SimRandom.nextDouble() < 0.23)) {
-                if (totalPDiff > 15 || (team.natChampWL.equals("NCW"))) {
-                    team.HC.contractLength = 7;
-                    team.HC.contractYear = 0;
-                    team.HC.baselinePrestige = (team.HC.baselinePrestige + 2 * team.teamPrestige) / 3;
-                    team.newContract = true;
-                    team.league.addNewsStory(team.league.currentWeek + 1,"Long-Term Extension!>" + team.name + " has extended their head coach, " + team.HC.name +
-                            " for 7 additional seasons for his successful tenure at the university.");
-                    team.league.addNewsHeadline(team.name + " has extended their head coach, " + team.HC.name + " for 7 additional seasons");
-                } else if (totalPDiff > 10) {
-                    team.HC.contractLength = 5;
-                    team.HC.contractYear = 0;
-                    team.HC.baselinePrestige = (team.HC.baselinePrestige + 2 * team.teamPrestige) / 3;
-                    team.newContract = true;
-                    team.league.addNewsStory(team.league.currentWeek + 1,"New 5-Year Contract Awarded!>" + team.name + " has extended their head coach, " + team.HC.name +
-                            " for 5 additional seasons for his successful tenure at the university.");
-                    team.league.addNewsHeadline(team.name + " has extended their head coach, " + team.HC.name + " for 5 additional seasons");
-                } else if (totalPDiff > 7) {
-                    team.HC.contractLength = 4;
-                    team.HC.contractYear = 0;
-                    team.HC.baselinePrestige = (team.HC.baselinePrestige + 2 * team.teamPrestige) / 3;
-                    team.newContract = true;
-                } else if (totalPDiff > 5 || (team.natChampWL.equals("NCL"))) {
-                    if (!(team.natChampWL.equals("NCL") && team.HC.contractLength - team.HC.contractYear > 2)) {
-                        team.HC.contractLength = 3;
-                        team.HC.contractYear = 0;
-                        team.HC.baselinePrestige = (team.HC.baselinePrestige + 2 * team.teamPrestige) / 3;
-                        team.newContract = true;
-                    }
-                } else if (getAdApproval() >= 25
-                        && JobSecurity.isTurningAround(team, totalPDiff)) {
-                    // Without career movement the user's coach is never fired, so the
-                    // polarizing-firing roll always lands on the prove-it deal for them.
-                    if (SimRandom.nextDouble() > 0.40 || !userCanBeFired() || team.getWins() >= JobSecurity.SAFE_WINS) {
-                        team.HC.contractLength = 2;
-                        team.HC.contractYear = 0;
-                        team.league.addNewsStory(team.league.currentWeek + 1,"2-Year Prove-It Contract Given by " + team.name + ">" + team.name + " has given an additional 2-year contract to " + team.HC.name +
-                                " despite a disappointing tenure. He has a career record of " + wins + "-" + losses + ", however the recent success of the team this season has inspired some confidence with the head coach from the AD.");
-                        team.newContract = true;
-                        proveIt = true;
-                    } else {
-                        String buyout = applyBuyout(team.HC, headCoachSalary());
-                        team.fired = true;
-                        team.league.addNewsStory(team.league.currentWeek + 1,"Polarizing Head Coach Firing at " + team.name + ">" + team.strRankTeamRecord() + " has fired their head coach, " + team.HC.name +
-                                " despite finally getting the team on the right track. The team struggled during his first few seasons at the school, but had shown some promise this season." +
-                                " He has a career record of " + wins + "-" + losses + ".  The team is now searching for a new head coach." + buyout);
-                        team.league.addNewsHeadline(team.name + " has fired Head Coach " + team.HC.name + ".");
-                        team.newCoachTeamChanges();
-                        if (!team.userControlled) {
-                            team.league.addCoach(new HeadCoach(team.HC, team));
-                            team.HC = null;
-                        }
-                    }
-                } else if (!team.userControlled && (((!team.league.isCareerMode()) && totalPDiff < -2 && team.rankTeamPollScore > 15) || (team.rankTeamPollScore > 25 && totalPDiff < -1))) {
-                    team.fired = true;
-                    String buyout = applyBuyout(team.HC, headCoachSalary());
-                    team.league.addNewsStory(team.league.currentWeek + 1,"Head Coach Firing at " + team.name + ">" + team.strRankTeamRecord() + " has fired their head coach, " + team.HC.name +
-                            " after a disappointing tenure. He has a career record of " + wins + "-" + losses + ". The team is now searching for a new head coach." + buyout);
-                    team.league.addNewsHeadline(team.name + " has fired Head Coach " + team.HC.name + ".");
-                    team.newCoachTeamChanges();
-                    team.league.addCoach(new HeadCoach(team.HC, team));
-                    team.HC = null;
-                } else if (team.userControlled
-                        ? userCanBeFired() && ((totalPDiff < -2 && team.rankTeamPollScore > 15) || (team.rankTeamPollScore > 25 && totalPDiff < -1))
-                        : team.league.isCareerMode() && totalPDiff < -2 && team.rankTeamPollScore > 15) {
-                    team.fired = true;
-                    String buyout = applyBuyout(team.HC, headCoachSalary());
-                    team.league.addNewsStory(team.league.currentWeek + 1,"Head Coach Firing at " + team.name + ">" + team.strRankTeamRecord() + " has fired their head coach, " + team.HC.name +
-                            " after a disappointing tenure. He has a career record of " + wins + "-" + losses + ".  The team is now searching for a new head coach." + buyout);
-                    team.league.addNewsHeadline(team.name + " has fired Head Coach " + team.HC.name + ".");
-                    team.newCoachTeamChanges();
-                    if (!team.userControlled) {
-                        team.league.addCoach(new HeadCoach(team.HC, team));
-                        team.HC = null;
-                    }
-
-                } else {
-                    team.HC.contractLength = 2;
-                    team.HC.contractYear = 0;
-                    team.HC.baselinePrestige = (3 * team.HC.baselinePrestige + team.teamPrestige) / 4;
-                    team.newContract = true;
+            CoachReview.Verdict verdict = CoachReview.of(team, totalPDiff);
+            if (CoachReview.isDue(team, verdict)) {
+                CoachReview.Outcome outcome = verdict.outcome();
+                // Without career movement the user's coach is never let go; he gets the prove-it deal instead.
+                if (outcome == CoachReview.Outcome.DISMISS && !userCanBeFired()) outcome = CoachReview.Outcome.PROVE_IT;
+                switch (outcome) {
+                    case EXTEND -> extend(verdict.years());
+                    case PROVE_IT -> extend(CoachReview.PROVE_IT_YEARS);
+                    case DISMISS -> dismiss("Head Coach Firing at ", " after " + AwardText.article(team.getWins()) + " " + team.getWins() + "-" + team.getLosses()
+                            + " season. His contract was up, and the program had slipped since he signed it.");
                 }
             } else if (userCanBeFired() && JobSecurity.warrantsBuyout(team, totalPDiff)) {
                 int yearsLeft = team.HC.contractLength - team.HC.contractYear;
-                team.fired = true;
-                String buyout = applyBuyout(team.HC, headCoachSalary());
-                team.league.addNewsStory(team.league.currentWeek + 1, "Head Coach Bought Out at " + team.name + ">" + team.strRankTeamRecord() + " has fired their head coach, " + team.HC.name +
-                        ", with " + yearsLeft + (yearsLeft == 1 ? " year" : " years") + " left on his contract. The school decided it could not wait as the program slid under his watch. He has a career record of " + wins + "-" + losses + "." + buyout);
-                team.league.addNewsHeadline(team.name + " has bought out Head Coach " + team.HC.name + ".");
-                team.newCoachTeamChanges();
-                if (!team.userControlled) {
-                    team.league.addCoach(new HeadCoach(team.HC, team));
-                    team.HC = null;
-                }
+                dismiss("Head Coach Bought Out at ", ", with " + yearsLeft + (yearsLeft == 1 ? " year" : " years")
+                        + " left on his contract. The school decided it could not wait as the program slid under his watch.");
             }
         }
-        if (team.userControlled) {
-            if (team.newContract && proveIt)
-                team.contractString = CareerContractCopy.proveItExtension(team.HC.contractLength);
-            else if (team.newContract) {
-                team.contractString = CareerContractCopy.contractExtension(team.HC.contractLength);
-            } else if (team.fired) {
-                team.contractString = CareerContractCopy.terminated();
-            } else {
-                team.contractString = CareerContractCopy.yearsRemaining(
-                        team.HC.contractLength - team.HC.contractYear,
-                        team.teamPrestige,
-                        team.HC.baselinePrestige,
-                        team.HC.coachStatus())
-                        + "\nSalary: " + salaryStr(headCoachSalary()) + "/year"
-                        + "\nAD Approval: " + getAdApproval() + "%"
-                        + (userCanBeFired() ? "\n" + JobSecurity.of(team).note() : "");
-            }
+    }
+
+    /** A new contract, with the news for the ones worth a story. What he is measured by moves part of the way up. */
+    private void extend(int years) {
+        HeadCoach hc = team.HC;
+        hc.contractLength = years;
+        hc.contractYear = 0;
+        team.newContract = true;
+        int week = team.league.currentWeek + 1;
+        if (years == CoachReview.PROVE_IT_YEARS) {
+            team.league.addNewsStory(week, "2-Year Prove-It Contract Given by " + team.name + ">" + team.name + " has given an additional 2-year contract to " + hc.name
+                    + " despite a disappointing tenure. He has a career record of " + hc.getWins() + "-" + hc.getLosses() + ", and the school wants to see more.");
+            return; // measured by the same mark as before
+        }
+        hc.baselinePrestige = Math.max(hc.baselinePrestige, (hc.baselinePrestige + 2 * team.teamPrestige) / 3);
+        if (years >= 5) {
+            team.league.addNewsStory(week, (years >= 7 ? "Long-Term Extension!>" : "New 5-Year Contract Awarded!>") + team.name + " has extended their head coach, " + hc.name
+                    + " for " + years + " additional seasons for his successful tenure at the university.");
+            team.league.addNewsHeadline(team.name + " has extended their head coach, " + hc.name + " for " + years + " additional seasons");
+        }
+    }
+
+    /** Lets the head coach go. The user stays on the books until he picks another school. */
+    private void dismiss(String headline, String why) {
+        HeadCoach hc = team.HC;
+        String buyout = applyBuyout(hc, headCoachSalary());
+        String record = hc.year > 1 ? " He has a career record of " + hc.getWins() + "-" + hc.getLosses() + "." : "";
+        team.fired = true;
+        team.league.addNewsStory(team.league.currentWeek + 1, headline + team.name + ">" + team.strRankTeamRecord() + " has fired their head coach, " + hc.name
+                + why + record + " The team is now searching for a new head coach." + buyout);
+        team.league.addNewsHeadline(team.name + " has fired Head Coach " + hc.name + ".");
+        team.newCoachTeamChanges();
+        if (!team.userControlled) {
+            team.league.addCoach(new HeadCoach(hc, team));
+            team.HC = null;
         }
     }
 

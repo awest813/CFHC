@@ -329,18 +329,5 @@
             android:textAllCaps="false"
             android:textColor="@color/cf_text_primary"
             android:textStyle="bold" />
-
-        <Button
-            android:id="@+id/buttonChangeTeams"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="@dimen/cf_touch_target_lg"
-            android:layout_marginTop="@dimen/cf_space_lg"
-            android:background="@drawable/bg_action_danger"
-            android:fontFamily="@font/inter"
-            android:text="@string/dlg_settings_resign"
-            android:textAllCaps="false"
-            android:textColor="@color/cf_on_crimson"
-            android:textStyle="bold" />
     </LinearLayout>
 </ScrollView>

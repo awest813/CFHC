@@ -62,12 +62,14 @@ public class CareerDepthTest {
         cpu.getHeadCoach().contractLength = 3;
         cpu.getHeadCoach().contractYear = 3;
         cpu.teamPrestigeStart = cpu.teamPrestige;
-        cpu.setRankTeamPollScore(20);
+        cpu.setRankTeamPollScore(110);
+        cpu.setWins(2);
+        cpu.setLosses(10);
         cpu.setTeamBudget(5_000_000);
         int budgetBefore = cpu.getTeamBudget();
         int coachPoolBefore = league.getCoachList().size();
 
-        cpu.teamFinance.coachContracts(-3);
+        cpu.teamFinance.coachContracts(-6);
 
         assertTrue("CPU coach should have been fired", cpu.fired || cpu.getHeadCoach() == null);
         assertTrue("Firing should charge a buyout to the budget",

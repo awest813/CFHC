@@ -16,7 +16,7 @@ public enum JobSecurity {
     /** Seasons a school gives a coach before it will pay to end the contract. */
     static final int MIN_SEASONS_BEFORE_BUYOUT = 2;
     /** Prestige lost since signing at which a school considers a buyout. */
-    static final int COLLAPSE_POINTS = 5;
+    static final int COLLAPSE_POINTS = 4;
     /** The season has to be a poor one too: AD approval below this. */
     static final int BUYOUT_APPROVAL = 45;
     /** Largest share of the athletic budget a school will spend on a buyout. */

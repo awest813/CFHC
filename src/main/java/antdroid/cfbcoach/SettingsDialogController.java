@@ -319,24 +319,16 @@ public final class SettingsDialogController {
 
         Button cancelButton = dialog.findViewById(R.id.buttonCancelSettings);
         Button okButton = dialog.findViewById(R.id.buttonOkSettings);
-        Button changeTeamsButton = dialog.findViewById(R.id.buttonChangeTeams);
         Button gameEditorButton = dialog.findViewById(R.id.buttonGameEditor);
         Button fixBowlButton = dialog.findViewById(R.id.buttonFixBowls);
         Button fixProRel = dialog.findViewById(R.id.buttonProRel);
 
         if (isNewGameSetup) {
             if (cancelButton != null) cancelButton.setVisibility(View.INVISIBLE);
-            if (changeTeamsButton != null) changeTeamsButton.setVisibility(View.INVISIBLE);
             if (gameEditorButton != null) gameEditorButton.setVisibility(View.INVISIBLE);
             if (fixBowlButton != null) fixBowlButton.setVisibility(View.INVISIBLE);
             if (fixProRel != null) fixProRel.setVisibility(View.INVISIBLE);
         } else {
-            if (activity.userTeam.getHeadCoach() != null && activity.userTeam.getHeadCoach().age >= 55 && !simLeague.neverRetire) {
-                if (changeTeamsButton != null) changeTeamsButton.setText("Retire");
-            }
-            if (simLeague.currentWeek < simLeague.regSeasonWeeks + 6) {
-                if (changeTeamsButton != null) changeTeamsButton.setVisibility(View.INVISIBLE);
-            }
             if (simLeague.currentWeek > 0 && fixProRel != null) fixProRel.setVisibility(View.INVISIBLE);
         }
 

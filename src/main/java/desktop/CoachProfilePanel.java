@@ -1,6 +1,5 @@
 package desktop;
 
-import simulation.JobSecurity;
 import simulation.League;
 import simulation.Team;
 import simulation.TeamColors;
@@ -66,6 +65,8 @@ public class CoachProfilePanel implements LeagueScreen {
 
         body.add(buildCareerSummary(ut, hc));
         body.add(Box.createVerticalStrut(12));
+        body.add(ContractDialog.contractCard(ut, 600));
+        body.add(Box.createVerticalStrut(12));
         body.add(buildAttributes(hc));
         body.add(Box.createVerticalStrut(12));
         body.add(buildHistoryTimeline(hc));
@@ -110,19 +111,6 @@ public class CoachProfilePanel implements LeagueScreen {
         teamTag.setForeground(readableTeamColor);
         nameBlock.add(name);
         nameBlock.add(teamTag);
-
-        // Same job status as the header and the home screen.
-        JLabel securityChip = Hud.pill(JobSecurity.of(ut).label(), HomeCards.jobColor(JobSecurity.of(ut)));
-        nameBlock.add(securityChip);
-
-        // Contract line.
-        String contractTxt = hc.contractLength > 0
-                ? "Yr " + (hc.contractYear + 1) + " of " + hc.contractLength
-                : "Contract: \u2014";
-        JLabel contract = new JLabel(contractTxt);
-        contract.setFont(DesktopTheme.font(Font.PLAIN, 11));
-        contract.setForeground(DesktopTheme.textSecondary());
-        nameBlock.add(contract);
 
         // Headline stat tiles.
         int wins = hc.getWins();
