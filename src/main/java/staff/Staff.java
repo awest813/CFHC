@@ -209,6 +209,10 @@ public class Staff {
         ratOff = (int) (50 + stars * 5 - 15 * SimRandom.nextDouble());
         ratDef = (int) (50 + stars * 5 - 15 * SimRandom.nextDouble());
 
+        // Same ceiling the yearly review holds; blue bloods used to hire 100+ rated staffs.
+        ratOff = Math.min(95, ratOff);
+        ratDef = Math.min(95, ratDef);
+
         if(position.equals("OC")) ratDef -= (int)(SimRandom.nextDouble()*25);
         if(position.equals("DC")) ratOff -= (int)(SimRandom.nextDouble()*25);
 
@@ -433,7 +437,9 @@ public class Staff {
     public String coachStatus() {
         String status = "Normal";
         if(team == null) return "";
-        if(baselinePrestige > (team.getTeamPrestige() + 5)) status = "Hot Seat";
+        // A sitting head coach reads the same rule that decides whether he is bought out.
+        if(team.getHeadCoach() == this) status = simulation.JobSecurity.of(team).label();
+        else if(baselinePrestige > (team.getTeamPrestige() + 5)) status = "Hot Seat";
         else if(baselinePrestige + 7 < (team.getTeamPrestige())) status = "Secure";
         else if(baselinePrestige + 3 < (team.getTeamPrestige())) status = "Safe";
         else if (baselinePrestige > (team.getTeamPrestige() + 3)) status = "Unsafe";

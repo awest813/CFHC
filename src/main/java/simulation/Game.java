@@ -234,6 +234,12 @@ public class Game implements Serializable {
     static final double FUMBLE_DIVISOR = 75;
     private final int escapeValue = 150;
     private static final double RB_CARRY_SCALE = 9.2;
+    /**
+     * Share of run snaps the lead back sits out for the next man on the depth
+     * chart. With only two backs ever carrying, ~100 of 134 programs had a
+     * 1,000-yard rusher every season and the third back never played.
+     */
+    private static final double LEAD_BACK_REST_SHARE = 0.25;
     /** Divides passing depth (arm + receiver speed - defender speed) into air yards. */
     static final double PASS_DEPTH_DIVISOR = 4.3;
     /**
@@ -348,6 +354,14 @@ public class Game implements Serializable {
     }
 
 
+    /**
+     * Home field, in rating points: a lift for the home offense and a smaller drag
+     * on the visitors'. Tuned for home teams to win ~57% of games between FBS
+     * programs; a lift alone left them at 53%.
+     */
+    static final int HOME_OFFENSE_EDGE = 4;
+    static final int ROAD_OFFENSE_PENALTY = 3;
+
     private int getHFadv() {
         //home field advantage
         int footIQadv = (int) ((homeTeam.getCompositeFootIQ() - awayTeam.getCompositeFootIQ()) / 5);
@@ -358,9 +372,9 @@ public class Game implements Serializable {
         if (isNeutralSite())
             return 0;
         if (gamePoss) {
-            return 3 + footIQadv;
+            return HOME_OFFENSE_EDGE + footIQadv;
         } else {
-            return -footIQadv;
+            return -ROAD_OFFENSE_PENALTY - footIQadv;
         }
     }
 
@@ -493,7 +507,7 @@ public class Game implements Serializable {
                 && !gameName.equals("First Round");
     }
 
-    /** Home-crowd lift from prestige and a hot streak; zero at neutral sites. */
+    /** Home-crowd lift from prestige, a hot streak and a big stadium; zero at neutral sites. */
     int crowdAdv() {
         if (isNeutralSite()) {
             return 0;
@@ -501,7 +515,8 @@ public class Game implements Serializable {
         int crowd = 0;
         if (homeTeam.getTeamPrestige() >= 80) crowd++;
         if (homeTeam.getWinStreak() != null && homeTeam.getWinStreak().getStreakLength() >= 3) crowd++;
-        return Math.min(crowd, 2);
+        if (homeTeam.getTeamStadium() >= AthleticDepartment.LOUD_STADIUM_TIER) crowd++;
+        return crowd;
     }
 
     /**
@@ -1133,12 +1148,9 @@ public class Game implements Serializable {
                 attendance = (int) (attendance * 2 * postseasonGateMultiplier());
                 int homeAdd = (int) (1.25 * tickets * .50 * attendance) + (int) (2 * merch * SimRandom.nextDouble() * homeTeam.getTeamPrestige());
                 homeAdd = (int) (homeAdd * homeTeam.getHomeGameRevenueMultiplier());
-                // Stadium: revenue follows butts in seats (bounded vs the old path).
-                double demand = 22000 + homeTeam.getTeamPrestige() * 450
-                        + homeTeam.getWins() * 900.0 / Math.max(1, homeTeam.getWins() + homeTeam.getLosses())
+                int demand = AthleticDepartment.ticketDemand(homeTeam)
                         + (homecomingGame ? 2500 : 0) + (rivalryGame ? 3000 : 0);
-                int fans = (int) Math.min(demand, homeTeam.getStadiumCapacity());
-                homeAdd = (int) (homeAdd * (0.85 + 0.3 * (fans / (double) homeTeam.getStadiumCapacity())));
+                homeAdd = (int) (homeAdd * AthleticDepartment.gateMultiplier(homeTeam, demand));
                 homeTeam.setTeamBudget(homeTeam.getTeamBudget() + homeAdd);
                 awayTeam.setTeamBudget(awayTeam.getTeamBudget() + (int) (1.25 * tickets * .50 * attendance) + (int) (2 * merch * SimRandom.nextDouble() * awayTeam.getTeamPrestige()));
             }
@@ -1719,7 +1731,14 @@ public class Game implements Serializable {
         // Linear in OVR (was ^1.5) so RB1 takes ~55-60% of the backs' carries
         // instead of 65-75%. Scaled by ~sqrt(85) to keep the same magnitude as
         // the QB's speed^1.485 draw in the shared rusher pool below.
-        for (PlayerRB rb : lineup(offense.getTeamRBs(), offense.startersRB, x * offense.startersRB)) {
+        List<PlayerRB> backs = lineup(offense.getTeamRBs(), offense.startersRB + 1, x * offense.startersRB);
+        PlayerRB reliefBack = backs.isEmpty() ? null : backs.remove(backs.size() - 1);
+        // lineup() pads with hurt or repeated players when the depth chart runs out.
+        if (!backs.isEmpty() && canPlay(reliefBack) && !backs.contains(reliefBack)
+                && SimRandom.nextDouble() < LEAD_BACK_REST_SHARE) {
+            backs.set(0, reliefBack);
+        }
+        for (PlayerRB rb : backs) {
             rb.gameSim = RB_CARRY_SCALE * rb.ratOvr * SimRandom.nextDouble();
             rb.gameSnaps++;
             rusher.add(rb);

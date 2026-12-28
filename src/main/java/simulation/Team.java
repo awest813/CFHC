@@ -94,6 +94,8 @@ public class Team {
     static final int NIL_WEEKLY_STIPEND_PER_TIER = 95;
     public boolean nilCollectiveUpgrade;
     public int teamStadium;
+    /** What the athletic department saves for; the user picks theirs, CPU programs in the offseason. */
+    private BudgetPlan budgetPlan = BudgetPlan.BALANCED;
 
     // Game log — package-private for StatsTracker/schedule builders.
     // Outside simulation/, use getGameSchedule()/addGameToSchedule()/clearGameSchedule()
@@ -638,6 +640,7 @@ public class Team {
         teamDisciplineScore = s.integer("disciplineScore", disciplineStart);
         teamDiscipline = s.integer("discipline", teamDiscipline);
         teamFacilities = s.integer("facilities", teamFacilities);
+        budgetPlan = BudgetPlan.fromSave(s.str("budgetPlan", null));
         bowlBan = s.bool("bowlBan", bowlBan);
         penalized = s.bool("penalized", penalized);
         recentPenalty = s.bool("recentPenalty", recentPenalty);
@@ -715,6 +718,7 @@ public class Team {
                 .put("disciplineScore", teamDisciplineScore)
                 .put("discipline", teamDiscipline)
                 .put("facilities", teamFacilities)
+                .put("budgetPlan", budgetPlan.name())
                 .flag("bowlBan", bowlBan)
                 .flag("penalized", penalized)
                 .flag("recentPenalty", recentPenalty)
@@ -2470,7 +2474,7 @@ public class Team {
         if(p.troubledTimes > 1) {
             HC.ratDiscipline += 5;
             disciplinePts ++;
-            teamDisciplineScore += 3;
+            adjustDisciplineScore(3);
         }
 
         if(p.position.equals("QB")) {
@@ -2585,7 +2589,7 @@ public class Team {
                     league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed QB " + teamQBs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
                     league.addNewsHeadline(name + " has dismissed QB " + teamQBs.get(i).name + ".");
                     teamQBs.get(i).character += (int) (SimRandom.nextDouble() * 20);
-                    teamDisciplineScore += 3;
+                    adjustDisciplineScore(3);
                 }
                 if (teamQBs.get(i).character > gradTransferRat && teamQBs.get(i).year == 4) {
                     teamQBs.get(i).isTransfer = false;
@@ -2616,7 +2620,7 @@ public class Team {
                         league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed RB " + teamRBs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
                         league.addNewsHeadline(name + " has dismissed RB " + teamRBs.get(i).name + ".");
                         teamRBs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                        teamDisciplineScore += 3;
+                        adjustDisciplineScore(3);
                     }
                     if (teamRBs.get(i).character > gradTransferRat && teamRBs.get(i).year == 4) {
                         teamRBs.get(i).isTransfer = false;
@@ -2648,7 +2652,7 @@ public class Team {
                         league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed WR " + teamWRs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
                         league.addNewsHeadline(name + " has dismissed WR " + teamWRs.get(i).name + ".");
                         teamWRs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                        teamDisciplineScore += 3;
+                        adjustDisciplineScore(3);
                     }
                     if (teamWRs.get(i).character > gradTransferRat && teamWRs.get(i).year == 4) {
                         teamWRs.get(i).isTransfer = false;
@@ -2678,7 +2682,7 @@ public class Team {
                 if (teamTEs.get(i).troubledTimes > 0) {
                     league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed TE " + teamTEs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
                     teamTEs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                    teamDisciplineScore += 3;
+                    adjustDisciplineScore(3);
                 }
                 if (teamTEs.get(i).character > gradTransferRat && teamTEs.get(i).year == 4) {
                     teamTEs.get(i).isTransfer = false;
@@ -2708,7 +2712,7 @@ public class Team {
                     if (teamOLs.get(i).troubledTimes > 0) {
                         league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed OL " + teamOLs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
                         teamOLs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                        teamDisciplineScore += 3;
+                        adjustDisciplineScore(3);
                     }
                     if (teamOLs.get(i).character > gradTransferRat && teamOLs.get(i).year == 4) {
                         teamOLs.get(i).isTransfer = false;
@@ -2738,7 +2742,7 @@ public class Team {
                 if (teamKs.get(i).troubledTimes > 0) {
                     league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed K " + teamKs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
                     teamKs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                    teamDisciplineScore += 3;
+                    adjustDisciplineScore(3);
                 }
                 if (teamKs.get(i).character > gradTransferRat && teamKs.get(i).year == 4) {
                     teamKs.get(i).isTransfer = false;
@@ -2769,7 +2773,7 @@ public class Team {
                         league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed DL " + teamDLs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
                         league.addNewsHeadline(name + " has dismissed DL " + teamDLs.get(i).name + ".");
                         teamDLs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                        teamDisciplineScore += 3;
+                        adjustDisciplineScore(3);
                     }
                     if (teamDLs.get(i).character > gradTransferRat && teamDLs.get(i).year == 4) {
                         teamDLs.get(i).isTransfer = false;
@@ -2800,7 +2804,7 @@ public class Team {
                     if (teamLBs.get(i).troubledTimes > 0) {
                         league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed LB " + teamLBs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
                         teamLBs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                        teamDisciplineScore += 3;
+                        adjustDisciplineScore(3);
                     }
                     if (teamLBs.get(i).character > gradTransferRat && teamLBs.get(i).year == 4) {
                         teamLBs.get(i).isTransfer = false;
@@ -2832,7 +2836,7 @@ public class Team {
                         league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed CB " + teamCBs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
                         league.addNewsHeadline(name + " has dismissed CB " + teamCBs.get(i).name + ".");
                         teamCBs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                        teamDisciplineScore += 3;
+                        adjustDisciplineScore(3);
                     }
                     if (teamCBs.get(i).character > gradTransferRat && teamCBs.get(i).year == 4) {
                         teamCBs.get(i).isTransfer = false;
@@ -2863,7 +2867,7 @@ public class Team {
                     if (teamSs.get(i).troubledTimes > 0) {
                         league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed S " + teamSs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
                         teamSs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                        teamDisciplineScore += 3;
+                        adjustDisciplineScore(3);
                     }
                     if (teamSs.get(i).character > gradTransferRat && teamSs.get(i).year == 4) {
                         teamSs.get(i).isTransfer = false;
@@ -3833,8 +3837,7 @@ public class Team {
         OC.ratDiscipline += (int) (SimRandom.nextDouble() *2);
         DC.ratDiscipline += (int) (SimRandom.nextDouble() *2);
         
-        teamDisciplineScore += (int) (SimRandom.nextDouble() * 3);
-        if (teamDisciplineScore > 100) teamDisciplineScore = 100;
+        adjustDisciplineScore((int) (SimRandom.nextDouble() * 3));
     }
 
     //Disipline the most likely player that committed offense based on disicpline rating
@@ -3902,14 +3905,14 @@ public class Team {
             if(player.offensePos.contains(player.position) || player.olPos.contains(player.position)) OC.ratDiscipline -= penalty*.50;
             if(player.defensePos.contains(player.position)) DC.ratDiscipline -= penalty*.50;
             disciplinePts --;
-            teamDisciplineScore -= penalty;
+            adjustDisciplineScore(-penalty);
             teamBudget -= (penalty * 100);
         } else if(choice == 2) {
             HC.ratDiscipline -= penalty*1.25;
             if(player.offensePos.contains(player.position) || player.olPos.contains(player.position)) OC.ratDiscipline -= penalty*1.0;
             if(player.defensePos.contains(player.position)) DC.ratDiscipline -= penalty*1.0;
             disciplinePts --;
-            teamDisciplineScore -= penalty*1.45;
+            adjustDisciplineScore(-penalty * 1.45);
             teamBudget -= (penalty * 175);
             
         } else {
@@ -3918,7 +3921,7 @@ public class Team {
             if(player.offensePos.contains(player.position) || player.olPos.contains(player.position)) OC.ratDiscipline -= penalty*1.40;
             if(player.defensePos.contains(player.position)) DC.ratDiscipline -= penalty*1.40;
             disciplinePts --;
-            teamDisciplineScore -= penalty*1.65;
+            adjustDisciplineScore(-penalty * 1.65);
             teamBudget -= (penalty * 250);
         }
         teamBudget = Math.max(0, teamBudget);
@@ -3943,11 +3946,12 @@ public class Team {
                         + ".");
                 suspension = true;
             } else {
-                if(player.troubledTimes > 1 && SimRandom.nextDouble() < HC.ratDiscipline/100) {
+                // Integer division used to make this roll 0, so repeat offenders always stayed.
+                if(player.troubledTimes > 1 && canSpare(player) && SimRandom.nextDouble() < HC.ratDiscipline / 100.0) {
                     removePlayer(player);
                     HC.ratDiscipline += 5;
                     disciplinePts ++;
-                    teamDisciplineScore += penalty*.5;
+                    adjustDisciplineScore(penalty * .5);
                 }
             }
             sortPlayers();
@@ -3990,6 +3994,11 @@ public class Team {
                 }
             }
         }
+    }
+
+    /** Whether the depth chart still meets its minimum without {@code p}. */
+    private boolean canSpare(Player p) {
+        return recruitGroup(recruitPositionIndex(p.position)).size() > RosterRules.minForPosition(p.position);
     }
 
     public void updateSuspensions() {
@@ -6082,7 +6091,9 @@ public class Team {
     public int getTeamDisciplineBudget() { return teamDiscplineBudget; }
     public void setTeamDisciplineBudget(int budget) { this.teamDiscplineBudget = budget; }
     public int getTeamDisciplineScore() { return teamDisciplineScore; }
-    public void setTeamDisciplineScore(int score) { this.teamDisciplineScore = score; }
+    public void setTeamDisciplineScore(int score) { this.teamDisciplineScore = Math.max(0, Math.min(100, score)); }
+    /** Moves the discipline score, keeping it in 0-100. */
+    private void adjustDisciplineScore(double change) { setTeamDisciplineScore((int) (teamDisciplineScore + change)); }
     public int getTeamFacilities() { return teamFacilities; }
     public void setTeamFacilities(int f) { this.teamFacilities = f; }
 
@@ -6095,6 +6106,9 @@ public class Team {
     }
     public int getTeamStadium() { return teamStadium; }
     public void setTeamStadium(int s) { this.teamStadium = s; }
+
+    public BudgetPlan getBudgetPlan() { return budgetPlan; }
+    public void setBudgetPlan(BudgetPlan plan) { this.budgetPlan = plan != null ? plan : BudgetPlan.BALANCED; }
 
     // Postseason result strings
     public String getConfChampion() { return confChampion; }

@@ -212,7 +212,9 @@ public class GameRulesTest {
         int homeEdge = (Integer) call(reg, "getHFadv");
         reg.gamePoss = false;
         int awayEdge = (Integer) call(reg, "getHFadv");
-        assertEquals("Home field is worth 3 at a campus game", 3, homeEdge + awayEdge);
+        // The football-IQ part cancels out of the sum.
+        assertEquals("Home field lifts the home offense and drags on the visitors at a campus game",
+                Game.HOME_OFFENSE_EDGE - Game.ROAD_OFFENSE_PENALTY, homeEdge + awayEdge);
     }
 
     @Test

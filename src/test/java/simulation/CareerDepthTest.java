@@ -111,7 +111,7 @@ public class CareerDepthTest {
 
         userTeam.setTeamBudget(50_000_000);
         userTeam.teamPrestige = 85;
-        league.upgradeStadiums();
+        AthleticDepartment.fund(userTeam, AthleticDepartment.Project.STADIUM);
         assertTrue("Rich prestigious program should expand", userTeam.teamStadium >= 2);
         assertTrue("Expansion should cost money", userTeam.getTeamBudget() < 50_000_000);
 

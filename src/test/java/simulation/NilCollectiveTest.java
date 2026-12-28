@@ -50,8 +50,11 @@ public class NilCollectiveTest {
         poor.nilCollectiveLevel = 1;
         poor.setTeamBudget(League.nilCollectiveUpgradeCost(2) - 1);
 
-        league.upgradeNilCollectives();
+        boolean richFunded = AthleticDepartment.fund(rich, AthleticDepartment.Project.NIL);
+        boolean poorFunded = AthleticDepartment.fund(poor, AthleticDepartment.Project.NIL);
 
+        assertTrue(richFunded);
+        assertFalse(poorFunded);
         assertEquals(2, rich.nilCollectiveLevel);
         assertTrue(rich.nilCollectiveUpgrade);
         assertEquals(500, rich.getTeamBudget());
@@ -64,7 +67,7 @@ public class NilCollectiveTest {
         Team t = league.getTeamList().get(0);
         t.nilCollectiveLevel = League.NIL_MAX_TIER;
         t.setTeamBudget(10_000_000);
-        league.upgradeNilCollectives();
+        assertFalse(AthleticDepartment.fund(t, AthleticDepartment.Project.NIL));
         assertEquals(League.NIL_MAX_TIER, t.nilCollectiveLevel);
         assertEquals(10_000_000, t.getTeamBudget());
     }

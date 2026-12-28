@@ -72,8 +72,8 @@ public class GameEnvironmentTest {
         g.gameName = "Championship";
         assertEquals("Neutral-site games must have no crowd advantage", 0, g.crowdAdv());
         g.gameName = "Conference";
-        assertTrue("Home crowd advantage should be bounded 0..2",
-                g.crowdAdv() >= 0 && g.crowdAdv() <= 2);
+        assertTrue("Home crowd advantage should be bounded 0..3",
+                g.crowdAdv() >= 0 && g.crowdAdv() <= 3);
     }
 
     @Test

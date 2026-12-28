@@ -1,6 +1,8 @@
 package antdroid.cfbcoach;
 
 import androidx.appcompat.app.AlertDialog;
+import android.view.View;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.Spinner;
@@ -8,6 +10,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import staff.Staff;
+import simulation.AthleticDepartment;
+import simulation.BudgetPlan;
 import simulation.CoachSkills;
 import simulation.Team;
 
@@ -72,6 +76,35 @@ public final class CoachProgramDialogController {
                 branchSpinner.invalidate();
             }
         };
+
+        Spinner planSpinner = dialog.findViewById(R.id.spinnerBudgetPlan);
+        TextView planText = dialog.findViewById(R.id.textBudgetPlan);
+        if (planSpinner != null && planText != null) {
+            BudgetPlan[] plans = BudgetPlan.values();
+            String[] planLabels = new String[plans.length];
+            for (int i = 0; i < plans.length; i++) {
+                planLabels[i] = plans[i].displayName();
+            }
+            ArrayAdapter<String> planAdapter = new ArrayAdapter<>(activity,
+                    android.R.layout.simple_spinner_item, planLabels);
+            planAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            planSpinner.setAdapter(planAdapter);
+            planSpinner.setSelection(userTeam.getBudgetPlan().ordinal());
+            Runnable describePlan = () -> planText.setText(userTeam.getBudgetPlan().shortDescription()
+                    + "\n" + AthleticDepartment.outlook(userTeam));
+            describePlan.run();
+            planSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+                @Override
+                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                    userTeam.setBudgetPlan(plans[position]);
+                    describePlan.run();
+                }
+
+                @Override
+                public void onNothingSelected(AdapterView<?> parent) {
+                }
+            });
+        }
 
         String[] branchLabels = new String[CoachSkills.BRANCH_COUNT];
         for (int b = 0; b < CoachSkills.BRANCH_COUNT; b++) {

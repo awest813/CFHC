@@ -60,6 +60,42 @@
                 tools:text="Program summary" />
         </LinearLayout>
 
+        <!-- Budget plan: what the athletic department saves for, and its next step. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cf_space_sm"
+            android:background="@drawable/bg_dialog_section"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/cf_card_padding_h"
+            android:paddingTop="@dimen/cf_card_padding_v"
+            android:paddingEnd="@dimen/cf_card_padding_h"
+            android:paddingBottom="@dimen/cf_card_padding_v">
+
+            <TextView
+                style="@style/Widget.Cfhc.CardTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:labelFor="@+id/spinnerBudgetPlan"
+                android:text="@string/budget_plan_title" />
+
+            <Spinner
+                android:id="@+id/spinnerBudgetPlan"
+                style="@style/Widget.Cfhc.Spinner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/cf_space_sm"
+                android:minHeight="@dimen/cf_touch_target" />
+
+            <TextView
+                android:id="@+id/textBudgetPlan"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/cf_space_sm"
+                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption"
+                tools:text="Save for facilities first: players develop faster." />
+        </LinearLayout>
+
         <!-- NIL collective: tier pill, budget progress toward next tier, real effects. -->
         <LinearLayout
             android:layout_width="match_parent"

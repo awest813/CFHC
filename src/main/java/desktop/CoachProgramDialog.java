@@ -1,6 +1,8 @@
 package desktop;
 
 import staff.Staff;
+import simulation.AthleticDepartment;
+import simulation.BudgetPlan;
 import simulation.CoachSkills;
 import simulation.Team;
 
@@ -21,7 +23,7 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 
 /**
- * User head coach skill tree, NIL collective tier, and training facility summary.
+ * User head coach skill tree, budget plan, NIL collective tier, and training facility summary.
  */
 public final class CoachProgramDialog {
 
@@ -45,7 +47,7 @@ public final class CoachProgramDialog {
         final Staff hc = userTeam.getHeadCoach();
 
         JDialog d = new JDialog(owner, CoachSkills.PROGRAM_DIALOG_TITLE, true);
-        d.setSize(640, 700);
+        d.setSize(640, 760);
         d.setLocationRelativeTo(owner);
         d.setLayout(new BorderLayout(0, 8));
         DesktopTheme.styleDialogContentPane(d.getContentPane());
@@ -59,7 +61,12 @@ public final class CoachProgramDialog {
         DesktopTheme.styleTextContent(area);
         area.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
-        d.add(buildNilCard(userTeam), BorderLayout.NORTH);
+        JPanel cards = new JPanel();
+        cards.setOpaque(false);
+        cards.setLayout(new javax.swing.BoxLayout(cards, javax.swing.BoxLayout.Y_AXIS));
+        cards.add(buildBudgetPlanCard(userTeam, changed));
+        cards.add(buildNilCard(userTeam));
+        d.add(cards, BorderLayout.NORTH);
 
         JScrollPane scroll = new JScrollPane(area);
         scroll.setBorder(BorderFactory.createLineBorder(DesktopTheme.borderSubtle(), 1));
@@ -154,6 +161,54 @@ public final class CoachProgramDialog {
         d.setVisible(true);
     }
 
+    /** Budget plan picker: what the athletic department saves for, and how close it is. */
+    private static JPanel buildBudgetPlanCard(Team team, Runnable changed) {
+        JPanel card = new JPanel(new BorderLayout(12, 6));
+        card.setOpaque(true);
+        card.setBackground(DesktopTheme.tableBase());
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(DesktopTheme.borderSubtle(), 1),
+                BorderFactory.createEmptyBorder(10, 12, 10, 12)));
+
+        JComboBox<BudgetPlan> picker = new JComboBox<>(BudgetPlan.values());
+        picker.setSelectedItem(team.getBudgetPlan());
+        DesktopTheme.styleFormControl(picker);
+        picker.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(javax.swing.JList<?> list, Object value, int index,
+                                                          boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof BudgetPlan plan) setText(plan.displayName());
+                return this;
+            }
+        });
+
+        JLabel title = new JLabel("BUDGET PLAN");
+        title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+        title.setForeground(DesktopTheme.textSecondary());
+        title.setLabelFor(picker);
+        card.add(title, BorderLayout.WEST);
+        card.add(picker, BorderLayout.CENTER);
+
+        JLabel text = new JLabel();
+        text.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        text.setForeground(DesktopTheme.textPrimary());
+        Runnable refresh = () -> text.setText("<html>" + escape(team.getBudgetPlan().shortDescription())
+                + "<br><span style='font-size:9pt;'>" + escape(AthleticDepartment.outlook(team)) + "</span></html>");
+        refresh.run();
+        card.add(text, BorderLayout.SOUTH);
+
+        picker.addActionListener(e -> {
+            BudgetPlan plan = (BudgetPlan) picker.getSelectedItem();
+            if (plan != null && plan != team.getBudgetPlan()) {
+                team.setBudgetPlan(plan);
+                refresh.run();
+                changed.run();
+            }
+        });
+        return withGutter(card);
+    }
+
     /**
      * NIL collective card: gold tier label, progress toward the next tier's
      * cost, the effects the sim actually applies, and the offseason rule.
@@ -196,7 +251,11 @@ public final class CoachProgramDialog {
         text.setForeground(DesktopTheme.textPrimary());
         card.add(text, BorderLayout.SOUTH);
 
-        // Transparent margin wrapper so the card's fill doesn't bleed into the gutter.
+        return withGutter(card);
+    }
+
+    /** Transparent margin wrapper so a card's fill doesn't bleed into the gutter. */
+    private static JPanel withGutter(JPanel card) {
         JPanel wrap = new JPanel(new BorderLayout());
         wrap.setOpaque(false);
         wrap.setBorder(BorderFactory.createEmptyBorder(12, 12, 0, 12));

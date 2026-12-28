@@ -122,6 +122,14 @@ public class TeamFinance {
         return Math.max(0.5, salary * 0.5 * yearsRemaining);
     }
 
+    /** Athletic-budget units per $1M of salary. */
+    private static final int BUDGET_PER_MILLION = 1000;
+
+    /** What firing the head coach now would take out of the athletic budget. */
+    int buyoutCharge(HeadCoach coach) {
+        return team.league.isCareerMode() ? (int) (buyout(coach, headCoachSalary()) * BUDGET_PER_MILLION) : 0;
+    }
+
     /**
      * Charges the firing buyout to the budget (career mode) and returns the news
      * sentence describing it. Empty string when money is off.
@@ -131,7 +139,7 @@ public class TeamFinance {
             return "";
         }
         double cost = buyout(coach, salary);
-        team.setTeamBudget(team.getTeamBudget() - (int) (cost * 1000));
+        team.setTeamBudget(team.getTeamBudget() - (int) (cost * BUDGET_PER_MILLION));
         return " The buyout is estimated at " + salaryStr(cost) + ".";
     }
 
@@ -274,6 +282,18 @@ public class TeamFinance {
                     team.HC.baselinePrestige = (3 * team.HC.baselinePrestige + team.teamPrestige) / 4;
                     team.newContract = true;
                 }
+            } else if (userCanBeFired() && JobSecurity.warrantsBuyout(team, totalPDiff)) {
+                int yearsLeft = team.HC.contractLength - team.HC.contractYear;
+                team.fired = true;
+                String buyout = applyBuyout(team.HC, headCoachSalary());
+                team.league.addNewsStory(team.league.currentWeek + 1, "Head Coach Bought Out at " + team.name + ">" + team.strRankTeamRecord() + " has fired their head coach, " + team.HC.name +
+                        ", with " + yearsLeft + (yearsLeft == 1 ? " year" : " years") + " left on his contract. The school decided it could not wait as the program slid under his watch. He has a career record of " + wins + "-" + losses + "." + buyout);
+                team.league.addNewsHeadline(team.name + " has bought out Head Coach " + team.HC.name + ".");
+                team.newCoachTeamChanges();
+                if (!team.userControlled) {
+                    team.league.addCoach(new HeadCoach(team.HC, team));
+                    team.HC = null;
+                }
             }
         }
         if (team.userControlled) {
@@ -290,7 +310,8 @@ public class TeamFinance {
                         team.HC.baselinePrestige,
                         team.HC.coachStatus())
                         + "\nSalary: " + salaryStr(headCoachSalary()) + "/year"
-                        + "\nAD Approval: " + getAdApproval() + "%";
+                        + "\nAD Approval: " + getAdApproval() + "%"
+                        + (userCanBeFired() ? "\n" + JobSecurity.of(team).note() : "");
             }
         }
     }

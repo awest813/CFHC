@@ -2408,9 +2408,7 @@ public class League {
             newsHeadlines.add("College Administration warnings sent!");
         }
 
-        upgradeFacilities();
-        upgradeNilCollectives();
-        upgradeStadiums();
+        investAthleticBudgets();
         applyOffseasonBudgetExpenses();
 
         sb = new StringBuilder();
@@ -2957,55 +2955,81 @@ public class League {
 
 
         //Infractions v2
-        //Based closer to NCAA Football series
-        //If Discipline score drops below threshold, penalties ensue
+        // Based closer to the NCAA Football series: below PENALTY_SCORE a program is
+        // fined and put on probation; one that bottoms out gets a bowl ban.
+        // A copy: a firing re-sorts teamList, which used to skip some programs.
+        for (Team t : new ArrayList<>(teamList)) {
+            // Last season's sanctions are served. Nothing used to lift them, so one
+            // minor infraction froze a program's prestige for the rest of the career
+            // and a bowl ban was permanent.
+            t.setPenalized(false);
+            t.setBowlBan(false);
 
-        for (int i = 0; i < teamList.size(); i++) {
-            if (teamList.get(i).getTeamDisciplineScore() < 25 && !teamList.get(i).isRecentPenalty()) {
-                teamList.get(i).setPenalized(true);
-                teamList.get(i).setRecentPenalty(true);
-                teamList.get(i).setTeamPrestige((int)(teamList.get(i).getTeamPrestige() - teamList.get(i).getTeamPrestige() * 0.12));
-                teamList.get(i).setTeamBudget((int)(teamList.get(i).getTeamBudget() - teamList.get(i).getTeamBudget() * 0.12));
+            int score = t.getTeamDisciplineScore();
+            if (score >= PROBATION_CLEARED_SCORE) {
+                t.setRecentPenalty(false);
+            }
 
-                teamList.get(i).getHeadCoach().contractLength = Math.max(1, teamList.get(i).getHeadCoach().contractLength - 2);
-                if(!teamList.get(i).isUserControlled() && SimRandom.nextDouble() < .15) {
-                    teamList.get(i).midSeasonFiring();
+            if (score < PENALTY_SCORE && !t.isRecentPenalty()) {
+                t.setPenalized(true);
+                t.setRecentPenalty(true);
+                sanction(t, 0.12);
+                if (t.getHeadCoach() != null) {
+                    t.getHeadCoach().contractLength = Math.max(1, t.getHeadCoach().contractLength - 2);
                 }
-
-            } else if (teamList.get(i).getTeamDisciplineScore() <= 0) {
-                teamList.get(i).setBowlBan(true);
-                teamList.get(i).setTeamPrestige((int)(teamList.get(i).getTeamPrestige() - teamList.get(i).getTeamPrestige() * 0.25));
-                teamList.get(i).setTeamBudget((int)(teamList.get(i).getTeamBudget() - teamList.get(i).getTeamBudget() * 0.25));
-                teamList.get(i).setTeamDisciplineScore(60);
-                teamList.get(i).setPenalized(false);
-                teamList.get(i).setRecentPenalty(false);
-
-                if(!teamList.get(i).isUserControlled()) {
-                    teamList.get(i).midSeasonFiring();
-                } else {
-                    teamList.get(i).getHeadCoach().contractLength = 1;
+                if (!t.isUserControlled() && SimRandom.nextDouble() < .15) {
+                    t.midSeasonFiring();
                 }
-
+            } else if (score <= 0) {
+                t.setBowlBan(true);
+                sanction(t, 0.25);
+                t.setTeamDisciplineScore(60);
+                t.setRecentPenalty(false);
+                if (!t.isUserControlled()) {
+                    t.midSeasonFiring();
+                } else if (t.getHeadCoach() != null) {
+                    t.getHeadCoach().contractLength = 1;
+                }
             }
         }
     }
 
-    public void upgradeFacilities() {
+    /** Discipline score below which a program is sanctioned. */
+    static final int PENALTY_SCORE = 25;
+    /** Discipline score at which a sanctioned program comes off probation. */
+    static final int PROBATION_CLEARED_SCORE = 40;
 
+    /** Takes {@code share} of a program's prestige and athletic budget. */
+    private static void sanction(Team t, double share) {
+        t.setTeamPrestige((int) (t.getTeamPrestige() * (1 - share)));
+        t.setTeamBudget((int) (t.getTeamBudget() * (1 - share)));
+    }
 
-        //Team Facilities Upgrade -- if teams have enough cash, they will spend on this. helps progression of players
-        int baselineCost = 17500;
-        for (int i = 0; i < teamList.size(); i++) {
-            Team tm = teamList.get(i);
-            tm.setFacilityUpgrade(false);
-            if (tm.getTeamBudget() > baselineCost * (tm.getTeamFacilities() + 1)) {
-                //spend cash, upgrade facilities
-                tm.setTeamBudget(tm.getTeamBudget() - baselineCost * (tm.getTeamFacilities() + 1));
-                tm.setFacilityUpgrade(true);
-                tm.setTeamFacilities(tm.getTeamFacilities() + 1);
-                tm.setTeamPrestige(Team.applyPrestigeGain(tm.getTeamPrestige(), tm.getTeamFacilities()));
-                tm.getHeadCoach().baselinePrestige += tm.getTeamFacilities();
+    /** Share of the gap between a locker room and its head coach's standards closed each offseason. */
+    static final double DISCIPLINE_CULTURE_SHARE = 0.20;
+
+    /**
+     * Each offseason the locker room drifts toward the head coach's discipline
+     * rating. The score only ever crept up otherwise (league average 66 to 80 in
+     * 25 seasons), so discipline stopped mattering in long careers.
+     */
+    void settleDisciplineCulture() {
+        for (Team t : teamList) {
+            if (t.getHeadCoach() != null) {
+                int gap = t.getHeadCoach().ratDiscipline - t.getTeamDisciplineScore();
+                t.setTeamDisciplineScore(t.getTeamDisciplineScore() + (int) Math.round(gap * DISCIPLINE_CULTURE_SHARE));
             }
+        }
+    }
+
+    /** Every program spends its budget on its plan (see {@link AthleticDepartment}); CPU programs pick theirs first. */
+    void investAthleticBudgets() {
+        int typicalRecruiter = getAvgCoachTal();
+        for (Team tm : teamList) {
+            if (!tm.isUserControlled()) {
+                tm.setBudgetPlan(AthleticDepartment.cpuPlan(tm, typicalRecruiter));
+            }
+            AthleticDepartment.invest(tm);
         }
     }
 
@@ -3044,7 +3068,8 @@ public class League {
                     + NIL_UPKEEP_PER_TIER * tm.nilCollectiveLevel
                     + (int) Math.round(budget * BUDGET_OPERATING_SHARE);
             budget -= Math.min(upkeep, budget / 2);
-            int over = budget - budgetSoftCap(tm.getTeamPrestige());
+            // Money saved for the plan's next project is not up for grabs.
+            int over = budget - Math.max(budgetSoftCap(tm.getTeamPrestige()), AthleticDepartment.earmark(tm));
             if (over > 0) budget -= (int) Math.round(over * BUDGET_OVER_CAP_SPEND);
             tm.setTeamBudget(budget);
         }
@@ -3101,46 +3126,6 @@ public class League {
             sb.append("\n...and ").append(upgraded.size() - shown).append(" more.");
         }
         return sb.toString();
-    }
-
-    /** Booster / NIL collective tiers spent from athletic budgets each offseason. */
-    public void upgradeNilCollectives() {
-        for (Team tm : teamList) {
-            tm.nilCollectiveUpgrade = false;
-            int next = tm.nilCollectiveLevel + 1;
-            if (next > NIL_MAX_TIER) {
-                continue;
-            }
-            int cost = nilCollectiveUpgradeCost(next);
-            if (tm.getTeamBudget() > cost) {
-                tm.setTeamBudget(tm.getTeamBudget() - cost);
-                tm.nilCollectiveLevel = next;
-                tm.nilCollectiveUpgrade = true;
-                tm.setTeamPrestige(Team.applyPrestigeGain(tm.getTeamPrestige(), 1));
-            }
-        }
-    }
-
-    /** Stadium expansions: rich, prestigious programs add seats (max tier 5). */
-    public void upgradeStadiums() {
-        int baselineCost = 22000;
-        final int maxTier = 5;
-        for (Team tm : teamList) {
-            int next = tm.teamStadium + 1;
-            if (next > maxTier || tm.getTeamPrestige() < 70 || !isCareerMode()) {
-                continue;
-            }
-            int cost = baselineCost * next;
-            if (tm.getTeamBudget() > cost * 3) {
-                tm.setTeamBudget(tm.getTeamBudget() - cost);
-                tm.teamStadium = next;
-                addNewsStory(currentWeek + 1, "Stadium Expansion>" + tm.getName()
-                        + " has broken ground on a stadium expansion, raising capacity to "
-                        + tm.getStadiumCapacity() + " seats.");
-                addNewsHeadline(tm.getName() + " expands " + tm.getName()
-                        + " Stadium to " + tm.getStadiumCapacity() + " seats.");
-            }
-        }
     }
 
     // ------------------------------------------------------------------
@@ -4813,7 +4798,7 @@ public class League {
         // year leaves ratings where they were (a raw grade let the whole coaching
         // pool creep toward the 95 cap). The facility-upgrade prestige used to be
         // re-applied here as well (checkFacilitiesUpgradeBonus), double-counting
-        // the bonus upgradeFacilities() already gave.
+        // the bonus the upgrade itself already gave.
         double prestigeSum = 0;
         double recordSum = 0;
         for (Team t : teamList) {
@@ -5293,10 +5278,12 @@ public class League {
             for (Team t : teamList) {
                 HeadCoach hc = t.getHeadCoach();
                 if (hc == null) continue;
-                if (onHotSeat(t)) {
+                if (JobSecurity.of(t) == JobSecurity.HOT_SEAT) {
+                    String stakes = onHotSeat(t)
+                            ? "Because this is his final contract year, the team will be evaluating whether to continue with the coach at the end of this season."
+                            : "He has years left on his deal, but the school is prepared to buy him out if this season goes the same way.";
                     newsStories.get(0).add("Coaching Hot Seat: " + t.getName() + ">Head Coach " + hc.name + " has struggled over the course of his current contract with " +
-                            t.strRankTeamRecord() + " and has failed to raise the team prestige. Because this is his final contract year, the team will be evaluating whether to continue with the coach at the end of " +
-                            "this season. He'll remain on the hot seat throughout this year.");
+                            t.strRankTeamRecord() + " and has failed to raise the team prestige. " + stakes + " He'll remain on the hot seat throughout this year.");
                 } else if (t.getTeamPrestige() > hc.baselinePrestige + 10 && t.getRankTeamPrestige() > (int) (teamList.size() * 0.35)) {
                     newsStories.get(0).add("Coaching Rising Star: " + hc.name + ">" + t.strRankTeamRecord() + " head coach " + hc.name +
                             " has been building a strong program and if he continues this path, he'll be on the top of the wishlist at a major program in the future.");
@@ -5306,7 +5293,7 @@ public class League {
             newsHeadlines.add("Coaching Hot Seat: Who's On the Brink of Being Fired?");
             for (Team t : teamList) {
                 HeadCoach hc = t.getHeadCoach();
-                if (onHotSeat(t) && t.getRankTeamPollScore() > (100 - hc.baselinePrestige)) {
+                if (JobSecurity.of(t) == JobSecurity.HOT_SEAT && t.getRankTeamPollScore() > (100 - hc.baselinePrestige)) {
                     newsStories.get(currentWeek + 1).add("Coaching Hot Seat: " + t.getName() + ">Head Coach " + hc.name + "'s future is in jeopardy at " +
                             t.strRankTeamRecord() + ". The coach has failed to get out of the hot seat this season with disappointing losses and failing to live up to the school's standards.");
                 }
@@ -8366,6 +8353,8 @@ Then conferences can see if they want to add them to their list if the teams mee
         // Legacy leagues (13-week calendar) move to the standard length at a
         // season boundary, where no phase is in flight.
         regSeasonWeeks = STANDARD_REG_SEASON_WEEKS;
+
+        settleDisciplineCulture();
 
         // Rebuild the schedule for the new season
         setupSeason();

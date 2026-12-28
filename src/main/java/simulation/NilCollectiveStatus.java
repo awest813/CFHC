@@ -86,16 +86,16 @@ public final class NilCollectiveStatus {
     }
 
     /**
-     * "Next: Tier 4 at $36,000 — budget $21,500 (60%). Funds automatically in the
-     * offseason." / "Maxed out at Tier 12."
+     * "Next: Tier 4 at $36,000 — budget $21,500 (60%). Built in an offseason
+     * once the budget covers it." / "Maxed out at Tier 12."
      */
     public String nextTierLine() {
         if (isMaxed()) {
             return "Maxed out at Tier " + maxTier + ".";
         }
         String status = canAffordNextTier()
-                ? "Budget covers it: the collective expands this offseason."
-                : "Funds automatically in the offseason once the budget covers it.";
+                ? "The budget covers it; your budget plan decides what is built first."
+                : "Built in an offseason once the budget covers it.";
         return String.format(Locale.ROOT, "Next: Tier %d at $%,d — budget $%,d (%d%%). %s",
                 nextTier, nextTierCost, budget, progressPercent(), status);
     }

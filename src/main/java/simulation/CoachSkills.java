@@ -18,8 +18,7 @@ public final class CoachSkills {
      */
     public static final String PROGRAM_DIALOG_FOOTER_HINT =
             "XP is earned weekly while you advance the season. "
-                    + "The NIL collective adds a tier each offseason when your athletic budget covers the next tier. "
-                    + "Training facilities still power player development in the sim core.";
+                    + "Your athletic budget is spent each offseason on the plan you pick above.";
 
     public static final int RECRUITING = 0;
     public static final int DEVELOPMENT = 1;
@@ -91,6 +90,7 @@ public final class CoachSkills {
         StringBuilder sb = new StringBuilder();
         sb.append("Training facilities: Level ").append(t.getTeamFacilities())
                 .append("  (drives base player development in the sim)\n");
+        sb.append("Stadium: ").append(AthleticDepartment.stadiumLabel(t)).append("\n");
         // Effects and next-tier cost are shown on the dedicated NIL card in both
         // shells (NilCollectiveStatus); the summary keeps a one-line reference.
         sb.append("NIL / booster collective: ").append(NilCollectiveStatus.of(t).tierLabel()).append("\n\n");
