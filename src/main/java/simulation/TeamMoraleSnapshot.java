@@ -35,13 +35,24 @@ public record TeamMoraleSnapshot(int chemistry, int leadership, int buyIn) {
 
     /**
      * The four factor lines the dashboards show, in order: streak, leadership,
-     * buy-in, chemistry. {@code winStreak} is positive for wins, negative for losses.
+     * buy-in, chemistry.
      */
-    public java.util.List<Factor> factors(int winStreak) {
+    public java.util.List<Factor> factors(Team team) {
+        int winStreak = team.getWinStreak() != null ? team.getWinStreak().getStreakLength() : 0;
+        if (winStreak == 0) {
+            java.util.List<String> results = team.getGameWLSchedule();
+            for (int i = results.size() - 1; i >= 0 && results.get(i).startsWith("L"); i--) winStreak--;
+        }
+        return factors(winStreak, team.getWins() >= team.getLosses());
+    }
+
+    /** {@code winStreak} is positive for wins, negative for losses. */
+    java.util.List<Factor> factors(int winStreak, boolean winning) {
         return java.util.List.of(
                 new Factor(winStreak >= 2 ? "\u2713  " + winStreak + " Game Win Streak"
-                        : (winStreak <= -2 ? "\u2193  " + (-winStreak) + " Game Slump" : "\u2713  Season On Track"),
-                        winStreak >= -1),
+                        : (winStreak <= -2 ? "\u2193  " + (-winStreak) + " Game Slump"
+                        : winning ? "\u2713  Season On Track" : "\u2193  Losing Record"),
+                        winStreak >= 2 || winStreak > -2 && winning),
                 new Factor(leadership >= 70 ? "\u2713  Strong Locker Room" : "\u2193  Leadership Questions",
                         leadership >= 70),
                 new Factor(buyIn >= 70 ? "\u2713  Players Bought In" : "\u2193  Buy-In Slipping", buyIn >= 70),

@@ -46,38 +46,57 @@ public class ScoreboardPanel implements LeagueScreen {
         DesktopTheme.styleTabRoot(panel);
         panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        DefaultTableModel model = new DefaultTableModel(new String[]{"Matchup", "Result", "Type"}, 0) {
+        DefaultTableModel model = new DefaultTableModel(new String[]{"Away", "", "", "Home", "Game"}, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
         };
-        JTable table = new JTable(model);
-        table.setRowHeight(28);
-        table.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        JTable table = new JTable(model) {
+            /** The winner's name and score stand out; the loser's step back. */
+            @Override
+            public java.awt.Component prepareRenderer(javax.swing.table.TableCellRenderer r, int row, int col) {
+                java.awt.Component c = super.prepareRenderer(r, row, col);
+                if (!isRowSelected(row) && col < 4 && model.getValueAt(row, 1) instanceof Integer away
+                        && model.getValueAt(row, 2) instanceof Integer home) {
+                    boolean winner = (col < 2) == (away > home);
+                    c.setForeground(winner ? DesktopTheme.textPrimary() : DesktopTheme.textSecondary());
+                    if (winner) c.setFont(c.getFont().deriveFont(Font.BOLD));
+                }
+                if (c instanceof JLabel l && col < 3) {
+                    // Both scores sit together in the middle, with the names on the outside.
+                    l.setHorizontalAlignment(col == 2 ? JLabel.LEFT : JLabel.RIGHT);
+                }
+                return c;
+            }
+        };
+        table.setRowHeight(32);
+        table.setFont(DesktopTheme.font(Font.PLAIN, 13));
         table.getColumnModel().getColumn(0).setPreferredWidth(360);
-        table.getColumnModel().getColumn(1).setPreferredWidth(360);
-        DesktopTheme.compactColumn(table, 2, 190);
+        DesktopTheme.compactColumn(table, 1, 56);
+        DesktopTheme.compactColumn(table, 2, 56);
+        table.getColumnModel().getColumn(3).setPreferredWidth(360);
+        DesktopTheme.compactColumn(table, 4, 190);
         StripedRowRenderer.installWithHover(table);
 
         // Emphasise the user's game with the shared highlight treatment (bold,
         // user-team tint, accent bar) instead of a one-off renderer.
         final String userTeamName = ctx.league().userTeam != null ? ctx.league().userTeam.getName() : null;
         StripedRowRenderer.setRowEmphasis(table, modelRow ->
-                isUserGame(String.valueOf(model.getValueAt(modelRow, 0)), userTeamName));
+                isUserGame(model, modelRow, userTeamName));
 
         JPanel topPanel = new JPanel(new BorderLayout(0, 6));
         topPanel.setOpaque(false);
         topPanel.add(DesktopTheme.buildScreenHeader("Scoreboard", "Browse completed weeks and open box scores."), BorderLayout.NORTH);
 
         JPanel navPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
-        JButton prevBtn = new JButton("\u25C0 Prev Week");
-        JButton nextBtn = new JButton("Next Week \u25B6");
+        JButton prevBtn = new JButton("\u2039 Prev Week");
+        JButton nextBtn = new JButton("Next Week \u203A");
         JButton currentBtn = new JButton("Current Week");
         styleWeekNavButtons(prevBtn, nextBtn, currentBtn);
         JLabel weekLabel = new JLabel();
-        weekLabel.setFont(new Font("SansSerif", Font.BOLD, 15));
+        weekLabel.setFont(DesktopTheme.font(Font.BOLD, 15));
         weekLabel.setForeground(DesktopTheme.textPrimary());
 
         JLabel weekTypeLabel = new JLabel();
-        weekTypeLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        weekTypeLabel.setFont(DesktopTheme.font(Font.PLAIN, 12));
         weekTypeLabel.setForeground(DesktopTheme.textSecondary());
 
         Runnable updateScoreboard = () -> {
@@ -95,11 +114,15 @@ public class ScoreboardPanel implements LeagueScreen {
                     if (s == null) continue;
                     parseAndAddScoreRow(s, model);
                 }
+                // The user's own game is the first thing they look for.
+                for (int r = 1; r < model.getRowCount(); r++) {
+                    if (isUserGame(model, r, userTeamName)) model.moveRow(r, r, 0);
+                }
             }
             if (model.getRowCount() == 0) {
                 model.addRow(new Object[]{currentWeek <= 0
-                        ? "No games in the preseason \u2014 Week 1 kicks off the schedule."
-                        : "No games were played this week.", "", ""});
+                        ? "No games in the preseason. Week 1 opens the schedule."
+                        : "No games played yet this week.", "", "", "", ""});
             }
             prevBtn.setEnabled(currentWeek > 0);
             nextBtn.setEnabled(currentWeek < ctx.league().currentWeek);
@@ -116,10 +139,8 @@ public class ScoreboardPanel implements LeagueScreen {
                 if (e.getClickCount() == 2) {
                     int row = table.rowAtPoint(e.getPoint());
                     if (row >= 0) {
-                        String matchup = String.valueOf(table.getValueAt(row, 0));
-                        if (matchup.contains(" at ")) {
-                            showBoxScoreFromMatchup(matchup, currentWeek, ctx);
-                        }
+                        showBoxScore(stripRank(String.valueOf(table.getValueAt(row, 0))),
+                                stripRank(String.valueOf(table.getValueAt(row, 3))), currentWeek, ctx);
                     }
                 }
             }
@@ -174,17 +195,9 @@ public class ScoreboardPanel implements LeagueScreen {
         current.setToolTipText("Jump to the current week (Home)");
     }
 
-    /** True when one side of an "Away at Home" matchup is exactly the user's team. */
-    static boolean isUserGame(String matchup, String userTeamName) {
-        if (matchup == null || userTeamName == null || userTeamName.isEmpty()) {
-            return false;
-        }
-        int atIdx = matchup.lastIndexOf(" at ");
-        if (atIdx < 0) {
-            return false;
-        }
-        return userTeamName.equals(stripRank(matchup.substring(0, atIdx)))
-                || userTeamName.equals(stripRank(matchup.substring(atIdx + 4)));
+    private static boolean isUserGame(DefaultTableModel model, int row, String userTeam) {
+        return userTeam != null && (userTeam.equals(stripRank(String.valueOf(model.getValueAt(row, 0))))
+                || userTeam.equals(stripRank(String.valueOf(model.getValueAt(row, 3)))));
     }
 
     private static String stripRank(String side) {
@@ -214,63 +227,21 @@ public class ScoreboardPanel implements LeagueScreen {
 
         String[] lines = body.split("\n");
         if (lines.length >= 2) {
-            String awayLine = lines[0].trim();
-            String homeLine = lines[1].trim();
-
-            int lastSpaceA = awayLine.lastIndexOf(' ');
-            int lastSpaceH = homeLine.lastIndexOf(' ');
-
-            String awayName = awayLine;
-            String awayScoreStr = "";
-            if (lastSpaceA > 0) {
-                String potScore = awayLine.substring(lastSpaceA + 1).trim();
-                if (potScore.matches("\\d+")) {
-                    awayScoreStr = potScore;
-                    awayName = awayLine.substring(0, lastSpaceA).trim();
-                }
-            }
-
-            String homeName = homeLine;
-            String homeScoreStr = "";
-            if (lastSpaceH > 0) {
-                String potScore = homeLine.substring(lastSpaceH + 1).trim();
-                if (potScore.matches("\\d+")) {
-                    homeScoreStr = potScore;
-                    homeName = homeLine.substring(0, lastSpaceH).trim();
-                }
-            }
-
-            String matchup = awayName + " at " + homeName;
-            String result = "";
-            if (!awayScoreStr.isEmpty() && !homeScoreStr.isEmpty()) {
-                int scoreA = Integer.parseInt(awayScoreStr);
-                int scoreH = Integer.parseInt(homeScoreStr);
-                result = scoreA > scoreH
-                        ? awayName + " " + scoreA + ", " + homeName + " " + scoreH
-                        : homeName + " " + scoreH + ", " + awayName + " " + scoreA;
-            } else {
-                result = awayScoreStr.isEmpty() ? "Scheduled" : awayScoreStr + " - " + homeScoreStr;
-            }
-
-            model.addRow(new Object[]{matchup, result, header});
+            Object[] away = nameAndScore(lines[0].trim());
+            Object[] home = nameAndScore(lines[1].trim());
+            model.addRow(new Object[]{away[0], away[1], home[1], home[0], header});
         } else {
-            String[] parts = s.split(",");
-            if (parts.length >= 3) {
-                model.addRow(new Object[]{parts[0].trim(), parts[1].trim(), parts[2].trim()});
-            } else {
-                model.addRow(new Object[]{body, "", header});
-            }
+            model.addRow(new Object[]{body, "", "", "", header});
         }
     }
 
-    private static void showBoxScoreFromMatchup(String matchup, int week, LeagueScreenContext ctx) {
-        if (matchup == null) return;
-        int atIdx = matchup.lastIndexOf(" at ");
-        if (atIdx < 0) return;
-        String teamA = matchup.substring(0, atIdx).replaceAll("^#\\d+\\s*", "").replaceFirst("\\s+\\d+$", "").trim();
-        String homePart = matchup.substring(atIdx + 4);
-        String teamH = homePart.replaceAll("^#\\d+\\s*", "").replaceFirst("\\s+\\d+.*", "").trim();
+    /** "#4 Clemson 31" as the name and the score, or an empty score if it hasn't been played. */
+    private static Object[] nameAndScore(String line) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.*\\S)\\s+(\\d+)$").matcher(line);
+        return m.matches() ? new Object[]{m.group(1), Integer.valueOf(m.group(2))} : new Object[]{line, ""};
+    }
 
+    private static void showBoxScore(String teamA, String teamH, int week, LeagueScreenContext ctx) {
         Team away = ctx.teamMap() != null ? ctx.teamMap().get(teamA) : null;
         Team home = ctx.teamMap() != null ? ctx.teamMap().get(teamH) : null;
 

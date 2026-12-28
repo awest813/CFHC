@@ -236,6 +236,15 @@
         <item name="android:letterSpacing">0.1</item>
     </style>
 
+    <!-- Bottom tabs: icon over label, the open page in emerald with no pill behind it. -->
+    <style name="TextAppearance.Cfhc.Tab" parent="TextAppearance.Cfhc.Cf.Caption">
+        <item name="android:textSize">@dimen/cf_text_caption</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+    <style name="Widget.Cfhc.TabIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:color">@android:color/transparent</item>
+    </style>
+
     <style name="Widget.Cfhc.ProgressBar" parent="Widget.AppCompat.ProgressBar.Horizontal">
         <item name="android:progressDrawable">@drawable/bg_cf_progress</item>
         <item name="android:minHeight">6dp</item>

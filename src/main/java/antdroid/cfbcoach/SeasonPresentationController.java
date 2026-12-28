@@ -1,8 +1,5 @@
 package antdroid.cfbcoach;
 
-import android.view.View;
-import android.widget.TextView;
-
 import java.util.Locale;
 
 import simulation.League;
@@ -10,70 +7,6 @@ import simulation.Team;
 
 public final class SeasonPresentationController {
     private SeasonPresentationController() {
-    }
-
-    public static void update(MainActivity activity, Team currentTeam, League simLeague, int season) {
-        if (activity == null || currentTeam == null || simLeague == null) {
-            return;
-        }
-
-        simulation.SeasonPresentation.SeasonStatus status = simulation.SeasonPresentation.getStatus(currentTeam, simLeague, season);
-
-        TextView seasonBadge = activity.findViewById(R.id.mainSeasonBadge);
-        TextView seasonTitle = activity.findViewById(R.id.mainSeasonTitle);
-        TextView seasonSubtitle = activity.findViewById(R.id.mainSeasonSubtitle);
-        TextView seasonNickname = activity.findViewById(R.id.mainSeasonNickname);
-        TextView seasonYearChip = activity.findViewById(R.id.mainSeasonYearChip);
-        TextView seasonWeekChip = activity.findViewById(R.id.mainSeasonWeekChip);
-        TextView seasonPhaseChip = activity.findViewById(R.id.mainSeasonPhaseChip);
-        TextView seasonMono = activity.findViewById(R.id.mainSeasonMono);
-        TextView seasonRecord = activity.findViewById(R.id.mainSeasonRecord);
-
-        if (seasonBadge != null) {
-            seasonBadge.setText(status.badge);
-        }
-        if (seasonTitle != null) {
-            // School name only. The year already lives on the year chip, matching
-            // the desktop broadcast header.
-            String name = currentTeam.getName();
-            seasonTitle.setText(name == null ? "" : name.toUpperCase(Locale.ROOT));
-        }
-        if (seasonMono != null) {
-            String mono = monogram(currentTeam);
-            seasonMono.setText(mono);
-            seasonMono.setContentDescription(activity.getString(R.string.hub_a11y_mono) + " " + mono);
-        }
-        if (seasonRecord != null) {
-            seasonRecord.setText(recordLine(currentTeam));
-        }
-        if (seasonSubtitle != null) {
-            // Compact broadcast header: the line only takes space when the
-            // engine actually has something to say.
-            boolean hasSubtitle = status.subtitle != null && !status.subtitle.trim().isEmpty();
-            seasonSubtitle.setText(hasSubtitle ? status.subtitle : "");
-            seasonSubtitle.setVisibility(hasSubtitle ? View.VISIBLE : View.GONE);
-        }
-        if (seasonNickname != null) {
-            // Caveat script accent (style_guide §2: nickname only); hidden when
-            // the team file carries no nickname.
-            String nickname = currentTeam.nickname;
-            boolean hasNickname = nickname != null && !nickname.trim().isEmpty();
-            seasonNickname.setText(hasNickname ? nickname.trim() : "");
-            seasonNickname.setVisibility(hasNickname ? View.VISIBLE : View.GONE);
-        }
-        if (seasonYearChip != null) {
-            seasonYearChip.setText(status.yearChip);
-        }
-        if (seasonWeekChip != null) {
-            // "Week 18  Offseason": the phase chip beside it already names the phase.
-            String week = status.weekChip == null ? "" : status.weekChip;
-            int gap = week.indexOf("  ");
-            seasonWeekChip.setText(gap > 0 ? week.substring(0, gap) : week);
-        }
-        if (seasonPhaseChip != null) {
-            String phase = status.phaseChip == null ? "" : status.phaseChip.replaceFirst("^Phase\\s+", "");
-            seasonPhaseChip.setText(phase);
-        }
     }
 
     static String monogram(Team team) {
@@ -93,7 +26,7 @@ public final class SeasonPresentationController {
         return rank >= 1 && rank <= 25 ? "#" + rank : "";
     }
 
-    /** Record and conference for the header, e.g. {@code #12  ·  5-2  ·  ACC}. */
+    /** Record and conference, e.g. {@code #12  ·  5-2  ·  ACC}. */
     static String recordLine(Team team) {
         if (team == null) {
             return "";
@@ -105,16 +38,10 @@ public final class SeasonPresentationController {
         return conf.isEmpty() ? head : head + "  ·  " + conf;
     }
 
-    public static String getSeasonBadgeText(int season) {
-        return simulation.SeasonPresentation.getSeasonBadgeText(season);
-    }
-
-    public static String getSeasonTitleText(Team currentTeam, int season) {
-        return simulation.SeasonPresentation.getSeasonTitleText(currentTeam, season);
-    }
-
-    public static String getSeasonSubtitleText() {
-        return simulation.SeasonPresentation.getSeasonSubtitleText();
+    /** The toolbar's second line: {@code 5-2 · ACC · Week 8 · 2026}. */
+    static String toolbarLine(Team team, League league, int season) {
+        String when = league.currentWeek == 0 ? "Preseason" : getSeasonWeekChipText(league).split(" \u00b7 ")[0];
+        return (recordLine(team) + " \u00b7 " + when + " \u00b7 " + season).replace("  \u00b7  ", " \u00b7 ");
     }
 
     public static String getSeasonYearChipText(int season) {

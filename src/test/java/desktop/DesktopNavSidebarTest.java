@@ -47,12 +47,4 @@ public class DesktopNavSidebarTest {
         assertNull(nav.badge("News"));
     }
 
-    @Test
-    public void setFooter_acceptsProgramSealText() {
-        DesktopTheme.load();
-        DesktopNavSidebar nav = new DesktopNavSidebar(TITLES, ICONS, title -> { });
-        nav.setFooter("PV", "Pine Valley State", "5-2  ·  Valley");
-        nav.setSelected("Missing");
-        assertEquals("Home", nav.selectedTitle());
-    }
 }

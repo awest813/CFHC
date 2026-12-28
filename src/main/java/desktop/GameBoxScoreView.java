@@ -24,7 +24,7 @@ import java.awt.GridLayout;
  */
 public class GameBoxScoreView extends JDialog {
 
-    private static final Font MONO = new Font("Monospaced", Font.PLAIN, 13);
+    private static final Font MONO = DesktopTheme.mono(Font.PLAIN, 13);
 
     private final Game game;
     private final Team viewerTeam;
@@ -97,7 +97,7 @@ public class GameBoxScoreView extends JDialog {
         }
         JTextArea area = new JTextArea(text);
         area.setEditable(false);
-        area.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        area.setFont(DesktopTheme.font(Font.PLAIN, 14));
         DesktopTheme.styleTextContent(area);
         panel.add(area, BorderLayout.CENTER);
         return panel;
@@ -170,7 +170,7 @@ public class GameBoxScoreView extends JDialog {
     private void addScoreCell(JPanel panel, String text, boolean highlighted) {
         JLabel label = new JLabel(text, JLabel.CENTER);
         label.setForeground(highlighted ? DesktopTheme.selectionAccent() : DesktopTheme.textPrimary());
-        label.setFont(new Font("SansSerif", highlighted ? Font.BOLD : Font.PLAIN, 14));
+        label.setFont(DesktopTheme.font(highlighted ? Font.BOLD : Font.PLAIN, 14));
         panel.add(label);
     }
 
@@ -224,7 +224,7 @@ public class GameBoxScoreView extends JDialog {
         panel.add(scroll3, BorderLayout.CENTER);
 
         JLabel hint = new JLabel("Full play-by-play event log for this game.");
-        hint.setFont(new Font("SansSerif", Font.ITALIC, 11));
+        hint.setFont(DesktopTheme.font(Font.ITALIC, 11));
         hint.setForeground(DesktopTheme.textSecondary());
         hint.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
         panel.add(hint, BorderLayout.SOUTH);

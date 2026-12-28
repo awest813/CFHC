@@ -17,6 +17,20 @@ import java.util.List;
 
 public class NewsPanel implements LeagueScreen {
 
+    /** A headline and what it is about. Many share a headline ("Injury Report"), so rows carry their own text. */
+    private record Story(String title, String body) {
+        static Story of(String raw) {
+            String[] parts = raw.split(">", 2);
+            return new Story(parts[0].trim(), parts.length > 1 ? parts[1].trim() : "");
+        }
+
+        /** Start of the story, for the line under the headline. */
+        String teaser() {
+            String line = body.replaceAll("\\s+", " ");
+            return line.length() > 90 ? line.substring(0, 88).trim() + "\u2026" : line;
+        }
+    }
+
     @Override
     public String title() {
         return "News";
@@ -28,35 +42,41 @@ public class NewsPanel implements LeagueScreen {
         DesktopTheme.styleTabRoot(panel);
         panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        DefaultListModel<String> headlineModel = new DefaultListModel<>();
+        DefaultListModel<Story> headlineModel = new DefaultListModel<>();
 
-        JTextArea storyArea = new JTextArea("Select a headline to read the full story.");
+        JTextArea storyArea = new JTextArea();
         storyArea.setEditable(false);
         storyArea.setLineWrap(true);
         storyArea.setWrapStyleWord(true);
-        storyArea.setFont(new Font("SansSerif", Font.PLAIN, 13));
         DesktopTheme.styleTextContent(storyArea);
+        storyArea.setFont(DesktopTheme.font(Font.PLAIN, 14));
+        storyArea.setMargin(new java.awt.Insets(12, 14, 12, 14));
 
         // Track the viewport width so long headlines wrap instead of forcing a
         // horizontal scrollbar.
-        JList<String> headlineList = new JList<>(headlineModel) {
+        JList<Story> headlineList = new JList<>(headlineModel) {
             @Override
             public boolean getScrollableTracksViewportWidth() {
                 return true;
             }
         };
-        headlineList.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        headlineList.setFont(DesktopTheme.font(Font.PLAIN, 13));
         DesktopTheme.styleListShell(headlineList);
         headlineList.setCellRenderer(new javax.swing.DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                                                           boolean isSelected, boolean cellHasFocus) {
                 JLabel l = (JLabel) super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                l.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+                l.setBorder(BorderFactory.createEmptyBorder(7, 10, 7, 10));
                 String fg = isSelected ? "rgb(255,255,255)" : DesktopTheme.cssRgb(DesktopTheme.textPrimary());
                 int wrapWidth = DesktopTheme.htmlWrapWidth(Math.max(120, list.getWidth() - 24));
-                l.setText("<html><div style='width:" + wrapWidth + "px;color:" + fg + ";'>"
-                        + DesktopTheme.escapeForHtml(value.toString()) + "</div></html>");
+                Story story = (Story) value;
+                String muted = isSelected ? "rgb(226,232,240)" : DesktopTheme.cssRgb(DesktopTheme.textSecondary());
+                l.setText("<html><div style='width:" + wrapWidth + "px;color:" + fg + ";'><b>"
+                        + DesktopTheme.escapeForHtml(story.title()) + "</b>"
+                        + (story.teaser().isEmpty() ? "" : "<br><span style='color:" + muted + ";'>"
+                                + DesktopTheme.escapeForHtml(story.teaser()) + "</span>")
+                        + "</div></html>");
                 DesktopTheme.decorateListCellLabel(l, index, isSelected, null);
                 return l;
             }
@@ -67,15 +87,15 @@ public class NewsPanel implements LeagueScreen {
         topPanel.add(DesktopTheme.buildScreenHeader("News", "Review weekly headlines and league storylines."), BorderLayout.NORTH);
 
         JPanel navPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
-        JButton prevBtn = new JButton("\u25C0 Prev Week");
-        JButton nextBtn = new JButton("Next Week \u25B6");
+        JButton prevBtn = new JButton("\u2039 Prev Week");
+        JButton nextBtn = new JButton("Next Week \u203A");
         JButton latestBtn = new JButton("Current Week");
         ScoreboardPanel.styleWeekNavButtons(prevBtn, nextBtn, latestBtn);
         latestBtn.setToolTipText("Jump to the current week");
         prevBtn.setToolTipText("Previous week");
         nextBtn.setToolTipText("Next week");
         JLabel weekLabel = new JLabel();
-        weekLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+        weekLabel.setFont(DesktopTheme.font(Font.BOLD, 14));
         weekLabel.setForeground(DesktopTheme.textPrimary());
 
         final int[] newsWeek = { Math.max(0, ctx.league().currentWeek) };
@@ -88,17 +108,15 @@ public class NewsPanel implements LeagueScreen {
                 List<String> weekStories = stories.get(newsWeek[0]);
                 if (weekStories != null) {
                     for (String s : weekStories) {
-                        String[] parts = s.split(">");
-                        headlineModel.addElement(parts[0].trim());
+                        headlineModel.addElement(Story.of(s));
                     }
                 }
             }
             if (headlineModel.isEmpty()) {
-                headlineModel.addElement(newsWeek[0] <= 0 ? "No preseason news." : "No news for week " + newsWeek[0] + ".");
-                storyArea.setText("No stories were generated for this week.");
-            } else {
-                storyArea.setText("Select a headline to read the full story.");
+                headlineModel.addElement(new Story(newsWeek[0] <= 0 ? "No preseason news." : "No news for Week " + newsWeek[0] + ".", ""));
             }
+            headlineList.setSelectedIndex(0);
+            headlineList.ensureIndexIsVisible(0);
             prevBtn.setEnabled(newsWeek[0] > 0);
             nextBtn.setEnabled(newsWeek[0] < ctx.league().currentWeek);
         };
@@ -124,10 +142,9 @@ public class NewsPanel implements LeagueScreen {
 
         headlineList.addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
-                int idx = headlineList.getSelectedIndex();
-                if (idx >= 0) {
-                    String story = lookupStoryForWeek(headlineList.getSelectedValue(), newsWeek[0], ctx);
-                    storyArea.setText(story != null ? story : headlineList.getSelectedValue());
+                Story story = headlineList.getSelectedValue();
+                if (story != null) {
+                    storyArea.setText(story.body().isEmpty() ? story.title() : story.title() + "\n\n" + story.body());
                     storyArea.setCaretPosition(0);
                 }
             }
@@ -172,22 +189,5 @@ public class NewsPanel implements LeagueScreen {
 
         loadNewsForWeek.run();
         return panel;
-    }
-
-    private static String lookupStoryForWeek(String headline, int week, LeagueScreenContext ctx) {
-        List<List<String>> stories = ctx.league().getNewsStories();
-        if (stories == null || week < 0 || week >= stories.size()) return null;
-        List<String> weekStories = stories.get(week);
-        if (weekStories == null) return null;
-        for (String story : weekStories) {
-            String[] parts = story.split(">");
-            if (parts.length >= 2 && headline.contains(parts[0].trim())) {
-                return parts[1].trim();
-            }
-            if (parts.length >= 1 && headline.startsWith(parts[0].trim())) {
-                return parts.length >= 2 ? parts[1].trim() : parts[0].trim();
-            }
-        }
-        return null;
     }
 }

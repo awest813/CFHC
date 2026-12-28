@@ -85,10 +85,10 @@ public class NewGameWizard extends JDialog {
         page.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
         JLabel title = new JLabel("New Game Settings");
-        title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
+        title.setFont(DesktopTheme.font(Font.BOLD, 20));
         title.setForeground(DesktopTheme.textPrimary());
         JLabel subtitle = new JLabel("Choose your universe rules first, then pick a program.");
-        subtitle.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        subtitle.setFont(DesktopTheme.font(Font.PLAIN, 13));
         subtitle.setForeground(DesktopTheme.textSecondary());
         JPanel titleBlock = new JPanel(new BorderLayout(0, 4));
         titleBlock.setOpaque(false);
@@ -102,23 +102,23 @@ public class NewGameWizard extends JDialog {
         optionsPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         JLabel prestigeHeader = new JLabel("Prestige Mode");
-        prestigeHeader.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
+        prestigeHeader.setFont(DesktopTheme.font(Font.BOLD, 15));
         prestigeHeader.setForeground(DesktopTheme.textPrimary());
         optionsPanel.add(prestigeHeader);
 
         JRadioButton defaultBtn = new JRadioButton("Default — historical team prestige");
-        defaultBtn.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        defaultBtn.setFont(DesktopTheme.font(Font.PLAIN, 14));
         defaultBtn.setOpaque(false);
         defaultBtn.setForeground(DesktopTheme.textPrimary());
         defaultBtn.setSelected(true);
 
         JRadioButton randomBtn = new JRadioButton("Randomize — shuffle prestige across all teams");
-        randomBtn.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        randomBtn.setFont(DesktopTheme.font(Font.PLAIN, 14));
         randomBtn.setOpaque(false);
         randomBtn.setForeground(DesktopTheme.textPrimary());
 
         JRadioButton equalBtn = new JRadioButton("Equalize — all teams start with the same prestige");
-        equalBtn.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        equalBtn.setFont(DesktopTheme.font(Font.PLAIN, 14));
         equalBtn.setOpaque(false);
         equalBtn.setForeground(DesktopTheme.textPrimary());
 
@@ -132,19 +132,19 @@ public class NewGameWizard extends JDialog {
         optionsPanel.add(equalBtn);
 
         JLabel playoffHeader = new JLabel("Playoff Format");
-        playoffHeader.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
+        playoffHeader.setFont(DesktopTheme.font(Font.BOLD, 15));
         playoffHeader.setForeground(DesktopTheme.textPrimary());
         playoffHeader.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
         optionsPanel.add(playoffHeader);
 
         JRadioButton standardPlayoff = new JRadioButton("Standard 4-Team Playoff");
-        standardPlayoff.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        standardPlayoff.setFont(DesktopTheme.font(Font.PLAIN, 14));
         standardPlayoff.setOpaque(false);
         standardPlayoff.setForeground(DesktopTheme.textPrimary());
         standardPlayoff.setSelected(true);
 
         JRadioButton expandedPlayoff = new JRadioButton("Expanded Playoff (12-team format)");
-        expandedPlayoff.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        expandedPlayoff.setFont(DesktopTheme.font(Font.PLAIN, 14));
         expandedPlayoff.setOpaque(false);
         expandedPlayoff.setForeground(DesktopTheme.textPrimary());
 
@@ -156,7 +156,7 @@ public class NewGameWizard extends JDialog {
         optionsPanel.add(expandedPlayoff);
 
         JLabel universeHeader = new JLabel("Universe Options");
-        universeHeader.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
+        universeHeader.setFont(DesktopTheme.font(Font.BOLD, 15));
         universeHeader.setForeground(DesktopTheme.textPrimary());
         universeHeader.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
         optionsPanel.add(universeHeader);
@@ -170,7 +170,7 @@ public class NewGameWizard extends JDialog {
         JCheckBox advancedRealignment = createOptionCheckBox("Advanced transfers and realignment", false);
         JCheckBox universalProRel = createOptionCheckBox("Universal promotion/relegation", false);
         FcsPromotionControl fcsPromotion = new FcsPromotionControl(FcsPromotionMode.UNLIMITED,
-                League.DEFAULT_FCS_PROMOTION_CAP, 0, new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+                League.DEFAULT_FCS_PROMOTION_CAP, 0, DesktopTheme.font(Font.PLAIN, 14));
 
         wireMutuallyExclusiveLeagueModes(confRealignment, advancedRealignment, universalProRel);
         optionsPanel.add(showPotential);
@@ -196,7 +196,7 @@ public class NewGameWizard extends JDialog {
         DesktopTheme.styleSecondaryButton(cancelBtn);
         cancelBtn.addActionListener(e -> dispose());
 
-        JButton nextBtn = new JButton("Next: Select Team \u25B6");
+        JButton nextBtn = new JButton("Next: Select Team \u203A");
         DesktopTheme.stylePrimaryButton(nextBtn);
         nextBtn.setToolTipText("Create the league with these options and choose your school.");
         nextBtn.addActionListener(e -> {
@@ -298,7 +298,7 @@ public class NewGameWizard extends JDialog {
 
     private JCheckBox createOptionCheckBox(String text, boolean selected) {
         JCheckBox box = new JCheckBox(text, selected);
-        box.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        box.setFont(DesktopTheme.font(Font.PLAIN, 14));
         box.setOpaque(false);
         box.setForeground(DesktopTheme.textPrimary());
         return box;
@@ -340,7 +340,7 @@ public class NewGameWizard extends JDialog {
         page.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         JLabel title = new JLabel("Select Your Team");
-        title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
+        title.setFont(DesktopTheme.font(Font.BOLD, 20));
         title.setForeground(DesktopTheme.textPrimary());
         page.add(title, BorderLayout.NORTH);
 
@@ -352,7 +352,7 @@ public class NewGameWizard extends JDialog {
 
         JList<Conference> confList = new JList<>(confModel);
         confList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        confList.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        confList.setFont(DesktopTheme.font(Font.PLAIN, 14));
         confList.setFixedCellHeight(26);
         confList.setBackground(DesktopTheme.textAreaEditorBackground());
         confList.setForeground(DesktopTheme.textPrimary());
@@ -372,7 +372,7 @@ public class NewGameWizard extends JDialog {
         DefaultListModel<Team> teamModel = new DefaultListModel<>();
         JList<Team> teamList = new JList<>(teamModel);
         teamList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        teamList.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        teamList.setFont(DesktopTheme.font(Font.PLAIN, 13));
         teamList.setFixedCellHeight(26);
         teamList.setBackground(DesktopTheme.textAreaEditorBackground());
         teamList.setForeground(DesktopTheme.textPrimary());
@@ -391,7 +391,7 @@ public class NewGameWizard extends JDialog {
         });
 
         JLabel teamInfo = new JLabel("Select a conference, then pick your team.");
-        teamInfo.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        teamInfo.setFont(DesktopTheme.font(Font.PLAIN, 13));
         teamInfo.setForeground(DesktopTheme.textPrimary());
         teamInfo.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
 
@@ -444,7 +444,7 @@ public class NewGameWizard extends JDialog {
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         buttons.setOpaque(true);
         buttons.setBackground(DesktopTheme.windowBackground());
-        JButton backBtn = new JButton("\u25C0 Back");
+        JButton backBtn = new JButton("\u2039 Back");
         DesktopTheme.styleSecondaryButton(backBtn);
         backBtn.addActionListener(e -> {
             resultLeague = null;
@@ -458,7 +458,7 @@ public class NewGameWizard extends JDialog {
             resultTeam = null;
             dispose();
         });
-        JButton startBtn = new JButton("Start Dynasty \u25B6");
+        JButton startBtn = new JButton("Start Dynasty \u203A");
         DesktopTheme.stylePrimaryButton(startBtn);
         startBtn.addActionListener(e -> {
             Team sel = teamList.getSelectedValue();

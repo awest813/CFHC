@@ -22,7 +22,7 @@ public class TeamMoraleSnapshotTest {
 
     @Test
     public void factors_reportStreakAndEachThreshold() {
-        List<TeamMoraleSnapshot.Factor> f = new TeamMoraleSnapshot(65, 70, 69).factors(3);
+        List<TeamMoraleSnapshot.Factor> f = new TeamMoraleSnapshot(65, 70, 69).factors(3, true);
         assertEquals(4, f.size());
         assertTrue(f.get(0).text().contains("3 Game Win Streak"));
         assertTrue(f.get(0).positive());
@@ -30,9 +30,10 @@ public class TeamMoraleSnapshotTest {
         assertFalse("buy-in 69 is slipping", f.get(2).positive());
         assertTrue("chemistry 65 is tight", f.get(3).positive());
 
-        TeamMoraleSnapshot.Factor slump = new TeamMoraleSnapshot(50, 50, 50).factors(-4).get(0);
+        TeamMoraleSnapshot.Factor slump = new TeamMoraleSnapshot(50, 50, 50).factors(-4, true).get(0);
         assertTrue(slump.text().contains("4 Game Slump"));
         assertFalse(slump.positive());
-        assertTrue(new TeamMoraleSnapshot(50, 50, 50).factors(-1).get(0).text().contains("On Track"));
+        assertTrue(new TeamMoraleSnapshot(50, 50, 50).factors(-1, true).get(0).text().contains("On Track"));
+        assertFalse(new TeamMoraleSnapshot(50, 50, 50).factors(-1, false).get(0).positive());
     }
 }

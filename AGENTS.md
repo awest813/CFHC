@@ -44,6 +44,12 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
   `TransferPortal.accept` / `decline`; unanswered requests lapse in `League.recruitPlayers()`.
 - Injuries: `simulation.Injuries` owns who gets hurt and who plays hurt; screens use `InjuryReportView`. `isInjured` means
   out; an `injury` without it means playing hurt. Ratings drop only between `Injuries.beforeGame` and `GameToll.settle`.
+- Home pages (both platforms): `simulation.CoachAgenda` is the "This week" to-do list; each item names the screen that
+  handles it (`LeagueHomeView.openAgendaItem`, `MainActivity.openAgendaItem`). `WinChance` is fitted to simulated results:
+  refit it after changing game balance. `RosterOutlook` counts returning players; `TeamHomeView` holds Android's wording.
+- Desktop look: colours, fonts and buttons come from `DesktopTheme`, card building blocks from `Hud`, home cards from
+  `HomeCards`. Use `DesktopTheme.font()` / `mono()`, never `new Font(...)`; the bundled Inter lacks some symbols (arrows,
+  check marks), so check a new glyph on screen. Android's bottom tabs reuse the drawer's ids (`menu/main_tabs.xml`).
 - `League.penalizeTeams()` and other loops that may fire a coach must iterate a copy of `teamList`: firings re-sort it.
 - Without the Android SDK, `python3 scripts/verify_android_res.py` checks resources and every `R.*` reference.
 - Android screen tests (Robolectric, `src/test/java/antdroid/**`): `./gradlew :app:testDebugUnitTest --tests 'antdroid.cfbcoach.*'`.

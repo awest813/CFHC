@@ -36,9 +36,6 @@ public final class DesktopNavSidebar extends JPanel {
     private final NavCanvas canvas;
 
     private int selected;
-    private String footerMono = "CF";
-    private String footerTitle = "League Office";
-    private String footerMeta = "";
 
     public DesktopNavSidebar(String[] titles, UiIcons.Glyph[] icons, Consumer<String> onSelect) {
         super(new BorderLayout());
@@ -60,7 +57,6 @@ public final class DesktopNavSidebar extends JPanel {
         scroll.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.getVerticalScrollBar().setUnitIncrement(ROW_H);
         add(scroll, BorderLayout.CENTER);
-        add(new SealFooter(), BorderLayout.SOUTH);
     }
 
     public String selectedTitle() {
@@ -89,13 +85,6 @@ public final class DesktopNavSidebar extends JPanel {
 
     public String badge(String title) {
         return badges.get(title);
-    }
-
-    public void setFooter(String mono, String title, String meta) {
-        footerMono = mono == null || mono.isBlank() ? "CF" : mono;
-        footerTitle = title == null || title.isBlank() ? "League Office" : title;
-        footerMeta = meta == null ? "" : meta;
-        repaint();
     }
 
     public void focusNav() {
@@ -242,7 +231,7 @@ public final class DesktopNavSidebar extends JPanel {
         }
 
         private void paintSection(Graphics2D g2, String label, int y) {
-            g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 9));
+            g2.setFont(DesktopTheme.font(Font.BOLD, 9));
             g2.setColor(DesktopTheme.textSecondary());
             g2.drawString(label, 16, y + 16);
         }
@@ -279,8 +268,8 @@ public final class DesktopNavSidebar extends JPanel {
             }
             UiIcons.of(icons[index], 16, fg).paintIcon(this, g2, 16, y + (ROW_H - 16) / 2);
 
-            String label = titles[index].toUpperCase(java.util.Locale.ROOT);
-            g2.setFont(new Font(Font.SANS_SERIF, active ? Font.BOLD : Font.PLAIN, 11));
+            String label = titles[index];
+            g2.setFont(DesktopTheme.font(active ? Font.BOLD : Font.PLAIN, 13));
             g2.setColor(fg);
             FontMetrics fm = g2.getFontMetrics();
             String badge = badges.get(titles[index]);
@@ -304,7 +293,7 @@ public final class DesktopNavSidebar extends JPanel {
                 g2.fillRoundRect(bx, by, badgeW, 16, 10, 10);
                 g2.setColor(DesktopTheme.isHighContrast() && !DesktopTheme.isDark()
                         ? Color.WHITE : Color.BLACK);
-                g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
+                g2.setFont(DesktopTheme.font(Font.BOLD, 10));
                 FontMetrics bf = g2.getFontMetrics();
                 g2.drawString(badge, bx + (badgeW - bf.stringWidth(badge)) / 2,
                         by + (16 + bf.getAscent() - bf.getDescent()) / 2);
@@ -321,65 +310,6 @@ public final class DesktopNavSidebar extends JPanel {
                 key = "";
             }
             return "Open " + titles[index] + (key.isEmpty() ? "" : "  (" + key + ")");
-        }
-    }
-
-    private final class SealFooter extends JPanel {
-        SealFooter() {
-            setOpaque(false);
-            setPreferredSize(new Dimension(SIDEBAR_WIDTH, 92));
-        }
-
-        @Override
-        protected void paintComponent(Graphics g) {
-            Graphics2D g2 = (Graphics2D) g.create();
-            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            g2.setColor(DesktopTheme.borderSubtle());
-            g2.drawLine(12, 0, getWidth() - 12, 0);
-
-            int cx = getWidth() / 2;
-            int seal = 36;
-            int sx = cx - seal / 2;
-            int sy = 10;
-            g2.setColor(DesktopTheme.isDark() ? new Color(15, 41, 30) : new Color(226, 242, 232));
-            g2.fillOval(sx, sy, seal, seal);
-            g2.setColor(DesktopTheme.emerald());
-            g2.setStroke(new java.awt.BasicStroke(1.6f));
-            g2.drawOval(sx, sy, seal, seal);
-            g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
-            g2.setColor(DesktopTheme.isDark() ? Color.WHITE : new Color(6, 64, 36));
-            FontMetrics fm = g2.getFontMetrics();
-            String mono = footerMono.length() > 3 ? footerMono.substring(0, 3) : footerMono;
-            g2.drawString(mono, cx - fm.stringWidth(mono) / 2,
-                    sy + (seal + fm.getAscent() - fm.getDescent()) / 2);
-
-            g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 10));
-            g2.setColor(DesktopTheme.sidebarText());
-            fm = g2.getFontMetrics();
-            String title = ellipsize(g2, footerTitle.toUpperCase(java.util.Locale.ROOT), getWidth() - 20);
-            g2.drawString(title, cx - fm.stringWidth(title) / 2, sy + seal + 16);
-
-            if (!footerMeta.isEmpty()) {
-                g2.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 10));
-                g2.setColor(DesktopTheme.textSecondary());
-                fm = g2.getFontMetrics();
-                String meta = ellipsize(g2, footerMeta, getWidth() - 20);
-                g2.drawString(meta, cx - fm.stringWidth(meta) / 2, sy + seal + 30);
-            }
-            g2.dispose();
-        }
-
-        private String ellipsize(Graphics2D g2, String text, int max) {
-            FontMetrics fm = g2.getFontMetrics();
-            if (fm.stringWidth(text) <= max) {
-                return text;
-            }
-            String trimmed = text;
-            while (trimmed.length() > 1 && fm.stringWidth(trimmed + "…") > max) {
-                trimmed = trimmed.substring(0, trimmed.length() - 1);
-            }
-            return trimmed + "…";
         }
     }
 }

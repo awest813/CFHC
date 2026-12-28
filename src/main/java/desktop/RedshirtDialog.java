@@ -89,7 +89,7 @@ public class RedshirtDialog extends JDialog {
                 + "are listed below. Double-click any player to view details. "
                 + (window ? "Use the buttons to adjust eligibility."
                           : "Redshirts can only be granted or removed in the preseason.") + "</html>");
-        hint.setFont(new Font("SansSerif", Font.ITALIC, 11));
+        hint.setFont(DesktopTheme.font(Font.ITALIC, 11));
         hint.setForeground(DesktopTheme.textSecondary());
         hintBar.add(hint, BorderLayout.CENTER);
         northStack.add(hintBar, BorderLayout.NORTH);
@@ -132,7 +132,7 @@ public class RedshirtDialog extends JDialog {
         leftPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 10));
         
         JLabel leftHeader = new JLabel("INACTIVE REDSHIRT POOL");
-        leftHeader.setFont(new Font("SansSerif", Font.BOLD, 12));
+        leftHeader.setFont(DesktopTheme.font(Font.BOLD, 12));
         leftHeader.setForeground(DesktopTheme.dangerRed());
         leftPanel.add(leftHeader, BorderLayout.NORTH);
         
@@ -141,7 +141,7 @@ public class RedshirtDialog extends JDialog {
         currentScroll.getViewport().setBackground(DesktopTheme.windowBackground());
         leftPanel.add(currentScroll, BorderLayout.CENTER);
 
-        JButton removeBtn = DesktopTheme.createGlassButton("REMOVE STATUS \u25B6", DesktopTheme.tableBase());
+        JButton removeBtn = DesktopTheme.createGlassButton("REMOVE STATUS \u203A", DesktopTheme.tableBase());
         removeBtn.setForeground(DesktopTheme.dangerRed());
         removeBtn.addActionListener(e -> {
             int row = currentTable.getSelectedRow();
@@ -184,7 +184,7 @@ public class RedshirtDialog extends JDialog {
         
         String teamName = (league.userTeam != null) ? league.userTeam.getAbbr() + " ELIGIBLE PROSPECTS" : "FRESHMEN ELIGIBLES";
         JLabel rightHeader = new JLabel(teamName.toUpperCase(Locale.ROOT));
-        rightHeader.setFont(new Font("SansSerif", Font.BOLD, 12));
+        rightHeader.setFont(DesktopTheme.font(Font.BOLD, 12));
         rightHeader.setForeground(DesktopTheme.successGreen());
         rightPanel.add(rightHeader, BorderLayout.NORTH);
         
@@ -193,7 +193,7 @@ public class RedshirtDialog extends JDialog {
         eligibleScroll.getViewport().setBackground(DesktopTheme.windowBackground());
         rightPanel.add(eligibleScroll, BorderLayout.CENTER);
 
-        JButton grantBtn = DesktopTheme.createGlassButton("\u25C0 GRANT REDSHIRT", DesktopTheme.successGreen());
+        JButton grantBtn = DesktopTheme.createGlassButton("\u2039 GRANT REDSHIRT", DesktopTheme.successGreen());
         grantBtn.addActionListener(e -> {
             int row = eligibleTable.getSelectedRow();
             if (row < 0 || row >= eligibleList.size()) {

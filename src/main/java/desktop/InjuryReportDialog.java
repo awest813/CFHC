@@ -41,7 +41,7 @@ public final class InjuryReportDialog extends JDialog {
         DesktopTheme.applyWindowIcon(this);
 
         JLabel summary = new JLabel();
-        summary.setFont(new Font("SansSerif", Font.BOLD, 14));
+        summary.setFont(DesktopTheme.font(Font.BOLD, 14));
         summary.setForeground(DesktopTheme.textPrimary());
         summary.setBorder(BorderFactory.createEmptyBorder(16, 20, 12, 20));
         add(summary, BorderLayout.NORTH);
@@ -73,7 +73,7 @@ public final class InjuryReportDialog extends JDialog {
 
         String hint = "Players close to healthy can play hurt. Select one to decide.";
         JLabel note = new JLabel(hint);
-        note.setFont(new Font("SansSerif", Font.ITALIC, 12));
+        note.setFont(DesktopTheme.font(Font.ITALIC, 12));
         note.setForeground(DesktopTheme.textSecondary());
         note.setBorder(BorderFactory.createEmptyBorder(0, 20, 0, 0));
 

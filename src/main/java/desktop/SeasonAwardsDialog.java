@@ -25,7 +25,7 @@ import java.awt.Font;
  */
 public class SeasonAwardsDialog extends JDialog {
 
-    private static final Font MONO = new Font("Monospaced", Font.PLAIN, 13);
+    private static final Font MONO = DesktopTheme.mono(Font.PLAIN, 13);
 
     public SeasonAwardsDialog(JFrame owner, League league, String fallbackSummary) {
         super(owner, "End-of-Season Awards", true);

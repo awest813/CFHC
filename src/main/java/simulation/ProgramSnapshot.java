@@ -1,25 +1,18 @@
 package simulation;
 
 /**
- * Program dashboard figures shared by the desktop cards (Program Finances,
- * Program Prestige, Recruiting Pipeline) and Android's Program card, so both
- * shells format money and classify the prestige trend the same way.
+ * Program figures shared by the Program cards on the desktop and Android home
+ * pages, so both format money and classify the prestige trend the same way.
  */
 public record ProgramSnapshot(int budget, int nilTier, int facilities, int discipline,
-                              int prestige, int prestigeDelta, int commits, float classRating) {
+                              int prestige, int prestigeDelta) {
 
     public enum Trend { RISING, STABLE, DECLINING }
 
     public static ProgramSnapshot of(Team team) {
-        int commits = 0;
-        if (team.getAllPlayers() != null) {
-            for (positions.Player p : team.getAllPlayers()) {
-                if (p.year == 1 && !p.wasRedshirt) commits++;
-            }
-        }
         return new ProgramSnapshot(team.getTeamBudget(), team.getNilCollectiveLevel(), team.getTeamFacilities(),
                 team.getTeamDisciplineScore(), team.getTeamPrestige(),
-                team.getTeamPrestige() - team.getTeamPrestigeStart(), commits, team.getRecruitingClassRat());
+                team.getTeamPrestige() - team.getTeamPrestigeStart());
     }
 
     /** More than +5 this season is rising, below -2 is declining. */

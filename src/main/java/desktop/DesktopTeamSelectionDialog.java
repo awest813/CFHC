@@ -54,7 +54,7 @@ public class DesktopTeamSelectionDialog extends JDialog {
         page.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         JLabel title = new JLabel("Select Your Team");
-        title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
+        title.setFont(DesktopTheme.font(Font.BOLD, 20));
         title.setForeground(DesktopTheme.textPrimary());
         page.add(title, BorderLayout.NORTH);
 
@@ -65,7 +65,7 @@ public class DesktopTeamSelectionDialog extends JDialog {
 
         JList<Conference> confList = new JList<>(confModel);
         confList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        confList.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        confList.setFont(DesktopTheme.font(Font.PLAIN, 14));
         confList.setFixedCellHeight(26);
         confList.setBackground(DesktopTheme.textAreaEditorBackground());
         confList.setForeground(DesktopTheme.textPrimary());
@@ -85,7 +85,7 @@ public class DesktopTeamSelectionDialog extends JDialog {
         DefaultListModel<Team> teamModel = new DefaultListModel<>();
         JList<Team> teamList = new JList<>(teamModel);
         teamList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        teamList.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        teamList.setFont(DesktopTheme.font(Font.PLAIN, 13));
         teamList.setFixedCellHeight(26);
         teamList.setBackground(DesktopTheme.textAreaEditorBackground());
         teamList.setForeground(DesktopTheme.textPrimary());
@@ -104,7 +104,7 @@ public class DesktopTeamSelectionDialog extends JDialog {
         });
 
         JLabel teamInfo = new JLabel("Select a conference, then pick your team.");
-        teamInfo.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        teamInfo.setFont(DesktopTheme.font(Font.PLAIN, 13));
         teamInfo.setForeground(DesktopTheme.textPrimary());
         teamInfo.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
 

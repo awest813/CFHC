@@ -4,7 +4,6 @@
     <!-- Card titles (Widget.Cfhc.CardTitle, rendered upper-case) -->
     <string name="dash_title_team_overall">Team overall</string>
     <string name="dash_title_next_game">Next game</string>
-    <string name="dash_title_last_game">Last game</string>
     <string name="dash_title_news">Team news</string>
     <string name="dash_title_health">Health</string>
 
@@ -13,19 +12,15 @@
     <string name="dash_label_suspensions">Suspensions</string>
 
     <!-- "Tap for details" affordances (Cf.Micro) -->
-    <string name="dash_tap_rankings">Tap rank for polls · record for standings</string>
     <string name="dash_tap_team_stats">Tap for team stats</string>
-    <string name="dash_tap_matchup">Tap for matchup details</string>
-    <string name="dash_tap_last_game">Tap for box score</string>
     <string name="dash_tap_news">Tap for all stories</string>
     <string name="dash_tap_roster">Tap to open roster</string>
 
     <!-- Accessibility -->
-    <string name="dash_cd_opponent_sprite">Opponent avatar</string>
     <string name="dash_title_morale">Locker Room</string>
     <string name="dash_title_program">Program</string>
     <string name="dash_program_rising">▲ Rising</string>
-    <string name="dash_program_stable">● Stable</string>
+    <string name="dash_program_stable">Stable</string>
     <string name="dash_program_declining">▼ Declining</string>
     <string name="cmp_stars_a11y">%1$s of %2$d stars</string>
     <plurals name="cmp_rating_a11y">
@@ -43,10 +38,26 @@
     <string name="dash_lbl_nil">NIL Tier</string>
     <string name="dash_lbl_facilities">Facilities</string>
     <string name="dash_lbl_discipline">Discipline</string>
-    <string name="dash_lbl_class">Incoming Class</string>
     <string name="dash_val_prestige">%1$d (%2$+d)</string>
     <string name="dash_val_tier">%1$d / %2$d</string>
     <string name="dash_val_level">L%1$d</string>
     <string name="dash_val_percent">%1$d%%</string>
-    <string name="dash_val_class">%1$d · %2$.0f</string>
+
+    <!-- Next game, and what needs a decision -->
+    <string name="dash_title_agenda">This week</string>
+    <string name="dash_agenda_empty">Nothing needs you. The team is ready when you are.</string>
+    <string name="dash_next_week">Next game · Week %1$d</string>
+    <string name="dash_next_ratings">%1$s  ·  Off %2$d  ·  Def %3$d</string>
+    <string name="dash_next_none">No games left this season</string>
+    <string name="dash_next_vs">vs %1$s</string>
+    <string name="dash_next_at">at %1$s</string>
+    <string name="dash_win_chance">%1$d%%</string>
+    <string name="dash_win_chance_label">to win</string>
+    <string name="dash_last_game">Last game: %1$s</string>
+    <string name="dash_tap_injuries">Tap injuries for the report</string>
+    <string name="dash_lbl_offense">Offense</string>
+    <string name="dash_lbl_defense">Defense</string>
+    <string name="dash_lbl_kicking">Kicking</string>
+    <string name="dash_lbl_returning">Returning</string>
+    <string name="dash_val_returning">%1$d of %2$d</string>
 </resources>

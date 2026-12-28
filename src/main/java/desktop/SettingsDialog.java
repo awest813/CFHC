@@ -70,10 +70,10 @@ public class SettingsDialog extends JDialog {
         header.setBorder(BorderFactory.createEmptyBorder(22, 30, 20, 30));
         
         JLabel title = new JLabel("League Settings");
-        title.setFont(new Font("SansSerif", Font.BOLD, 20));
+        title.setFont(DesktopTheme.font(Font.BOLD, 20));
         title.setForeground(DesktopTheme.textPrimary());
         JLabel subtitle = new JLabel("Adjust career, simulation, and universe rules.");
-        subtitle.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        subtitle.setFont(DesktopTheme.font(Font.PLAIN, 12));
         subtitle.setForeground(DesktopTheme.textSecondary());
         JPanel titleBlock = new JPanel(new BorderLayout(0, 4));
         titleBlock.setOpaque(false);
@@ -127,7 +127,7 @@ public class SettingsDialog extends JDialog {
             content.add(programSection);
             content.add(Box.createVerticalStrut(8));
             JLabel pfCaption = new JLabel("Practice focus");
-            pfCaption.setFont(new Font("SansSerif", Font.BOLD, 13));
+            pfCaption.setFont(DesktopTheme.font(Font.BOLD, 13));
             pfCaption.setForeground(DesktopTheme.textPrimary());
             pfCaption.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
             content.add(pfCaption);
@@ -137,7 +137,7 @@ public class SettingsDialog extends JDialog {
                     ? league.userTeam.practiceFocus
                     : PracticeFocus.BALANCED;
             practiceFocusCombo.setSelectedItem(curPf);
-            practiceFocusCombo.setFont(new Font("SansSerif", Font.PLAIN, 13));
+            practiceFocusCombo.setFont(DesktopTheme.font(Font.PLAIN, 13));
             practiceFocusCombo.setMaximumRowCount(PracticeFocus.values().length);
             DesktopTheme.styleFormControl(practiceFocusCombo);
             practiceFocusCombo.setRenderer(new DefaultListCellRenderer() {
@@ -153,7 +153,7 @@ public class SettingsDialog extends JDialog {
             });
             JLabel practiceFocusDesc = new JLabel("<html><body style='width: " + HTML_TEXT_WIDTH + "px;'>" + curPf.shortDescription() + "</body></html>");
             practiceFocusDescRef[0] = practiceFocusDesc;
-            practiceFocusDesc.setFont(new Font("SansSerif", Font.PLAIN, 11));
+            practiceFocusDesc.setFont(DesktopTheme.font(Font.PLAIN, 11));
             practiceFocusDesc.setForeground(DesktopTheme.textSecondary());
             practiceFocusCombo.addActionListener(e -> {
                 Object sel = practiceFocusComboRef[0].getSelectedItem();
@@ -168,7 +168,7 @@ public class SettingsDialog extends JDialog {
 
             // Position group sub-focus
             JLabel posCaption = new JLabel("Position group focus");
-            posCaption.setFont(new Font("SansSerif", Font.BOLD, 13));
+            posCaption.setFont(DesktopTheme.font(Font.BOLD, 13));
             posCaption.setForeground(DesktopTheme.textPrimary());
             posCaption.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
             content.add(posCaption);
@@ -177,7 +177,7 @@ public class SettingsDialog extends JDialog {
                     ? league.userTeam.practicePositionGroup
                     : PracticeFocus.PositionGroup.ALL;
             posGroupCombo.setSelectedItem(curPos);
-            posGroupCombo.setFont(new Font("SansSerif", Font.PLAIN, 13));
+            posGroupCombo.setFont(DesktopTheme.font(Font.PLAIN, 13));
             posGroupCombo.setMaximumRowCount(PracticeFocus.PositionGroup.values().length);
             DesktopTheme.styleFormControl(posGroupCombo);
             posGroupCombo.setRenderer(new DefaultListCellRenderer() {
@@ -197,7 +197,7 @@ public class SettingsDialog extends JDialog {
 
             // Practice intensity
             JLabel intCaption = new JLabel("Practice intensity");
-            intCaption.setFont(new Font("SansSerif", Font.BOLD, 13));
+            intCaption.setFont(DesktopTheme.font(Font.BOLD, 13));
             intCaption.setForeground(DesktopTheme.textPrimary());
             intCaption.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 0));
             content.add(intCaption);
@@ -206,7 +206,7 @@ public class SettingsDialog extends JDialog {
                     ? league.userTeam.focusIntensity
                     : PracticeFocus.FocusIntensity.NORMAL;
             intensityCombo.setSelectedItem(curInt);
-            intensityCombo.setFont(new Font("SansSerif", Font.PLAIN, 13));
+            intensityCombo.setFont(DesktopTheme.font(Font.PLAIN, 13));
             intensityCombo.setMaximumRowCount(PracticeFocus.FocusIntensity.values().length);
             DesktopTheme.styleFormControl(intensityCombo);
             intensityCombo.setRenderer(new DefaultListCellRenderer() {
@@ -241,7 +241,7 @@ public class SettingsDialog extends JDialog {
         JCheckBox advRealign = createStyledCheckBox("Advanced transfers and realignment", league.advancedRealignment, content);
         content.add(Box.createVerticalStrut(15));
         FcsPromotionControl fcsPromotion = new FcsPromotionControl(league.fcsPromotionMode,
-                league.fcsPromotionCap, league.fcsPromotionsUsed, new Font("SansSerif", Font.BOLD, 13));
+                league.fcsPromotionCap, league.fcsPromotionsUsed, DesktopTheme.font(Font.BOLD, 13));
         content.add(fcsPromotion);
         content.add(Box.createVerticalStrut(15));
         JCheckBox universalProRel = createStyledCheckBox("Universal promotion / relegation", league.enableUnivProRel, content);
@@ -254,7 +254,7 @@ public class SettingsDialog extends JDialog {
         content.add(Box.createVerticalGlue());
 
         JLabel hint = new JLabel("<html><body style='width: " + HTML_TEXT_WIDTH + "px;'><i>Settings are applied immediately to the active universe. Expanded playoffs and promotion/relegation can only be changed before the regular season starts. Save your league to persist these changes.</i></body></html>");
-        hint.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        hint.setFont(DesktopTheme.font(Font.PLAIN, 12));
         hint.setForeground(DesktopTheme.textSecondary());
         hint.setBorder(BorderFactory.createEmptyBorder(20, 0, 0, 0));
         content.add(hint);
@@ -294,7 +294,7 @@ public class SettingsDialog extends JDialog {
             }
         };
         cancelBtn.setForeground(DesktopTheme.textSecondary());
-        cancelBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        cancelBtn.setFont(DesktopTheme.font(Font.BOLD, 12));
         cancelBtn.setContentAreaFilled(false);
         cancelBtn.setFocusPainted(false);
         cancelBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -314,7 +314,7 @@ public class SettingsDialog extends JDialog {
         };
         applyBtn.setBackground(DesktopTheme.accentBlue());
         applyBtn.setForeground(Color.WHITE);
-        applyBtn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        applyBtn.setFont(DesktopTheme.font(Font.BOLD, 12));
         applyBtn.setFocusPainted(false);
         applyBtn.setContentAreaFilled(false);
         applyBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -416,7 +416,7 @@ public class SettingsDialog extends JDialog {
 
     private static JLabel sectionLabel(String text) {
         JLabel label = new JLabel(text);
-        label.setFont(new Font("SansSerif", Font.BOLD, 12));
+        label.setFont(DesktopTheme.font(Font.BOLD, 12));
         label.setForeground(DesktopTheme.textSecondary());
         label.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
         return label;
@@ -436,7 +436,7 @@ public class SettingsDialog extends JDialog {
                 }
             }
         };
-        cb.setFont(new Font("SansSerif", Font.BOLD, 13));
+        cb.setFont(DesktopTheme.font(Font.BOLD, 13));
         cb.setForeground(DesktopTheme.textPrimary());
         cb.setOpaque(false);
         cb.setFocusPainted(false);

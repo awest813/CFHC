@@ -97,12 +97,12 @@ public class JobOffersDialog extends JDialog {
         panel.setBorder(BorderFactory.createEmptyBorder(60, 60, 60, 60));
         
         JLabel msg = new JLabel("CAREER MODE DEACTIVATED", JLabel.CENTER);
-        msg.setFont(new Font("SansSerif", Font.BOLD, 20));
+        msg.setFont(DesktopTheme.font(Font.BOLD, 20));
         msg.setForeground(DesktopTheme.dangerRed());
         panel.add(msg, BorderLayout.NORTH);
         
         JLabel desc = new JLabel("<html><center>Job offers and career transitions are only available in a persistent career universe.</center></html>", JLabel.CENTER);
-        desc.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        desc.setFont(DesktopTheme.font(Font.PLAIN, 14));
         desc.setForeground(DesktopTheme.textSecondary());
         panel.add(desc, BorderLayout.CENTER);
 
@@ -121,7 +121,7 @@ public class JobOffersDialog extends JDialog {
         panel.setBorder(BorderFactory.createEmptyBorder(60, 60, 60, 60));
         
         JLabel msg = new JLabel("NO ACTIVE OPPORTUNITIES", JLabel.CENTER);
-        msg.setFont(new Font("SansSerif", Font.BOLD, 20));
+        msg.setFont(DesktopTheme.font(Font.BOLD, 20));
         msg.setForeground(DesktopTheme.textSecondary());
         panel.add(msg, BorderLayout.NORTH);
         
@@ -131,7 +131,7 @@ public class JobOffersDialog extends JDialog {
         
         JTextArea area = new JTextArea(message);
         area.setEditable(false);
-        area.setFont(new Font("Serif", Font.ITALIC, 18));
+        area.setFont(DesktopTheme.font(Font.ITALIC, 18));
         area.setForeground(DesktopTheme.textSecondary());
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
@@ -183,7 +183,7 @@ public class JobOffersDialog extends JDialog {
         
         table.getTableHeader().setBackground(DesktopTheme.tableBase());
         table.getTableHeader().setForeground(DesktopTheme.textSecondary());
-        table.getTableHeader().setFont(new Font("SansSerif", Font.BOLD, 10));
+        table.getTableHeader().setFont(DesktopTheme.font(Font.BOLD, 10));
         table.getTableHeader().setPreferredSize(new Dimension(0, 40));
         table.getTableHeader().setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, DesktopTheme.borderSubtle()));
         DesktopTheme.installBroadcastHeader(table);
@@ -198,7 +198,7 @@ public class JobOffersDialog extends JDialog {
         detailPanel.setBorder(BorderFactory.createEmptyBorder(25, 25, 25, 25));
 
         JLabel snapshotTitle = new JLabel("PROGRAM INTELLIGENCE");
-        snapshotTitle.setFont(new Font("SansSerif", Font.BOLD, 12));
+        snapshotTitle.setFont(DesktopTheme.font(Font.BOLD, 12));
         snapshotTitle.setForeground(DesktopTheme.accentBlue());
         detailPanel.add(snapshotTitle, BorderLayout.NORTH);
 
@@ -261,7 +261,7 @@ public class JobOffersDialog extends JDialog {
         headerPanel.setBorder(BorderFactory.createEmptyBorder(25, 30, 25, 30));
         
         JLabel headerLabel = new JLabel(isPromotion ? "CAREER ADVANCEMENT PROTOCOL" : "JOB OPPORTUNITY REGISTRY");
-        headerLabel.setFont(new Font("SansSerif", Font.BOLD, 20));
+        headerLabel.setFont(DesktopTheme.font(Font.BOLD, 20));
         headerLabel.setForeground(DesktopTheme.textPrimary());
         headerPanel.add(headerLabel, BorderLayout.WEST);
 

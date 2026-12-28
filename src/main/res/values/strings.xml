@@ -60,14 +60,8 @@
     <string name="menu_leagueplayerstats">Player Stats</string>
     <string name="menu_leagueawards">Awards</string>
     <string name="menu_postseason">Postseason</string>
-    <string name="main_filter_conference">Conference</string>
-    <string name="main_filter_team">Team</string>
     <string name="main_a11y_conference_spinner">Conference filter. Double tap to choose a conference.</string>
     <string name="main_a11y_team_spinner">Team filter. Double tap to choose a program to scout.</string>
-    <string name="quick_home">Home</string>
-    <string name="quick_roster">Roster</string>
-    <string name="quick_schedule">Schedule</string>
-    <string name="quick_league">League</string>
     <string name="editor_panel_title">Program Editor</string>
     <string name="editor_panel_subtitle">Tune school identity details carefully. Changes apply directly to your active universe.</string>
     <string name="editor_warning">Edit carefully. Location codes: 0 West, 1 Mountain, 2 Central, 3 East Coast, 4 South.</string>
@@ -143,6 +137,7 @@
 
     <!-- Parity & Navigation Drawer strings -->
     <string name="menu_my_coach">My Coach</string>
+    <string name="tab_more">More</string>
     <string name="menu_injuries">Injury Report</string>
     <string name="menu_redshirts">Redshirts</string>
     <string name="menu_player_search">Player Search</string>

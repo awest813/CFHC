@@ -2,6 +2,22 @@
 
 Changes since v1.5.0. Version numbers are not bumped yet.
 
+## New look
+
+- **Home tells you what needs doing.** On desktop and phone, Home opens with your next game (opponent, ratings and your
+  chance to win) and a "This week" list: hurt players to play or sit, short positions, redshirts, transfer offers and
+  more. Each line opens the screen that handles it.
+- **Win chance you can trust.** It is fitted to more than 10,000 simulated games.
+- **Phone navigation.** Tabs along the bottom for Home, Roster, Schedule, Standings and More. The header that repeated your
+  school's name is gone, so lists show much more. The Depth Chart button opens the depth chart; it used to open Redshirts
+  all season.
+- **Desktop redesign.** New header, sidebar, home cards, scoreboard and full-height standings, one bundled font on every
+  computer, and readable colours in all four themes.
+- **Real numbers on every card.** The desktop recruiting card showed made-up regions, and both Home pages counted current
+  freshmen as commits. They now show who returns and what the roster needs.
+- **Fixed:** News could open the wrong story when headlines repeated, the coach's job status differed between screens, and
+  the phone Home page was scrambled for Texas A&M.
+
 ## Gameplay
 
 - **Shared recruit pool.** Every program — yours and the CPU's — signs from one national prospect pool. Rivals

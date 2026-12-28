@@ -4,7 +4,6 @@
     <string name="lineup_starters_needed">Starters needed: %1$d</string>
     <string name="lineup_saved">%1$s lineup saved.</string>
     <string name="redshirt_title">Redshirts</string>
-    <string name="redshirt_button_pending">Redshirts</string>
     <string name="redshirt_apply">Apply Redshirts</string>
     <string name="redshirt_active_count">Active: %1$d (minimum %2$d)</string>
     <string name="redshirt_saved">%1$s redshirts saved. %2$d of 10 used.</string>

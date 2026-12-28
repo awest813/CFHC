@@ -91,7 +91,7 @@ public class CoordinatorHiringDialog extends JDialog {
         panel.setBorder(BorderFactory.createEmptyBorder(40, 40, 40, 40));
 
         JLabel header = new JLabel("COACHING STAFF STABILITY");
-        header.setFont(new Font("SansSerif", Font.BOLD, 22));
+        header.setFont(DesktopTheme.font(Font.BOLD, 22));
         header.setForeground(DesktopTheme.accentBlue());
         panel.add(header, BorderLayout.NORTH);
 
@@ -129,7 +129,7 @@ public class CoordinatorHiringDialog extends JDialog {
         ));
 
         JLabel title = new JLabel(role);
-        title.setFont(new Font("SansSerif", Font.BOLD, 10));
+        title.setFont(DesktopTheme.font(Font.BOLD, 10));
         title.setForeground(accent);
         card.add(title, BorderLayout.NORTH);
 
@@ -311,7 +311,7 @@ public class CoordinatorHiringDialog extends JDialog {
         headerPanel.setBackground(DesktopTheme.tableBase());
         headerPanel.setBorder(BorderFactory.createEmptyBorder(25, 30, 25, 30));
         JLabel header = new JLabel(title);
-        header.setFont(new Font("SansSerif", Font.BOLD, 20));
+        header.setFont(DesktopTheme.font(Font.BOLD, 20));
         header.setForeground(DesktopTheme.textPrimary());
         headerPanel.add(header, BorderLayout.WEST);
         return headerPanel;

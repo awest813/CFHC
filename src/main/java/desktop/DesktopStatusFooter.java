@@ -19,12 +19,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.Random;
 
-/**
- * Bottom controller status legend & soundtrack player footer for
- * {@link LeagueHomeView}. Renders controller input chips, the current
- * soundtrack track name (bound to {@link SoundtrackEngine}), an animated
- * equalizer driven by real audio amplitude, and a clickable mute toggle.
- */
+/** Bottom bar of {@link LeagueHomeView}: keyboard shortcuts, the current track and a mute button. */
 public class DesktopStatusFooter extends JPanel {
 
     private final SoundtrackEngine engine;
@@ -42,25 +37,23 @@ public class DesktopStatusFooter extends JPanel {
         setPreferredSize(new Dimension(1200, 36));
         setBorder(BorderFactory.createEmptyBorder(6, 20, 6, 20));
 
-        // Left Controller Input Legend — shows the real keyboard shortcuts
-        // (SPACE/ENTER=select, ESC=back, F1=help) alongside the gamepad-style
-        // button metaphor.
-        JPanel legendPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 16, 0));
+        JPanel legendPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 18, 0));
         legendPanel.setOpaque(false);
-        legendPanel.add(buildButtonChip("A", "SELECT (SPACE)", DesktopTheme.successGreen()));
-        legendPanel.add(buildButtonChip("B", "BACK (ESC)", DesktopTheme.dangerRed()));
-        legendPanel.add(buildButtonChip("Y", "HELP (F1)", DesktopTheme.warningText()));
+        legendPanel.add(keyHint("Space", "Play week"));
+        legendPanel.add(keyHint("Esc", "Home"));
+        legendPanel.add(keyHint("Ctrl+S", "Save"));
+        legendPanel.add(keyHint("F1", "Help"));
         add(legendPanel, BorderLayout.WEST);
 
         // Right Soundtrack Audio Player Ticker
-        JPanel audioTicker = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        JPanel audioTicker = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 3));
         audioTicker.setOpaque(false);
 
         JLabel musicIcon = new JLabel(UiIcons.of(UiIcons.Glyph.MUSIC, 13));
         musicIcon.setForeground(DesktopTheme.textPrimary());
 
         trackTitle = new JLabel(updateTrackLabel());
-        trackTitle.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        trackTitle.setFont(DesktopTheme.font(Font.PLAIN, 11));
         trackTitle.setForeground(DesktopTheme.textPrimary());
 
         // Animated equalizer — reads engine amplitude, animates bars.
@@ -179,39 +172,23 @@ public class DesktopStatusFooter extends JPanel {
         if (eqTimer != null) eqTimer.stop();
     }
 
-    private JPanel buildButtonChip(String letter, String label, Color btnColor) {
-        JPanel chip = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
-        chip.setOpaque(false);
-
-        JLabel btn = new JLabel(letter, JLabel.CENTER) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-                        RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(btnColor);
-                g2.fillOval(0, 0, getWidth() - 1, getHeight() - 1);
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        btn.setPreferredSize(new Dimension(16, 16));
-        btn.setFont(new Font("SansSerif", Font.BOLD, 10));
-        btn.setForeground(Color.BLACK);
-
-        JLabel txt = new JLabel(label);
-        txt.setFont(new Font("SansSerif", Font.BOLD, 10));
-        txt.setForeground(DesktopTheme.textSecondary());
-
-        chip.add(btn);
-        chip.add(txt);
-        return chip;
+    /** A key drawn as a keycap, then what it does. */
+    private static JPanel keyHint(String key, String action) {
+        JLabel cap = Hud.text(key, 11, true, DesktopTheme.textPrimary());
+        cap.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(DesktopTheme.borderSubtle(), 1, true),
+                BorderFactory.createEmptyBorder(1, 6, 1, 6)));
+        JPanel hint = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+        hint.setOpaque(false);
+        hint.add(cap);
+        hint.add(Hud.text(action, 12, false, DesktopTheme.textSecondary()));
+        return hint;
     }
 
     @Override
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
-        g2.setColor(DesktopTheme.statusBackground()); // #050A12 Obsidian Footer
+        g2.setColor(DesktopTheme.statusBackground());
         g2.fillRect(0, 0, getWidth(), getHeight());
         g2.setColor(DesktopTheme.borderSubtle());
         g2.drawLine(0, 0, getWidth(), 0);

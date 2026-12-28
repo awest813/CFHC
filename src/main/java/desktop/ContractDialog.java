@@ -59,7 +59,7 @@ public class ContractDialog extends JDialog {
         content.setBorder(BorderFactory.createEmptyBorder(40, 40, 40, 40));
 
         JLabel header = new JLabel("CAREER FINALITY DECISION");
-        header.setFont(new Font("SansSerif", Font.BOLD, 22));
+        header.setFont(DesktopTheme.font(Font.BOLD, 22));
         header.setForeground(DesktopTheme.textPrimary());
         content.add(header, BorderLayout.NORTH);
 
@@ -118,7 +118,7 @@ public class ContractDialog extends JDialog {
         content.setBorder(BorderFactory.createEmptyBorder(40, 40, 40, 40));
 
         JLabel header = new JLabel("CONTRACT EVALUATION — " + league.getYear());
-        header.setFont(new Font("SansSerif", Font.BOLD, 22));
+        header.setFont(DesktopTheme.font(Font.BOLD, 22));
         header.setForeground(DesktopTheme.textPrimary());
         content.add(header, BorderLayout.NORTH);
 
@@ -182,7 +182,7 @@ public class ContractDialog extends JDialog {
         ));
         
         JLabel titleLabel = new JLabel(title);
-        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 11));
+        titleLabel.setFont(DesktopTheme.font(Font.BOLD, 11));
         titleLabel.setForeground(DesktopTheme.accentBlue());
         card.add(titleLabel);
         

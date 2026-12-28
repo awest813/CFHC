@@ -54,7 +54,109 @@ public final class DesktopTheme {
     private static Color _selectionAccent, _accentBlue, _successGreen, _dangerRed;
     private static Color _dialogSurface, _inputFieldBg, _inputListBg;
 
+    /** Smallest text the desktop app draws. */
+    private static final int MIN_FONT_SIZE = 11;
+    private static final String SANS = registerFonts("Inter", Font.SANS_SERIF, "inter_regular", "inter_bold");
+    private static final String MONO = registerFonts("JetBrains Mono", Font.MONOSPACED,
+            "jetbrains_mono_regular", "jetbrains_mono_bold");
+
     private DesktopTheme() {}
+
+    /**
+     * Registers bundled faces so the app looks the same on every computer. The
+     * logical "SansSerif" and "Monospaced" are Arial and Courier New on Windows.
+     */
+    private static String registerFonts(String family, String fallback, String... files) {
+        try {
+            for (String file : files) {
+                try (java.io.InputStream in = openFont(file)) {
+                    java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment()
+                            .registerFont(Font.createFont(Font.TRUETYPE_FONT, in));
+                }
+            }
+            return family;
+        } catch (Exception | LinkageError e) {
+            simulation.PlatformLog.w("DesktopTheme", "Bundled font " + family + " unavailable: " + e.getMessage());
+            return fallback;
+        }
+    }
+
+    private static java.io.InputStream openFont(String file) throws java.io.IOException {
+        java.io.InputStream in = DesktopTheme.class.getResourceAsStream("/fonts/" + file + ".ttf");
+        if (in != null) return in;
+        // Running from the source tree without the packaged resources.
+        return new java.io.FileInputStream("src/main/res/font/" + file + ".ttf");
+    }
+
+    /** The app's text face. */
+    public static Font font(int style, int size) {
+        return new Font(SANS, style, Math.max(MIN_FONT_SIZE, size));
+    }
+
+    /** The app's face for figures. */
+    public static Font mono(int style, int size) {
+        return new Font(MONO, style, Math.max(MIN_FONT_SIZE, size));
+    }
+
+    /** Settings that make every stock control follow the app's palette. */
+    private static java.util.Map<String, String> flatLafDefaults() {
+        java.util.Map<String, String> d = new java.util.HashMap<>();
+        d.put("defaultFont", "13 \"" + SANS + "\"");
+        d.put("@background", hex(_windowBg));
+        d.put("@foreground", hex(_textPrimary));
+        d.put("@accentColor", hex(accent()));
+        d.put("@selectionBackground", hex(_selectionAccent));
+        d.put("@selectionForeground", "#ffffff");
+        d.put("@selectionInactiveBackground", hex(_selectionAccent));
+        d.put("@selectionInactiveForeground", "#ffffff");
+        d.put("@componentBackground", hex(_inputFieldBg));
+        d.put("@menuBackground", hex(_dialogSurface));
+        d.put("Component.borderColor", hex(controlBorder()));
+        d.put("Component.focusWidth", "1");
+        d.put("Component.innerFocusWidth", "0");
+        d.put("Component.arc", "8");
+        d.put("Button.arc", "8");
+        d.put("TextComponent.arc", "8");
+        d.put("CheckBox.arc", "4");
+        d.put("Popup.borderCornerRadius", "8");
+        d.put("Button.background", hex(_tableStripe));
+        d.put("Button.borderColor", hex(controlBorder()));
+        d.put("ComboBox.buttonBackground", hex(_inputFieldBg));
+        d.put("ComboBox.buttonStyle", "none");
+        d.put("ComboBox.padding", "4,8,4,8");
+        d.put("TextField.margin", "4,8,4,8");
+        d.put("ScrollBar.width", "12");
+        d.put("ScrollBar.track", hex(_windowBg));
+        d.put("ScrollBar.thumb", hex(controlBorder()));
+        d.put("ScrollBar.thumbArc", "999");
+        d.put("ScrollBar.thumbInsets", "3,3,3,3");
+        d.put("ScrollBar.hoverTrackColor", hex(_windowBg));
+        d.put("SplitPaneDivider.style", "plain");
+        d.put("SplitPane.dividerSize", "10");
+        d.put("TabbedPane.underlineColor", hex(accent()));
+        d.put("TabbedPane.inactiveUnderlineColor", hex(accent()));
+        d.put("TabbedPane.selectedBackground", hex(_tableStripe));
+        d.put("TabbedPane.hoverColor", hex(_tableHover));
+        d.put("TabbedPane.contentAreaColor", hex(_borderSubtle));
+        d.put("PopupMenu.borderColor", hex(controlBorder()));
+        d.put("ToolTip.background", hex(_dialogSurface));
+        d.put("ToolTip.foreground", hex(_textPrimary));
+        return d;
+    }
+
+    /** Brand accent for controls: emerald on dark, the deep blue on light. */
+    private static Color accent() {
+        return dark && !highContrast ? new Color(0, 200, 104) : _selectionAccent;
+    }
+
+    /** Border of inputs and scroll thumbs: a step brighter than the hairlines. */
+    private static Color controlBorder() {
+        return dark && !highContrast ? new Color(51, 65, 85) : _borderSubtle;
+    }
+
+    private static String hex(Color c) {
+        return String.format("#%02x%02x%02x", c.getRed(), c.getGreen(), c.getBlue());
+    }
 
     private static void recache() {
         if (dark) {
@@ -162,16 +264,19 @@ _selectionAccent = highContrast
         ? new Color(0, 70, 160)
         : (dark ? new Color(0, 110, 72) : new Color(50, 100, 180));
         _accentBlue = highContrast ? new Color(0, 90, 200) : new Color(52, 152, 219);
-        _successGreen = highContrast ? new Color(0, 140, 60) : new Color(46, 204, 113);
-        _dangerRed = highContrast ? new Color(180, 0, 0) : new Color(231, 76, 60);
+        // Each theme's own shade, so both stay readable on its background.
+        _successGreen = dark ? (highContrast ? new Color(74, 222, 128) : new Color(46, 204, 113))
+                : (highContrast ? new Color(0, 100, 40) : new Color(21, 128, 61));
+        _dangerRed = dark ? (highContrast ? new Color(255, 120, 110) : new Color(240, 90, 74))
+                : (highContrast ? new Color(150, 0, 0) : new Color(185, 28, 28));
         _dialogSurface = dark
                 ? (highContrast ? Color.BLACK : new Color(25, 32, 45))
                 : (highContrast ? Color.WHITE : new Color(246, 248, 251));
         _inputFieldBg = dark
-                ? (highContrast ? new Color(20, 20, 20) : new Color(48, 50, 56))
+                ? (highContrast ? new Color(20, 20, 20) : new Color(9, 18, 31))
                 : Color.WHITE;
         _inputListBg = dark
-                ? (highContrast ? new Color(16, 16, 16) : new Color(42, 44, 50))
+                ? (highContrast ? new Color(16, 16, 16) : new Color(13, 23, 38))
                 : Color.WHITE;
     }
 
@@ -205,6 +310,7 @@ _selectionAccent = highContrast
      */
     public static boolean installLookAndFeel() {
         try {
+            com.formdev.flatlaf.FlatLaf.setGlobalExtraDefaults(flatLafDefaults());
             if (dark) {
                 com.formdev.flatlaf.FlatDarkLaf.setup();
             } else {
@@ -254,13 +360,13 @@ _selectionAccent = highContrast
             UIManager.put("OptionPane.background", bg);
             UIManager.put("Panel.background", bg);
             UIManager.put("Label.foreground", fg);
-            UIManager.put("TextField.background", new Color(48, 50, 56));
+            UIManager.put("TextField.background", _inputFieldBg);
             UIManager.put("TextField.foreground", fg);
-            UIManager.put("TextArea.background", new Color(48, 50, 56));
+            UIManager.put("TextArea.background", _inputFieldBg);
             UIManager.put("TextArea.foreground", fg);
-            UIManager.put("List.background", new Color(42, 44, 50));
+            UIManager.put("List.background", _inputListBg);
             UIManager.put("List.foreground", fg);
-            UIManager.put("ComboBox.background", new Color(48, 50, 56));
+            UIManager.put("ComboBox.background", _inputFieldBg);
             UIManager.put("ComboBox.foreground", fg);
             UIManager.put("CheckBox.foreground", fg);
             UIManager.put("RadioButton.foreground", fg);
@@ -270,17 +376,17 @@ _selectionAccent = highContrast
             UIManager.put("PopupMenu.background", bg);
             UIManager.put("PopupMenu.foreground", fg);
             UIManager.put("OptionPane.messageForeground", fg);
-            UIManager.put("Button.background", new Color(58, 65, 78));
+            UIManager.put("Button.background", _tableStripe);
             UIManager.put("Button.foreground", fg);
             UIManager.put("ScrollPane.background", bg);
             UIManager.put("Viewport.background", bg);
             UIManager.put("FileChooser.background", bg);
-            UIManager.put("FileChooser.listViewBackground", new Color(42, 44, 50));
+            UIManager.put("FileChooser.listViewBackground", _inputListBg);
             UIManager.put("FileChooser.foreground", fg);
             // Extra keys used by some LAFs (Metal / cross-platform fallbacks)
-            UIManager.put("FileChooser.previewBackground", new Color(42, 44, 50));
-            UIManager.put("FileChooser.detailsViewBackground", new Color(42, 44, 50));
-            UIManager.put("Separator.foreground", new Color(88, 92, 100));
+            UIManager.put("FileChooser.previewBackground", _inputListBg);
+            UIManager.put("FileChooser.detailsViewBackground", _inputListBg);
+            UIManager.put("Separator.foreground", _borderSubtle);
         } else {
             Object[] keys = {
                     "OptionPane.background", "Panel.background", "Label.foreground",
@@ -446,12 +552,8 @@ _selectionAccent = highContrast
      */
     public static void stylePrimaryButton(JButton btn) {
         if (btn == null) return;
-        btn.setBackground(primaryActionFill());
-        btn.setForeground(primaryActionText());
-        btn.setFont(btn.getFont().deriveFont(Font.BOLD, 12f));
-        btn.setFocusPainted(false);
-        btn.setBorder(BorderFactory.createEmptyBorder(10, 24, 10, 24));
-        btn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
+        styleButton(btn, primaryActionFill(), primaryActionText(), primaryActionFill());
+        btn.setMargin(new java.awt.Insets(9, 22, 9, 22));
     }
 
     /**
@@ -472,26 +574,35 @@ _selectionAccent = highContrast
      */
     public static void styleHudQuickButton(JButton btn, boolean isAccent) {
         if (btn == null) return;
-        Color bg = isAccent
-                ? (dark ? new Color(0, 230, 118, 50) : new Color(50, 100, 180))
-                : (dark ? new Color(17, 28, 46) : new Color(240, 243, 248));
-        Color fg = isAccent
-                ? (dark ? successGreen() : Color.WHITE)
-                : (dark ? Color.WHITE : textPrimary());
-        Color border = isAccent
-                ? (dark ? successGreen() : new Color(50, 100, 180))
-                : borderSubtle();
+        if (isAccent) {
+            styleButton(btn, primaryActionFill(), primaryActionText(), primaryActionFill());
+        } else {
+            styleButton(btn, _tableStripe, _textPrimary, controlBorder());
+        }
+    }
 
-        btn.setFont(new Font("SansSerif", Font.BOLD, 11));
-        btn.setBackground(bg);
-        btn.setForeground(fg);
+    /** Rounded button with hover and pressed shades, in the given colours. */
+    static void styleButton(JButton btn, Color fill, Color text, Color border) {
+        btn.setFont(font(Font.BOLD, 12));
+        btn.setBackground(fill);
+        btn.setForeground(text);
         btn.setFocusPainted(false);
-        btn.setContentAreaFilled(true);
-        btn.setOpaque(true);
-        btn.setCursor(new java.awt.Cursor(java.awt.Cursor.HAND_CURSOR));
-        btn.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(border, 1),
-                BorderFactory.createEmptyBorder(6, 12, 6, 12)));
+        btn.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        btn.putClientProperty("FlatLaf.style", java.util.Map.of(
+                "arc", 8,
+                "borderColor", border,
+                "hoverBorderColor", border,
+                "hoverBackground", mix(fill, dark ? Color.WHITE : Color.BLACK, 0.10f),
+                "pressedBackground", mix(fill, Color.BLACK, 0.15f),
+                "disabledBackground", _tableBase,
+                "disabledText", mix(text, fill, 0.55f)));
+        btn.setMargin(new java.awt.Insets(5, 14, 5, 14));
+    }
+
+    private static Color mix(Color a, Color b, float t) {
+        return new Color(Math.round(a.getRed() * (1 - t) + b.getRed() * t),
+                Math.round(a.getGreen() * (1 - t) + b.getGreen() * t),
+                Math.round(a.getBlue() * (1 - t) + b.getBlue() * t));
     }
 
     /**
@@ -528,11 +639,11 @@ _selectionAccent = highContrast
         header.setBorder(BorderFactory.createEmptyBorder(22, 30, 20, 30));
 
         JLabel titleLbl = new JLabel(title);
-        titleLbl.setFont(new Font("SansSerif", Font.BOLD, 20));
+        titleLbl.setFont(font(Font.BOLD, 20));
         titleLbl.setForeground(textPrimary());
 
         JLabel subLbl = new JLabel(subtitle);
-        subLbl.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        subLbl.setFont(font(Font.PLAIN, 12));
         subLbl.setForeground(textSecondary());
 
         header.add(titleLbl, BorderLayout.NORTH);
@@ -582,7 +693,7 @@ _selectionAccent = highContrast
         header.setOpaque(true);
         header.setBackground(tableHeaderBackground());
         header.setForeground(textSecondary());
-        header.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+        header.setFont(font(Font.BOLD, 11));
         header.setPreferredSize(new Dimension(0, 30));
         header.setReorderingAllowed(false);
         javax.swing.table.TableCellRenderer existing = header.getDefaultRenderer();
@@ -656,7 +767,7 @@ _selectionAccent = highContrast
 
         table.getTableHeader().setBackground(tableBase());
         table.getTableHeader().setForeground(textSecondary());
-        table.getTableHeader().setFont(new Font("SansSerif", Font.BOLD, headerFontSize));
+        table.getTableHeader().setFont(font(Font.BOLD, headerFontSize));
         table.getTableHeader().setPreferredSize(new Dimension(0, rowHeight + 5));
         table.getTableHeader().setBorder(
                 BorderFactory.createMatteBorder(0, 0, 1, 0, borderSubtle()));
@@ -709,11 +820,11 @@ _selectionAccent = highContrast
             return;
         }
         if (c instanceof JTextField tf) {
-            tf.setBackground(new Color(48, 50, 56));
+            tf.setBackground(_inputFieldBg);
             tf.setForeground(textPrimary());
             tf.setCaretColor(textPrimary());
         } else if (c instanceof JComboBox<?> cb) {
-            cb.setBackground(new Color(48, 50, 56));
+            cb.setBackground(_inputFieldBg);
             cb.setForeground(textPrimary());
         }
     }
@@ -729,7 +840,7 @@ _selectionAccent = highContrast
                 title == null ? "" : title.toUpperCase(java.util.Locale.ROOT),
                 TitledBorder.LEADING, TitledBorder.TOP);
         tb.setTitleColor(textSecondary());
-        tb.setTitleFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+        tb.setTitleFont(font(Font.BOLD, 11));
         return BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(borderSubtle()),
                 BorderFactory.createCompoundBorder(
@@ -937,7 +1048,7 @@ _selectionAccent = highContrast
         Color fg = textPrimary();
         Color fieldBg = dark ? _inputFieldBg : new Color(250, 250, 252);
         Color listBg = dark ? _inputListBg : Color.WHITE;
-        if (fieldBg == null) fieldBg = dark ? new Color(48, 50, 56) : new Color(250, 250, 252);
+        if (fieldBg == null) fieldBg = dark ? _inputFieldBg : new Color(250, 250, 252);
         if (listBg == null) listBg = dark ? new Color(42, 44, 50) : Color.WHITE;
         fc.setOpaque(true);
         fc.setBackground(shell);
@@ -947,7 +1058,7 @@ _selectionAccent = highContrast
         fc.addPropertyChangeListener(evt -> {
             if ("ancestor".equals(evt.getPropertyName()) || "UI".equals(evt.getPropertyName())) {
                 applyFileChooserSubtreeColors(fc, windowBackground(), textPrimary(),
-                        dark ? new Color(48, 50, 56) : new Color(250, 250, 252),
+                        dark ? _inputFieldBg : new Color(250, 250, 252),
                         dark ? new Color(42, 44, 50) : Color.WHITE);
             }
         });
@@ -1088,7 +1199,7 @@ _selectionAccent = highContrast
     public static void showScrollableText(java.awt.Component parent, String title, String text) {
         javax.swing.JTextArea area = new javax.swing.JTextArea(text);
         area.setEditable(false);
-        area.setFont(new java.awt.Font("Monospaced", java.awt.Font.PLAIN, 13));
+        area.setFont(mono(java.awt.Font.PLAIN, 13));
         DesktopTheme.styleTextContent(area);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
@@ -1117,7 +1228,7 @@ _selectionAccent = highContrast
                 g2.dispose();
             }
         };
-        btn.setFont(new Font("SansSerif", Font.BOLD, 12));
+        btn.setFont(font(Font.BOLD, 12));
         btn.setForeground(Color.WHITE);
         btn.setBackground(bg);
         btn.setFocusPainted(false);
@@ -1159,12 +1270,12 @@ _selectionAccent = highContrast
         };
         mark.setOpaque(false);
         JLabel titleLabel = new JLabel(title == null ? "" : title.toUpperCase(java.util.Locale.ROOT));
-        titleLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 16));
+        titleLabel.setFont(font(Font.BOLD, 16));
         titleLabel.setForeground(textPrimary());
         titleRow.add(mark, BorderLayout.WEST);
         titleRow.add(titleLabel, BorderLayout.CENTER);
         JLabel subtitleLabel = new JLabel(subtitle == null ? "" : subtitle);
-        subtitleLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        subtitleLabel.setFont(font(Font.PLAIN, 12));
         subtitleLabel.setForeground(textSecondary());
         subtitleLabel.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 11, 0, 0));
         header.add(titleRow, BorderLayout.NORTH);
@@ -1210,8 +1321,8 @@ _selectionAccent = highContrast
     public static void paintTableRowGradient(java.awt.Graphics g, int width, int height, Color accent, boolean selected) {
         if (accent == null) return;
         java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
-        Color tint = selected ? accent : transparent(accent, 0.12f);
-        g2.setPaint(new java.awt.GradientPaint(0, 0, tint, width, 0, transparent(tint, 0f)));
+        Color tint = selected ? _selectionAccent : transparent(accent, 0.35f);
+        g2.setPaint(new java.awt.GradientPaint(0, 0, tint, width * 0.6f, 0, selected ? tint : transparent(tint, 0f)));
         g2.fillRect(0, 0, width, height);
         g2.dispose();
     }
@@ -1269,7 +1380,7 @@ _selectionAccent = highContrast
                                                        boolean hasFocus, int row, int column) {
             Object shown = value instanceof String s ? s.toUpperCase(java.util.Locale.ROOT) : value;
             Component c = delegate.getTableCellRendererComponent(table, shown, isSelected, hasFocus, row, column);
-            c.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+            c.setFont(font(Font.BOLD, 11));
             c.setForeground(textSecondary());
             if (c instanceof JComponent jc) {
                 jc.setBorder(BorderFactory.createCompoundBorder(

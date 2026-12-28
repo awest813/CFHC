@@ -80,7 +80,7 @@ public class StandingsPanel implements LeagueScreen {
 
         JTable pollTable = new JTable(pollModel);
         pollTable.setRowHeight(22);
-        pollTable.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        pollTable.setFont(DesktopTheme.font(Font.PLAIN, 12));
         pollTable.setFillsViewportHeight(true);
         pollTable.setShowVerticalLines(false);
         pollTable.getTableHeader().setReorderingAllowed(false);
@@ -140,13 +140,7 @@ public class StandingsPanel implements LeagueScreen {
         CustomCardPanel panel = new CustomCardPanel(headerText);
 
         List<Team> sorted = new ArrayList<>(conf.getTeams());
-        sorted.sort((a, b) -> {
-            int cmp = Integer.compare(b.getConfWins(), a.getConfWins());
-            if (cmp != 0) return cmp;
-            cmp = Integer.compare(a.getConfLosses(), b.getConfLosses());
-            if (cmp != 0) return cmp;
-            return Integer.compare(b.getWins(), a.getWins());
-        });
+        sorted.sort(HomeCards.CONFERENCE_ORDER);
 
         String[] cols = {"#", "Team", "Record", "Conf", "Pres"};
         DefaultTableModel confModel = new DefaultTableModel(cols, 0) {
@@ -171,12 +165,12 @@ public class StandingsPanel implements LeagueScreen {
 
         JTable confTable = new JTable(confModel);
         confTable.setAutoCreateRowSorter(true);
-        confTable.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        confTable.setFont(DesktopTheme.font(Font.PLAIN, 12));
         confTable.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         int[] mins = {36, 160, 64, 64, 52};
         for (int c = 0; c < mins.length; c++) {
             confTable.getColumnModel().getColumn(c).setMinWidth(mins[c]);
-            confTable.getColumnModel().getColumn(c).setPreferredWidth(c == 1 ? 280 : mins[c] + 8);
+            confTable.getColumnModel().getColumn(c).setPreferredWidth(c == 1 ? 200 : mins[c] + 8);
         }
         confTable.getColumnModel().getColumn(0).setMaxWidth(48);
 
@@ -202,15 +196,12 @@ public class StandingsPanel implements LeagueScreen {
         JScrollPane confScroll = new JScrollPane(confTable);
         confScroll.setBorder(BorderFactory.createEmptyBorder());
         DesktopTheme.styleDataTableInScroll(confScroll, confTable, "Conference standings");
-        int visibleRows = Math.min(Math.max(sorted.size(), 1), 14);
-        int cardHeight = 52 + visibleRows * confTable.getRowHeight();
-        confScroll.setPreferredSize(new Dimension(640, visibleRows * confTable.getRowHeight() + 32));
+        // Every team shows: a table scrolling inside the scrolling page hid the
+        // bottom of large conferences and caught the mouse wheel.
+        confScroll.setPreferredSize(new Dimension(420, sorted.size() * confTable.getRowHeight() + 32));
         panel.getContentArea().add(confScroll, BorderLayout.CENTER);
-        // BoxLayout stretches children to their maximum height. Lock each
-        // conference to its row count so a 4-team league doesn't become a
-        // tall empty card, and so columns aren't crushed into a 2-up grid.
-        panel.setPreferredSize(new Dimension(640, cardHeight));
-        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, cardHeight));
+        // BoxLayout would stretch a small conference into a tall empty card.
+        panel.setMaximumSize(new Dimension(Integer.MAX_VALUE, panel.getPreferredSize().height));
         return panel;
     }
 }

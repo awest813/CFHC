@@ -155,14 +155,6 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         gameState.setCurrPage(page);
     }
 
-    public boolean isRedshirtComplete() {
-        return gameState.isRedshirtComplete();
-    }
-
-    public void setRedshirtComplete(boolean complete) {
-        gameState.setRedshirtComplete(complete);
-    }
-
     /** Drawer subtitle: poll, record, conference, and any title honors. */
     private static String drawerRecordLine(simulation.Team team) {
         StringBuilder sb = new StringBuilder();
@@ -357,16 +349,17 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
                     }
                 });
 
+        com.google.android.material.bottomnavigation.BottomNavigationView tabs = findViewById(R.id.mainTabs);
+        tabs.setOnItemSelectedListener(this::onTab);
+
         //Team Depth Chart Button
         Button depthchartButton = findViewById(R.id.buttonDepthChart);
-        refreshDepthChartButton();
 
         depthchartButton.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 // Perform action on click
                 currentTeam = userTeam;
-                if (!gameState.isRedshirtComplete()) redshirtDialog();
-                else depthChartDialog();
+                depthChartDialog();
             }
         });
 
@@ -452,7 +445,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         } else if (id == R.id.nav_gameday_plan) {
             GamedayPlanDialogController.show(this, simLeague);
         } else if (id == R.id.nav_redshirts) {
-            if (simulation.SeasonFlowOrder.isRedshirtWindow(simLeague.currentWeek) && !gameState.isRedshirtComplete()) {
+            if (simulation.SeasonFlowOrder.isRedshirtWindow(simLeague.currentWeek)) {
                 redshirtDialog();
             } else {
                 TransferDialogController.showRedshirtList(this, simLeague, userTeam);
@@ -615,10 +608,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             subtitle.setText(columns);
             subtitle.setVisibility(columns.isEmpty() ? View.GONE : View.VISIBLE);
         }
-        styleQuickButton(R.id.buttonQuickHome, page == 0);
-        styleQuickButton(R.id.buttonQuickRoster, page == 1);
-        styleQuickButton(R.id.buttonQuickStats, page == 3);
-        styleQuickButton(R.id.buttonQuickSchedule, page == 4);
+        syncTabs(page);
         if (mainList != null && !home) {
             mainList.setContentDescription(pageTitle(page));
         }
@@ -645,35 +635,41 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         return "";
     }
 
-    private void styleQuickButton(int id, boolean active) {
-        Button button = findViewById(id);
-        if (button == null) return;
-        button.setBackgroundResource(active ? R.drawable.bg_action_win : R.drawable.bg_action_secondary);
-        button.setTextColor(ContextCompat.getColor(this, active ? R.color.cf_on_emerald : R.color.cf_text_primary));
-        button.setSelected(active);
+    /** Marks the tab for the page on screen; pages without one light up More, where they live. */
+    private void syncTabs(int page) {
+        com.google.android.material.bottomnavigation.BottomNavigationView tabs = findViewById(R.id.mainTabs);
+        if (tabs == null) return;
+        MenuItem tab = tabs.getMenu().findItem(drawerItemForPage(page));
+        (tab != null ? tab : tabs.getMenu().findItem(R.id.tab_more)).setChecked(true);
     }
 
-    public void openHomeView(View view) {
+    private boolean onTab(MenuItem item) {
+        if (item.getItemId() == R.id.tab_more) {
+            ((DrawerLayout) findViewById(R.id.drawer_layout)).openDrawer(GravityCompat.START);
+            return false;
+        }
+        return onNavigationItemSelected(item);
+    }
+
+    /** Opens the screen an item on the home page's to-do list is about. */
+    public void openAgendaItem(simulation.CoachAgenda.Target target) {
         currentTeam = userTeam;
-        examineTeam(currentTeam.getName());
-        showHome();
+        switch (target) {
+            case INJURIES -> showInjuryReport();
+            case PORTAL -> transfers();
+            case REDSHIRTS -> redshirtDialog();
+            case DEPTH_CHART -> depthChartDialog();
+            case RECRUITING -> simulateWeek();
+            case PRACTICE -> changeSettingsDialog();
+            case PROGRAM -> CoachProgramDialogController.show(this, userTeam);
+            case COACH -> CoachProfileDialogController.showProfile(this, userTeam.getHeadCoach(),
+                    () -> showCoachHistoryDialog(userTeam.getHeadCoach()));
+        }
     }
 
-    public void openRosterView(View view) {
-        viewRoster();
-    }
-
-    public void openTeamStatsView(View view) {
-        updateTeamStats();
-    }
-
-    public void openScheduleView(View view) {
-        updateSchedule();
-    }
-
-    public void openLeagueDrawer(View view) {
-        DrawerLayout drawer = findViewById(R.id.drawer_layout);
-        drawer.openDrawer(GravityCompat.START);
+    /** Redraws the home page after a dialog changed what it lists. */
+    void refreshHomePage() {
+        if (gameState != null && gameState.getCurrPage() == 0) showHome();
     }
 
     private void defaultScreen() {
@@ -741,22 +737,9 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle(currentTeam.getName());
             getSupportActionBar().setSubtitle(simLeague != null
-                    ? getSeasonYearChipText() + " \u00b7 " + getSeasonWeekChipText()
+                    ? SeasonPresentationController.toolbarLine(currentTeam, simLeague, gameState.getSeason())
                     : null);
         }
-        SeasonPresentationController.update(this, currentTeam, simLeague, gameState.getSeason());
-    }
-
-    public String getSeasonBadgeText() {
-        return SeasonPresentationController.getSeasonBadgeText(gameState.getSeason());
-    }
-
-    public String getSeasonTitleText() {
-        return SeasonPresentationController.getSeasonTitleText(currentTeam, gameState.getSeason());
-    }
-
-    public String getSeasonSubtitleText() {
-        return SeasonPresentationController.getSeasonSubtitleText();
     }
 
     /** The season the header shows (the one being played; the league year rolls over at season end). */
@@ -1042,25 +1025,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         return coach;
     }
 
-    /**
-     * Depth chart / redshirt button: "Redshirts" while that step is pending, crimson
-     * only while redshirts can still be set (preseason). Re-applied on every UI
-     * refresh; it used to be styled once when the screen was built, so it stayed
-     * crimson after week 0 until the activity was recreated.
-     */
-    private void refreshDepthChartButton() {
-        Button b = findViewById(R.id.buttonDepthChart);
-        if (b == null || gameState == null) return;
-        boolean pending = !gameState.isRedshirtComplete();
-        boolean urgent = pending && simLeague != null
-                && simulation.SeasonFlowOrder.isRedshirtWindow(simLeague.currentWeek);
-        b.setText(pending ? R.string.redshirt_button_pending : R.string.main_depth_chart);
-        b.setBackgroundResource(urgent ? R.drawable.bg_action_danger : R.drawable.bg_action_secondary);
-        b.setTextColor(ContextCompat.getColor(this, urgent ? R.color.cf_on_crimson : R.color.cf_text_primary));
-    }
-
     public void resetUI() {
-        refreshDepthChartButton();
         switch (gameState.getCurrPage()) {
             case 1: viewRoster(); break;
             case 2: showTeamPlayerStats(); break;
@@ -1340,7 +1305,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     //Team Stats
     private void showHome() {
         showPage(0);
-        HomeScreenController.show(this, mainList, currentTeam, simLeague);
+        HomeScreenController.show(this, mainList, currentTeam, userTeam);
     }
 
     //News Display

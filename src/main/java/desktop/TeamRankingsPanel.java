@@ -46,7 +46,7 @@ public class TeamRankingsPanel implements LeagueScreen {
                 "Compare programs by advanced team metrics and sortable categories."), BorderLayout.NORTH);
 
         categoryBox = new JComboBox<>(CATEGORIES);
-        categoryBox.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        categoryBox.setFont(DesktopTheme.font(Font.PLAIN, 13));
         categoryBox.getAccessibleContext().setAccessibleName("Team rankings category");
 
         String[] columns = {"Rank", "Team", "Value"};

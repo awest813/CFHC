@@ -1095,6 +1095,23 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
     }
 
     /** Marks the league state as modified since the last save. */
+    /** Opens the screen an item on the home screen's to-do list is about. */
+    private void openAgendaItem(simulation.CoachAgenda.Target target) {
+        switch (target) {
+            case INJURIES -> InjuryReportDialog.show(this, leagueCore.userTeam, this::markDirty);
+            case PORTAL -> TransferPortalDialog.show(this, leagueCore);
+            case REDSHIRTS -> RedshirtDialog.show(this, leagueCore);
+            case DEPTH_CHART -> openUserTeamDetail();
+            case RECRUITING -> selectRecruitingTab();
+            case PRACTICE -> openSettingsDialog();
+            case PROGRAM -> CoachProgramDialog.show(this, leagueCore.userTeam, this::markDirty);
+            case COACH -> selectScreen("My Coach");
+        }
+        // Whatever was decided there changes what the home screen lists.
+        rebuildContentCards();
+        selectScreen(selectedScreen);
+    }
+
     private void markDirty() {
         dirty = true;
         updateDirtyChrome();
@@ -1712,6 +1729,10 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
                 FlatLaf (https://www.formdev.com/flatlaf/) is bundled for cross-platform
                 light/dark Swing theming and is licensed under the Apache License 2.0.
 
+                Fonts
+                Inter and JetBrains Mono are bundled under the SIL Open Font License 1.1
+                (see docs/FONT_LICENSES.md in the distribution).
+
                 UI / game sound effects
                 Source: blips by NotExplosive (https://github.com/notexplosive/blips)
                 License: Creative Commons Attribution 4.0 International (CC BY 4.0)
@@ -1736,7 +1757,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         area.setEditable(false);
         area.setWrapStyleWord(true);
         area.setLineWrap(true);
-        area.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        area.setFont(DesktopTheme.font(Font.PLAIN, 12));
         DesktopTheme.styleTextContent(area);
         area.setCaretPosition(0);
         JScrollPane scroll = new JScrollPane(area);
@@ -1783,7 +1804,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
                 """;
         JTextArea area = new JTextArea(text);
         area.setEditable(false);
-        area.setFont(new Font("Monospaced", Font.PLAIN, 13));
+        area.setFont(DesktopTheme.mono(Font.PLAIN, 13));
         DesktopTheme.styleTextContent(area);
         area.setCaretPosition(0);
         JScrollPane scroll = new JScrollPane(area);
@@ -1893,13 +1914,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         screens.clear();
         screens.put("Home", new DashboardPanel(leagueCore, bridge,
                 new DashboardPanel.Callbacks(
-                    this::playWeek, this::advanceFullYear,
-                    this::selectRecruitingTab, this::openUserTeamDetail,
-                    () -> saveLeague(false), this::showPlaybookDialog,
-                    this::showBowlWatch,
-                    () -> selectScreen("Scoreboard"), () -> selectScreen("News"),
-                    () -> selectScreen("Poll Rankings"), () -> selectScreen("Player Stats"),
-                    () -> selectScreen("Recruiting"), () -> selectScreen("Standings")
+                    this::playWeek, this::openUserTeamDetail, () -> saveLeague(false), this::openAgendaItem
                 )));
         screens.put("Scoreboard", new ScoreboardPanel());
         screens.put("News", new NewsPanel());
@@ -1935,9 +1950,6 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
 
     private void rebuildHeader() {
         remove(headerPanel);
-        // Preserve the broadcast-HUD shell across refreshes. Previously this
-        // rebuilt the legacy plain header, so the DesktopHeaderBar (crest,
-        // coach card, notification pill) vanished after the first refresh.
         headerPanel = new DesktopHeaderBar(leagueCore, () -> selectScreen("News"));
         add(headerPanel, BorderLayout.NORTH);
     }
@@ -1950,7 +1962,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         if (statusBar instanceof DesktopStatusFooter) {
             ((DesktopStatusFooter) statusBar).dispose();
         }
-        // Preserve the controller-chip / soundtrack HUD footer across refreshes.
+        // The footer reads the current track, so each refresh builds a new one.
         statusBar = new DesktopStatusFooter(soundtrackEngine);
         add(statusBar, BorderLayout.SOUTH);
     }
@@ -2062,40 +2074,15 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
     }
 
     /**
-     * Recruiting commits and unread headlines ride on the nav rows; the seal
-     * shows the user program. Called on every refresh so a week advance updates
-     * both without rebuilding the shell.
+     * The headline count on the News row and the selected row. Called on every
+     * refresh so a week advance updates them without rebuilding the shell.
      */
     private void refreshNavChrome() {
         if (navSidebar == null) {
             return;
         }
-        Team user = leagueCore.userTeam;
-        int commits = 0;
-        if (user != null && user.getAllPlayers() != null) {
-            for (positions.Player p : user.getAllPlayers()) {
-                if (p.year == 1 && !p.wasRedshirt) {
-                    commits++;
-                }
-            }
-        }
-        navSidebar.setBadge("Recruiting", commits > 0 ? Integer.toString(commits) : null);
         int news = leagueCore.getNewsHeadlines() == null ? 0 : leagueCore.getNewsHeadlines().size();
         navSidebar.setBadge("News", news <= 0 ? null : (news > 99 ? "99+" : Integer.toString(news)));
-
-        String mono = "CF";
-        String title = "League Office";
-        String meta = "Year " + leagueCore.getYear();
-        if (user != null) {
-            if (user.getAbbr() != null && user.getAbbr().length() >= 2) {
-                mono = user.getAbbr().substring(0, Math.min(3, user.getAbbr().length())).toUpperCase(Locale.ROOT);
-            }
-            title = user.getName();
-            String conf = user.conference == null ? "" : user.conference;
-            meta = user.getWins() + "-" + user.getLosses()
-                    + (conf.isBlank() ? "" : "  ·  " + conf);
-        }
-        navSidebar.setFooter(mono, title, meta);
         navSidebar.setSelected(selectedScreen);
     }
 
@@ -2221,7 +2208,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         }
 
         JLabel info = new JLabel();
-        info.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        info.setFont(DesktopTheme.font(Font.PLAIN, 14));
         String html;
         if (leagueCore.userTeam == null) {
             html = "<html><div style='width:520px'><b>No program selected.</b><br><br>"

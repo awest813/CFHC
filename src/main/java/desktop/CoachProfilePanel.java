@@ -1,5 +1,6 @@
 package desktop;
 
+import simulation.JobSecurity;
 import simulation.League;
 import simulation.Team;
 import simulation.TeamColors;
@@ -102,16 +103,16 @@ public class CoachProfilePanel implements LeagueScreen {
         // FlowLayout's leading hgap would indent the name past the tile grid.
         nameBlock.setBorder(BorderFactory.createEmptyBorder(0, -10, 0, 0));
         JLabel name = new JLabel(hc.name);
-        name.setFont(new Font("SansSerif", Font.BOLD, 20));
+        name.setFont(DesktopTheme.font(Font.BOLD, 20));
         name.setForeground(DesktopTheme.textPrimary());
         JLabel teamTag = new JLabel(ut.getName());
-        teamTag.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        teamTag.setFont(DesktopTheme.font(Font.PLAIN, 13));
         teamTag.setForeground(readableTeamColor);
         nameBlock.add(name);
         nameBlock.add(teamTag);
 
-        // Job-security chip (same logic as DesktopHeaderBar).
-        JPanel securityChip = buildSecurityChip(ut, hc);
+        // Same job status as the header and the home screen.
+        JLabel securityChip = Hud.pill(JobSecurity.of(ut).label(), HomeCards.jobColor(JobSecurity.of(ut)));
         nameBlock.add(securityChip);
 
         // Contract line.
@@ -119,7 +120,7 @@ public class CoachProfilePanel implements LeagueScreen {
                 ? "Yr " + (hc.contractYear + 1) + " of " + hc.contractLength
                 : "Contract: \u2014";
         JLabel contract = new JLabel(contractTxt);
-        contract.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        contract.setFont(DesktopTheme.font(Font.PLAIN, 11));
         contract.setForeground(DesktopTheme.textSecondary());
         nameBlock.add(contract);
 
@@ -150,41 +151,6 @@ public class CoachProfilePanel implements LeagueScreen {
         return section;
     }
 
-    private JPanel buildSecurityChip(Team ut, HeadCoach hc) {
-        Color color;
-        String label;
-        if (ut.fired) {
-            color = DesktopTheme.dangerRed();
-            label = "HOT SEAT";
-        } else if (hc.contractLength - hc.contractYear <= 2) {
-            color = DesktopTheme.warningText();
-            label = "ON WATCH";
-        } else {
-            color = DesktopTheme.successGreen();
-            label = "SECURE";
-        }
-        final Color pillColor = color;
-        JPanel chip = new JPanel(new FlowLayout(FlowLayout.CENTER, 6, 2)) {
-            @Override
-            protected void paintComponent(Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(DesktopTheme.tableStripe());
-                g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
-                g2.setColor(pillColor);
-                g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 10, 10);
-                g2.dispose();
-                super.paintComponent(g);
-            }
-        };
-        chip.setOpaque(false);
-        JLabel t = new JLabel(label);
-        t.setFont(new Font("SansSerif", Font.BOLD, 9));
-        t.setForeground(pillColor);
-        chip.add(t);
-        return chip;
-    }
-
     /**
      * Compact stat cell: monospaced value stacked directly above a small muted
      * caption on an elevated slate tile (style guide "Stats Cell Grid").
@@ -201,10 +167,10 @@ public class CoachProfilePanel implements LeagueScreen {
                 BorderFactory.createLineBorder(DesktopTheme.borderSubtle()),
                 BorderFactory.createEmptyBorder(6, 10, 6, 10)));
         JLabel v = new JLabel(value, JLabel.CENTER);
-        v.setFont(new Font(Font.MONOSPACED, Font.BOLD, Math.round(valueSize)));
+        v.setFont(DesktopTheme.mono(Font.BOLD, Math.round(valueSize)));
         v.setForeground(valueColor);
         JLabel l = new JLabel(label.toUpperCase(java.util.Locale.ROOT), JLabel.CENTER);
-        l.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 9));
+        l.setFont(DesktopTheme.font(Font.BOLD, 9));
         l.setForeground(DesktopTheme.textSecondary());
         tile.add(v, BorderLayout.CENTER);
         tile.add(l, BorderLayout.SOUTH);
@@ -252,10 +218,10 @@ public class CoachProfilePanel implements LeagueScreen {
         JPanel p = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
         p.setOpaque(false);
         JLabel l = new JLabel(label);
-        l.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        l.setFont(DesktopTheme.font(Font.PLAIN, 11));
         l.setForeground(DesktopTheme.textSecondary());
         JLabel v = new JLabel(value);
-        v.setFont(new Font("SansSerif", Font.BOLD, 11));
+        v.setFont(DesktopTheme.font(Font.BOLD, 11));
         v.setForeground(DesktopTheme.textPrimary());
         p.add(l);
         p.add(v);
@@ -290,7 +256,7 @@ public class CoachProfilePanel implements LeagueScreen {
 
         if (entries.isEmpty()) {
             JLabel empty = new JLabel("No history yet \u2014 your career starts this season.");
-            empty.setFont(new Font("SansSerif", Font.PLAIN, 13));
+            empty.setFont(DesktopTheme.font(Font.PLAIN, 13));
             empty.setForeground(DesktopTheme.textSecondary());
             empty.setBorder(BorderFactory.createEmptyBorder(2, 2, 2, 2));
             section.add(empty, BorderLayout.CENTER);
@@ -325,7 +291,7 @@ public class CoachProfilePanel implements LeagueScreen {
         row.setBorder(BorderFactory.createEmptyBorder(3, 6, 3, 6));
 
         JLabel main = new JLabel(entry);
-        main.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        main.setFont(DesktopTheme.font(Font.PLAIN, 12));
         main.setForeground(DesktopTheme.textPrimary());
 
         // Color-code the result tag if recognizable.
@@ -336,7 +302,7 @@ public class CoachProfilePanel implements LeagueScreen {
 
         if (tag != null) {
             JLabel badge = new JLabel(resultTag(entry));
-            badge.setFont(new Font("SansSerif", Font.BOLD, 9));
+            badge.setFont(DesktopTheme.font(Font.BOLD, 9));
             badge.setForeground(tag);
             badge.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 4));
             row.add(badge, BorderLayout.EAST);
@@ -365,7 +331,7 @@ public class CoachProfilePanel implements LeagueScreen {
                 BorderFactory.createLineBorder(DesktopTheme.borderSubtle()),
                 BorderFactory.createEmptyBorder(12, 14, 12, 14)));
         JLabel heading = new JLabel(title.toUpperCase(java.util.Locale.ROOT));
-        heading.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+        heading.setFont(DesktopTheme.font(Font.BOLD, 11));
         heading.setForeground(DesktopTheme.textSecondary());
         card.add(heading, BorderLayout.NORTH);
         return card;
@@ -376,7 +342,7 @@ public class CoachProfilePanel implements LeagueScreen {
         DesktopTheme.styleTabRoot(empty);
         JLabel msg = new JLabel("<html><div style='text-align:center;width:400px'><b>" + title
                 + "</b><br><br>" + message + "</div></html>");
-        msg.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        msg.setFont(DesktopTheme.font(Font.PLAIN, 14));
         msg.setForeground(DesktopTheme.textSecondary());
         msg.setHorizontalAlignment(JLabel.CENTER);
         empty.add(msg, BorderLayout.CENTER);

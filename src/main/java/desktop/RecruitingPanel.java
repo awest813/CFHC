@@ -42,7 +42,7 @@ public class RecruitingPanel extends JPanel {
 
     private static final String TAG = "RecruitingPanel";
     private static final String[] BOARD_COLUMNS = {"Pos", "Name", "Stars", "Cost", "Overall", "Status"};
-    private static final Font MONO = new Font(Font.MONOSPACED, Font.PLAIN, 12);
+    private static final Font MONO = DesktopTheme.mono(Font.PLAIN, 12);
 
     private final RecruitingController controller;
     private final RecruitingSessionData sessionData;
@@ -63,7 +63,7 @@ public class RecruitingPanel extends JPanel {
     private JLabel recruitedLabel;
     /** National-pool board: committed count, and who just signed elsewhere. */
     private JLabel competitionLabel;
-    private JTextArea rosterArea;
+    private DefaultTableModel rosterModel;
 
     private List<RecruitingPlayerRecord> currentList;
     private boolean updatingFilterItems;
@@ -125,7 +125,7 @@ public class RecruitingPanel extends JPanel {
         JLabel filterLbl = new JLabel("Position:");
         bar.add(filterLbl);
         filterBox = new JComboBox<>(positionLabels.toArray(new String[0]));
-        filterBox.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        filterBox.setFont(DesktopTheme.font(Font.PLAIN, 13));
         filterBox.getAccessibleContext().setAccessibleName("Recruiting position filter");
         filterLbl.setLabelFor(filterBox);
         filterBox.addActionListener(e -> {
@@ -152,15 +152,15 @@ public class RecruitingPanel extends JPanel {
         bar.add(sortCostBtn);
 
         budgetLabel = new JLabel();
-        budgetLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
+        budgetLabel.setFont(DesktopTheme.font(Font.BOLD, 13));
         bar.add(budgetLabel);
 
         recruitedLabel = new JLabel();
-        recruitedLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        recruitedLabel.setFont(DesktopTheme.font(Font.PLAIN, 13));
         bar.add(recruitedLabel);
 
         competitionLabel = new JLabel();
-        competitionLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        competitionLabel.setFont(DesktopTheme.font(Font.PLAIN, 12));
         bar.add(competitionLabel);
 
         DesktopTheme.styleToolbar(bar);
@@ -244,16 +244,19 @@ public class RecruitingPanel extends JPanel {
                 DesktopTheme.titledBorder("Player Scouting"),
                 BorderFactory.createEmptyBorder(4, 8, 4, 8)));
 
-        rosterArea = new JTextArea();
-        rosterArea.setEditable(false);
-        rosterArea.setFont(MONO);
-        rosterArea.setBackground(DesktopTheme.textAreaEditorBackground());
-        rosterArea.setForeground(DesktopTheme.textPrimary());
-        rosterArea.setBorder(BorderFactory.createCompoundBorder(
-                DesktopTheme.titledBorder("Current Roster Overview"),
-                BorderFactory.createEmptyBorder(4, 8, 4, 8)));
-        JScrollPane rosterScroll = new JScrollPane(rosterArea);
-        rosterScroll.getViewport().setBackground(DesktopTheme.textAreaEditorBackground());
+        rosterModel = new DefaultTableModel(new String[]{"Pos", "On Team", "Best", "Needs"}, 0) {
+            @Override public boolean isCellEditable(int r, int c) { return false; }
+        };
+        JTable rosterTable = new JTable(rosterModel);
+        rosterTable.setRowHeight(24);
+        rosterTable.setRowSelectionAllowed(false);
+        StripedRowRenderer.install(rosterTable);
+        StripedRowRenderer.setNumericColumns(rosterTable, 1);
+        DesktopTheme.compactColumn(rosterTable, 0, 56);
+        JScrollPane rosterScroll = new JScrollPane(rosterTable);
+        DesktopTheme.styleDataTableInScroll(rosterScroll, rosterTable, "Your roster by position");
+        DesktopTheme.compactColumn(rosterTable, 1, 80);
+        DesktopTheme.compactColumn(rosterTable, 3, 90);
 
         // Resizable split: as BorderLayout.NORTH the detail pane kept the height
         // of its one-line placeholder, cutting scouting (ratings, potential) off
@@ -388,8 +391,23 @@ public class RecruitingPanel extends JPanel {
     private void updateRoster() {
         RecruitingSessionData.PositionNeeds currentNeeds =
                 sessionData.calculateNeeds();
-        rosterArea.setText(RecruitingPresentation.buildRosterText(sessionData, currentNeeds));
-        rosterArea.setCaretPosition(0);
+        rosterModel.setRowCount(0);
+        addRosterRow("QB", sessionData.teamQBs, currentNeeds.qbs);
+        addRosterRow("RB", sessionData.teamRBs, currentNeeds.rbs);
+        addRosterRow("WR", sessionData.teamWRs, currentNeeds.wrs);
+        addRosterRow("TE", sessionData.teamTEs, currentNeeds.tes);
+        addRosterRow("OL", sessionData.teamOLs, currentNeeds.ols);
+        addRosterRow("K", sessionData.teamKs, currentNeeds.ks);
+        addRosterRow("DL", sessionData.teamDLs, currentNeeds.dls);
+        addRosterRow("LB", sessionData.teamLBs, currentNeeds.lbs);
+        addRosterRow("CB", sessionData.teamCBs, currentNeeds.cbs);
+        addRosterRow("S", sessionData.teamSs, currentNeeds.ss);
+    }
+
+    private void addRosterRow(String pos, List<RecruitingPlayerRecord> players, int need) {
+        rosterModel.addRow(new Object[]{pos, String.valueOf(players.size()),
+                players.isEmpty() ? "\u2014" : players.get(0).name() + "  " + players.get(0).currentOverall(),
+                need > 0 ? need + " more" : need == 0 ? "Set" : "Extra " + -need});
     }
 
     private void showRecruitDetail() {

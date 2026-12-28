@@ -137,6 +137,11 @@ tasks.register('prepareDesktopResources', Copy) {
     from("${rootProject.projectDir}/src/main/assets") {
         into 'assets'
     }
+    // The app's own faces (DesktopTheme.registerFonts), so text looks the same on every computer.
+    from("${rootProject.projectDir}/src/main/res/font") {
+        include 'inter_regular.ttf', 'inter_bold.ttf', 'jetbrains_mono_regular.ttf', 'jetbrains_mono_bold.ttf'
+        into 'fonts'
+    }
     // Public-domain march recordings onto the desktop classpath at
     // assets/sounds/soundtrack/ (DesktopSoundtrackEngine resource path).
     from("${rootProject.projectDir}/desktop-assets/soundtrack") {
@@ -361,6 +366,7 @@ tasks.register('desktopJar', Jar) {
     from(rootProject.projectDir) {
         include 'LICENSE'
         include 'SOUND_LICENSES.md'
+        include 'docs/FONT_LICENSES.md'
     }
     doFirst {
         def propsDir = layout.buildDirectory.dir('desktop-version').get().asFile

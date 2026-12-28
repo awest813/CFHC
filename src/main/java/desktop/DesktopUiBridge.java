@@ -92,8 +92,8 @@ public class DesktopUiBridge implements GameUiBridge {
             if (digest.length() > 0) {
                 digest.append("\n\n");
             }
-            digest.append("═══ ").append(title.toUpperCase(java.util.Locale.ROOT))
-                    .append(" ═══\n\n").append(body == null ? "" : body.trim());
+            digest.append("— ").append(title.toUpperCase(java.util.Locale.ROOT))
+                    .append(" —\n\n").append(body == null ? "" : body.trim());
         }
         deferredDigests.clear();
         final String digestText = digest.toString();

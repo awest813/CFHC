@@ -64,12 +64,12 @@ public class PlaybookDialog extends JDialog {
         header.setBorder(BorderFactory.createEmptyBorder(25, 30, 20, 30));
         
         JLabel title = new JLabel("TEAM SCHEMES");
-        title.setFont(new Font("SansSerif", Font.BOLD, 22));
+        title.setFont(DesktopTheme.font(Font.BOLD, 22));
         title.setForeground(DesktopTheme.textPrimary());
         header.add(title, BorderLayout.WEST);
         
         JLabel subtitle = new JLabel(team.getAbbr() + " GAMEPLAN CONFIGURATION");
-        subtitle.setFont(new Font("SansSerif", Font.BOLD, 10));
+        subtitle.setFont(DesktopTheme.font(Font.BOLD, 10));
         subtitle.setForeground(DesktopTheme.accentBlue());
         header.add(subtitle, BorderLayout.SOUTH);
         add(header, BorderLayout.NORTH);
@@ -100,7 +100,7 @@ public class PlaybookDialog extends JDialog {
         };
         closeBtn.setBackground(DesktopTheme.accentBlue());
         closeBtn.setForeground(Color.WHITE);
-        closeBtn.setFont(new Font("SansSerif", Font.BOLD, 13));
+        closeBtn.setFont(DesktopTheme.font(Font.BOLD, 13));
         closeBtn.setFocusPainted(false);
         closeBtn.setContentAreaFilled(false);
         closeBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
@@ -117,7 +117,7 @@ public class PlaybookDialog extends JDialog {
         panel.setOpaque(false);
         
         JLabel label = new JLabel(title);
-        label.setFont(new Font("SansSerif", Font.BOLD, 11));
+        label.setFont(DesktopTheme.font(Font.BOLD, 11));
         label.setForeground(DesktopTheme.accentBlue());
         label.setAlignmentX(LEFT_ALIGNMENT);
 
@@ -130,12 +130,12 @@ public class PlaybookDialog extends JDialog {
         combo.setSelectedIndex(isOffense ? team.getPlaybookOffNum() : team.getPlaybookDefNum());
         combo.setBackground(DesktopTheme.tableBase());
         combo.setForeground(DesktopTheme.textPrimary());
-        combo.setFont(new Font("SansSerif", Font.BOLD, 15));
+        combo.setFont(DesktopTheme.font(Font.BOLD, 15));
         combo.setBorder(BorderFactory.createLineBorder(DesktopTheme.borderSubtle()));
         combo.setAlignmentX(LEFT_ALIGNMENT);
 
         JLabel fit = new JLabel();
-        fit.setFont(new Font("SansSerif", Font.BOLD, 11));
+        fit.setFont(DesktopTheme.font(Font.BOLD, 11));
         fit.setAlignmentX(LEFT_ALIGNMENT);
 
         // Title above the picker (both used to share BorderLayout.NORTH, so the
@@ -153,7 +153,7 @@ public class PlaybookDialog extends JDialog {
         desc.setEditable(false);
         desc.setLineWrap(true);
         desc.setWrapStyleWord(true);
-        desc.setFont(new Font("Serif", Font.ITALIC, 16));
+        desc.setFont(DesktopTheme.font(Font.ITALIC, 16));
         desc.setForeground(DesktopTheme.textSecondary());
         desc.setOpaque(false);
 
@@ -248,12 +248,12 @@ public class PlaybookDialog extends JDialog {
         row.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, DesktopTheme.borderSubtle()));
         
         JLabel l = new JLabel(label);
-        l.setFont(new Font("SansSerif", Font.BOLD, 10));
+        l.setFont(DesktopTheme.font(Font.BOLD, 10));
         l.setForeground(DesktopTheme.textSecondary());
         l.setBorder(BorderFactory.createEmptyBorder(8, 0, 8, 0));
         
         JLabel v = new JLabel(value);
-        v.setFont(new Font("Monospaced", Font.BOLD, 14));
+        v.setFont(DesktopTheme.mono(Font.BOLD, 14));
         v.setForeground(color);
         
         row.add(l, BorderLayout.WEST);

@@ -106,7 +106,7 @@ public class DesktopScreensPhaseSmokeTest {
         Runnable noop = () -> { };
         Map<String, LeagueScreen> m = new LinkedHashMap<>();
         m.put("Home", new DashboardPanel(league, bridge, new DashboardPanel.Callbacks(
-                noop, noop, noop, noop, noop, noop, noop, noop, noop, noop, noop, noop, noop)));
+                noop, noop, noop, target -> { })));
         m.put("Scoreboard", new ScoreboardPanel());
         m.put("News", new NewsPanel());
         m.put("Player Search", new PlayerSearchPanel());

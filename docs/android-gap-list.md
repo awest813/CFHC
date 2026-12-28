@@ -365,7 +365,7 @@ split the record constructions into smaller helpers.
   render screenshots (`app/build/screenshots/`). `recreation_resumesFromAutosave_notTheLaunchSlot` proves G2 on real
   Android code. These tests have already found:
   - **Crash:** Team Home threw `IndexOutOfBounds` after the first Play Week of every season (week 1, nothing played
-    yet: `StatsTracker.getTeamHomeInfo` read `gameSchedule.get(-1)`). Fixed, with `TeamHomeInfoTest`.
+    yet: `StatsTracker.getTeamHomeInfo` read `gameSchedule.get(-1)`). Fixed; that string is gone now and `HomePageTest` covers the case.
   - Clipped empty-state rows (Mock Draft, Coach Database), the Transfer Portal count running into its hint, a blank
     header card in in-season Settings, and blank cards for an empty Weekly Scoreboard week or empty League History.
     All fixed.

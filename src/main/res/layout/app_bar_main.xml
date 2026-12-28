@@ -18,7 +18,9 @@
             android:background="@drawable/bg_toolbar"
             android:elevation="0dp"
             app:popupTheme="@style/AppTheme.PopupOverlay"
+            app:subtitleTextAppearance="@style/TextAppearance.Cfhc.Cf.Caption"
             app:subtitleTextColor="@color/textSecondary"
+            app:titleTextAppearance="@style/TextAppearance.Cfhc.Cf.Title"
             app:titleTextColor="@color/textPrimary" />
 
     </com.google.android.material.appbar.AppBarLayout>

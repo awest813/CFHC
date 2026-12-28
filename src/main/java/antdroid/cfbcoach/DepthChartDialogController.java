@@ -138,8 +138,6 @@ final class DepthChartDialogController {
         doneButton.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Button depthchartButton = activity.findViewById(R.id.buttonDepthChart);
-                if (!activity.isRedshirtComplete()) depthchartButton.setText(R.string.redshirt_button_pending);
                 dialog.dismiss();
                 activity.updateCurrTeam();
             }

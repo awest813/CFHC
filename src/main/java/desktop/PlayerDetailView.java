@@ -40,10 +40,10 @@ import java.util.List;
  */
 public class PlayerDetailView extends JDialog {
 
-    private static final Font TITLE_FONT = new Font("SansSerif", Font.BOLD, 22);
-    private static final Font SUBTITLE_FONT = new Font("SansSerif", Font.BOLD, 12);
-    private static final Font LABEL_FONT = new Font("SansSerif", Font.BOLD, 12);
-    private static final Font VALUE_FONT = new Font("Monospaced", Font.BOLD, 13);
+    private static final Font TITLE_FONT = DesktopTheme.font(Font.BOLD, 22);
+    private static final Font SUBTITLE_FONT = DesktopTheme.font(Font.BOLD, 12);
+    private static final Font LABEL_FONT = DesktopTheme.font(Font.BOLD, 12);
+    private static final Font VALUE_FONT = DesktopTheme.mono(Font.BOLD, 13);
 
     private final Player player;
 
@@ -67,7 +67,7 @@ public class PlayerDetailView extends JDialog {
         tabs.setOpaque(true);
         tabs.setBackground(DesktopTheme.windowBackground());
         tabs.setForeground(DesktopTheme.textPrimary());
-        tabs.setFont(new Font("SansSerif", Font.BOLD, 12));
+        tabs.setFont(DesktopTheme.font(Font.BOLD, 12));
 
         tabs.addTab("OVERVIEW", buildOverviewTab());
         tabs.addTab("RATINGS MATRIX", buildRatingsTab());
@@ -114,7 +114,7 @@ public class PlayerDetailView extends JDialog {
         jerseyBox.setOpaque(false);
         jerseyBox.setPreferredSize(new Dimension(64, 64));
         JLabel numLbl = new JLabel("#" + (Math.abs(player.name.hashCode()) % 99 + 1), SwingConstants.CENTER);
-        numLbl.setFont(new Font("Monospaced", Font.BOLD, 22));
+        numLbl.setFont(DesktopTheme.mono(Font.BOLD, 22));
         numLbl.setForeground(Color.WHITE);
         jerseyBox.add(numLbl, BorderLayout.CENTER);
 
@@ -132,7 +132,7 @@ public class PlayerDetailView extends JDialog {
         nameStarsRow.add(nameLbl);
 
         JLabel starsLbl = new JLabel(buildStarString(player.recruitRating));
-        starsLbl.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        starsLbl.setFont(DesktopTheme.font(Font.PLAIN, 16));
         starsLbl.setForeground(new Color(251, 191, 36));
         nameStarsRow.add(starsLbl);
 
@@ -374,7 +374,7 @@ public class PlayerDetailView extends JDialog {
 
         // Was a leftover "CFHC UI REDESIGN • 2026 EDITION" build stamp.
         JLabel hintLabel = new JLabel("Esc to close");
-        hintLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 11));
+        hintLabel.setFont(DesktopTheme.font(Font.PLAIN, 11));
         hintLabel.setForeground(DesktopTheme.textSecondary());
 
         footer.add(infoLabel, BorderLayout.WEST);
@@ -445,11 +445,11 @@ public class PlayerDetailView extends JDialog {
         badge.setBorder(new EmptyBorder(8, 10, 8, 10));
 
         JLabel valLbl = new JLabel(String.valueOf(value), SwingConstants.CENTER);
-        valLbl.setFont(new Font("Monospaced", Font.BOLD, 20));
+        valLbl.setFont(DesktopTheme.mono(Font.BOLD, 20));
         valLbl.setForeground(getTierColor(value));
 
         JLabel nameLbl = new JLabel(label.toUpperCase(java.util.Locale.ROOT), SwingConstants.CENTER);
-        nameLbl.setFont(new Font("SansSerif", Font.BOLD, 10));
+        nameLbl.setFont(DesktopTheme.font(Font.BOLD, 10));
         nameLbl.setForeground(DesktopTheme.textSecondary());
 
         badge.add(valLbl, BorderLayout.CENTER);
@@ -495,7 +495,7 @@ public class PlayerDetailView extends JDialog {
                 g2.dispose();
             }
         };
-        label.setFont(new Font("SansSerif", Font.BOLD, 10));
+        label.setFont(DesktopTheme.font(Font.BOLD, 10));
         label.setForeground(fg);
         label.setOpaque(false);
         label.setBorder(new EmptyBorder(3, 8, 3, 8));
@@ -582,7 +582,7 @@ public class PlayerDetailView extends JDialog {
             g2.draw(new Arc2D.Double(pad, pad, diameter, diameter, 90, extent, Arc2D.OPEN));
 
             // Numerical OVR
-            g2.setFont(new Font("Monospaced", Font.BOLD, 22));
+            g2.setFont(DesktopTheme.mono(Font.BOLD, 22));
             g2.setColor(Color.WHITE);
             String text = String.valueOf(ovr);
             java.awt.FontMetrics fm = g2.getFontMetrics();
@@ -591,7 +591,7 @@ public class PlayerDetailView extends JDialog {
             g2.drawString(text, tx, ty);
 
             // Label OVR
-            g2.setFont(new Font("SansSerif", Font.BOLD, 8));
+            g2.setFont(DesktopTheme.font(Font.BOLD, 8));
             g2.setColor(DesktopTheme.textSecondary());
             String lbl = "OVR";
             java.awt.FontMetrics fm2 = g2.getFontMetrics();

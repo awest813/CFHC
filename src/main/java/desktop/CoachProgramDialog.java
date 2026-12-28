@@ -57,7 +57,7 @@ public final class CoachProgramDialog {
         area.setEditable(false);
         area.setLineWrap(true);
         area.setWrapStyleWord(true);
-        area.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        area.setFont(DesktopTheme.font(Font.PLAIN, 13));
         DesktopTheme.styleTextContent(area);
         area.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
@@ -74,7 +74,7 @@ public final class CoachProgramDialog {
         d.add(scroll, BorderLayout.CENTER);
 
         JLabel xpLabel = new JLabel();
-        xpLabel.setFont(new Font("SansSerif", Font.BOLD, 13));
+        xpLabel.setFont(DesktopTheme.font(Font.BOLD, 13));
         xpLabel.setForeground(DesktopTheme.textPrimary());
         Runnable refreshXp = () -> xpLabel.setText("Skill XP: " + hc.coachSkillXp);
         refreshXp.run();
@@ -132,7 +132,7 @@ public final class CoachProgramDialog {
         south.add(xpLabel, BorderLayout.NORTH);
 
         JLabel hint = new JLabel("<html><i>" + CoachSkills.PROGRAM_DIALOG_FOOTER_HINT + "</i></html>");
-        hint.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        hint.setFont(DesktopTheme.font(Font.PLAIN, 11));
         hint.setForeground(DesktopTheme.textSecondary());
         JPanel footer = new JPanel(new BorderLayout(12, 0));
         footer.setOpaque(false);
@@ -184,14 +184,14 @@ public final class CoachProgramDialog {
         });
 
         JLabel title = new JLabel("BUDGET PLAN");
-        title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+        title.setFont(DesktopTheme.font(Font.BOLD, 11));
         title.setForeground(DesktopTheme.textSecondary());
         title.setLabelFor(picker);
         card.add(title, BorderLayout.WEST);
         card.add(picker, BorderLayout.CENTER);
 
         JLabel text = new JLabel();
-        text.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        text.setFont(DesktopTheme.font(Font.PLAIN, 12));
         text.setForeground(DesktopTheme.textPrimary());
         Runnable refresh = () -> text.setText("<html>" + escape(team.getBudgetPlan().shortDescription())
                 + "<br><span style='font-size:9pt;'>" + escape(AthleticDepartment.outlook(team)) + "</span></html>");
@@ -225,10 +225,10 @@ public final class CoachProgramDialog {
         JPanel top = new JPanel(new BorderLayout());
         top.setOpaque(false);
         JLabel title = new JLabel("NIL COLLECTIVE");
-        title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+        title.setFont(DesktopTheme.font(Font.BOLD, 11));
         title.setForeground(DesktopTheme.textSecondary());
         JLabel tier = new JLabel(nil.tierLabel());
-        tier.setFont(new Font(Font.MONOSPACED, Font.BOLD, 14));
+        tier.setFont(DesktopTheme.mono(Font.BOLD, 14));
         tier.setForeground(DesktopTheme.warningText());
         top.add(title, BorderLayout.WEST);
         top.add(tier, BorderLayout.EAST);
@@ -247,7 +247,7 @@ public final class CoachProgramDialog {
 
         JLabel text = new JLabel("<html>" + escape(nil.effectsLine()) + "<br><span style='font-size:9pt;'>"
                 + escape(nil.nextTierLine()) + "</span></html>");
-        text.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        text.setFont(DesktopTheme.font(Font.PLAIN, 12));
         text.setForeground(DesktopTheme.textPrimary());
         card.add(text, BorderLayout.SOUTH);
 

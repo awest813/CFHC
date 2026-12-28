@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bottom tabs on the main screen. Ids match the drawer's, so both open the same pages. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/nav_home" android:icon="@drawable/ic_menu_home" android:title="@string/menu_home" />
+    <item android:id="@+id/nav_roster" android:icon="@drawable/ic_menu_roster" android:title="@string/menu_roster" />
+    <item android:id="@+id/nav_schedule" android:icon="@drawable/ic_menu_schedule" android:title="@string/menu_schedule" />
+    <item android:id="@+id/nav_standings" android:icon="@drawable/ic_menu_standings" android:title="@string/menu_standings" />
+    <item android:id="@+id/tab_more" android:icon="@drawable/ic_menu_more" android:title="@string/tab_more" />
+</menu>

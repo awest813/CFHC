@@ -8,10 +8,10 @@ public class ProgramSnapshotTest {
 
     @Test
     public void trendBands() {
-        assertEquals(ProgramSnapshot.Trend.RISING, new ProgramSnapshot(0, 0, 0, 0, 70, 6, 0, 0f).trend());
-        assertEquals(ProgramSnapshot.Trend.STABLE, new ProgramSnapshot(0, 0, 0, 0, 70, 5, 0, 0f).trend());
-        assertEquals(ProgramSnapshot.Trend.STABLE, new ProgramSnapshot(0, 0, 0, 0, 70, -2, 0, 0f).trend());
-        assertEquals(ProgramSnapshot.Trend.DECLINING, new ProgramSnapshot(0, 0, 0, 0, 70, -3, 0, 0f).trend());
+        assertEquals(ProgramSnapshot.Trend.RISING, new ProgramSnapshot(0, 0, 0, 0, 70, 6).trend());
+        assertEquals(ProgramSnapshot.Trend.STABLE, new ProgramSnapshot(0, 0, 0, 0, 70, 5).trend());
+        assertEquals(ProgramSnapshot.Trend.STABLE, new ProgramSnapshot(0, 0, 0, 0, 70, -2).trend());
+        assertEquals(ProgramSnapshot.Trend.DECLINING, new ProgramSnapshot(0, 0, 0, 0, 70, -3).trend());
     }
 
     @Test
@@ -33,6 +33,5 @@ public class ProgramSnapshotTest {
         ProgramSnapshot p = ProgramSnapshot.of(t);
         assertEquals(t.getTeamPrestige(), p.prestige());
         assertEquals(t.getTeamPrestige() - t.getTeamPrestigeStart(), p.prestigeDelta());
-        assertTrue(p.commits() >= 0);
     }
 }

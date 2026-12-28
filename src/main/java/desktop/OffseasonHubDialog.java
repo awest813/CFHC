@@ -34,7 +34,7 @@ final class OffseasonHubDialog {
         DefaultListModel<String> model = new DefaultListModel<>();
         JList<String> steps = new JList<>(model);
         steps.setEnabled(false);
-        steps.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        steps.setFont(DesktopTheme.font(Font.PLAIN, 13));
         steps.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
         JScrollPane scroll = new JScrollPane(steps);
         scroll.setPreferredSize(new Dimension(360, 240));
@@ -45,9 +45,9 @@ final class OffseasonHubDialog {
             String[] names = SeasonFlowOrder.offseasonSteps();
             for (int i = 0; i < names.length; i++) {
                 if (i < index) {
-                    model.add(model.size(), "\u2713  " + names[i]);
+                    model.add(model.size(), "\u2022  " + names[i] + "   \u2014 done");
                 } else if (i == index) {
-                    model.add(model.size(), "\u25B6  " + names[i] + "   \u2014 next up");
+                    model.add(model.size(), "\u203A  " + names[i] + "   \u2014 next up");
                 } else {
                     model.add(model.size(), "    " + names[i]);
                 }

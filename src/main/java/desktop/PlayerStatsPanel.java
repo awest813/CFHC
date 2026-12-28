@@ -51,7 +51,7 @@ public class PlayerStatsPanel implements LeagueScreen {
                 "League-wide individual stat leaderboards by category."), BorderLayout.NORTH);
 
         categoryBox = new JComboBox<>(CATEGORIES);
-        categoryBox.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        categoryBox.setFont(DesktopTheme.font(Font.PLAIN, 13));
         categoryBox.getAccessibleContext().setAccessibleName("Player stats category");
 
         String[] columns = {"Rank", "Player", "Team", "Value"};

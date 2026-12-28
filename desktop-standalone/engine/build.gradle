@@ -213,6 +213,10 @@ tasks.register('prepareDesktopResources', Copy) {
     from("${repoRoot}/src/main/assets") {
         into 'assets'
     }
+    from("${repoRoot}/src/main/res/font") {
+        include 'inter_regular.ttf', 'inter_bold.ttf', 'jetbrains_mono_regular.ttf', 'jetbrains_mono_bold.ttf'
+        into 'fonts'
+    }
     from("${repoRoot}/desktop-assets/soundtrack") {
         into 'assets/sounds/soundtrack'
     }
@@ -297,6 +301,7 @@ tasks.register('desktopJar', Jar) {
     from("${repoRoot}") {
         include 'LICENSE'
         include 'SOUND_LICENSES.md'
+        include 'docs/FONT_LICENSES.md'
     }
     manifest {
         attributes(
@@ -373,6 +378,9 @@ tasks.register('desktopStandaloneGate') {
                 'com/formdev/flatlaf/FlatDarkLaf.class',
                 'LICENSE',
                 'SOUND_LICENSES.md',
+                'docs/FONT_LICENSES.md',
+                'fonts/inter_regular.ttf',
+                'fonts/jetbrains_mono_bold.ttf',
                 'desktop/Main.class',
                 'desktop/DesktopVersion.class',
                 'desktop-version.properties',

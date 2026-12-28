@@ -72,7 +72,7 @@ public class TeamDetailView extends JDialog {
         add(buildIdentityHeader(team, liveTeam), BorderLayout.NORTH);
 
         JTabbedPane tabs = new JTabbedPane();
-        tabs.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
+        tabs.setFont(DesktopTheme.font(Font.BOLD, 12));
         tabs.addTab("ROSTER",  buildRosterTab(team));
         if (liveTeam != null) {
             tabs.addTab("SCHEDULE", buildScheduleTab(liveTeam));
@@ -168,44 +168,7 @@ public class TeamDetailView extends JDialog {
         header.setPreferredSize(new Dimension(0, 78));
         header.setBorder(BorderFactory.createEmptyBorder(12, 18, 12, 18));
 
-        String mono = team.abbr() != null && team.abbr().length() >= 2
-                ? team.abbr().substring(0, Math.min(3, team.abbr().length())).toUpperCase(Locale.ROOT)
-                : "CF";
-        JPanel crest = new JPanel() {
-            @Override
-            protected void paintComponent(java.awt.Graphics g) {
-                Graphics2D g2 = (Graphics2D) g.create();
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                int s = Math.min(getWidth(), getHeight()) - 2;
-                g2.setColor(new Color(15, 41, 30));
-                g2.fillOval(1, 1, s, s);
-                g2.setColor(DesktopTheme.headerAccentGold());
-                g2.drawOval(1, 1, s, s);
-                g2.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
-                g2.setColor(Color.WHITE);
-                java.awt.FontMetrics fm = g2.getFontMetrics();
-                g2.drawString(mono, 1 + (s - fm.stringWidth(mono)) / 2,
-                        1 + (s + fm.getAscent() - fm.getDescent()) / 2);
-                g2.dispose();
-            }
-        };
-        crest.setOpaque(false);
-        crest.setPreferredSize(new Dimension(48, 48));
-
         String nickname = live != null && live.nickname != null ? live.nickname : "";
-        JPanel nameRow = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
-        nameRow.setOpaque(false);
-        JLabel school = new JLabel(team.name().toUpperCase(Locale.ROOT));
-        school.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
-        school.setForeground(DesktopTheme.headerText());
-        nameRow.add(school);
-        if (!nickname.isBlank()) {
-            JLabel mascot = new JLabel(nickname);
-            mascot.setFont(new Font(Font.SERIF, Font.BOLD | Font.ITALIC, 20));
-            mascot.setForeground(DesktopTheme.headerAccentGold());
-            nameRow.add(mascot);
-        }
-
         String meta;
         if (live != null) {
             String conf = live.conference == null || live.conference.isBlank() ? "" : "   ·   " + live.conference;
@@ -220,16 +183,11 @@ public class TeamDetailView extends JDialog {
         } else {
             meta = "Prestige " + team.prestige() + "   ·   " + team.roster().size() + " players";
         }
-        JLabel metaLabel = new JLabel(meta.toUpperCase(Locale.ROOT));
-        metaLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
-        metaLabel.setForeground(DesktopTheme.headerSubtleText());
+        JPanel text = Hud.stack(2);
+        text.add(Hud.text((team.name() + " " + nickname).trim(), 20, true, DesktopTheme.headerText()));
+        text.add(Hud.text(meta, 12, false, DesktopTheme.headerSubtleText()));
 
-        JPanel text = new JPanel(new BorderLayout(0, 4));
-        text.setOpaque(false);
-        text.add(nameRow, BorderLayout.NORTH);
-        text.add(metaLabel, BorderLayout.SOUTH);
-
-        header.add(crest, BorderLayout.WEST);
+        if (live != null) header.add(Hud.crest(live, 48), BorderLayout.WEST);
         header.add(text, BorderLayout.CENTER);
         return header;
     }
@@ -525,7 +483,7 @@ public class TeamDetailView extends JDialog {
                 ? String.format(Locale.ROOT, "%-25s %s", role + ":", "Vacant")
                 : String.format(Locale.ROOT, "%-25s %s  (Overall %d)", role + ":", coach.name(), coach.ratOvr());
         JLabel label = new JLabel(text);
-        label.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        label.setFont(DesktopTheme.font(Font.PLAIN, 14));
         label.setForeground(DesktopTheme.textPrimary());
         return label;
     }
@@ -563,7 +521,7 @@ public class TeamDetailView extends JDialog {
         JTable table = new JTable(model);
         table.setRowHeight(26);
         StripedRowRenderer.install(table);
-        table.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        table.setFont(DesktopTheme.font(Font.PLAIN, 13));
         table.getColumnModel().getColumn(0).setPreferredWidth(200);
         table.getColumnModel().getColumn(1).setPreferredWidth(100);
         table.getColumnModel().getColumn(2).setPreferredWidth(80);
@@ -616,14 +574,14 @@ public class TeamDetailView extends JDialog {
         JTable table = new JTable(model);
         table.setRowHeight(26);
         StripedRowRenderer.install(table);
-        table.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        table.setFont(DesktopTheme.font(Font.PLAIN, 14));
         table.getColumnModel().getColumn(0).setPreferredWidth(240);
         table.getColumnModel().getColumn(1).setPreferredWidth(200);
         panel.add(new JScrollPane(table), BorderLayout.CENTER);
 
         JLabel hint = new JLabel(
                 "The budget is spent each offseason on the program's budget plan. Set yours under Coach Program.");
-        hint.setFont(new Font("SansSerif", Font.ITALIC, 11));
+        hint.setFont(DesktopTheme.font(Font.ITALIC, 11));
         hint.setForeground(DesktopTheme.textSecondary());
         hint.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
         panel.add(hint, BorderLayout.SOUTH);
@@ -686,7 +644,7 @@ public class TeamDetailView extends JDialog {
         JPanel footer = new JPanel(new BorderLayout(10, 0));
         footer.setBorder(BorderFactory.createEmptyBorder(6, 12, 6, 12));
         JLabel recordLbl = new JLabel("Double-click a player or a game for the full page.");
-        recordLbl.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        recordLbl.setFont(DesktopTheme.font(Font.PLAIN, 11));
         footer.add(recordLbl, BorderLayout.WEST);
 
         if (live != null && live.isUserControlled()) {

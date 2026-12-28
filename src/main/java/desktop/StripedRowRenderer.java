@@ -29,6 +29,8 @@ public class StripedRowRenderer extends DefaultTableCellRenderer {
     private final String numberPattern; // e.g. "%.1f" for float columns; null = default toString
     private boolean currentSelected;
     private Color teamAccent;
+    private int cellX;
+    private int rowWidth;
     private Color emphasisFill;
     private Font monoFor;
     private Font monoCache;
@@ -154,7 +156,7 @@ public class StripedRowRenderer extends DefaultTableCellRenderer {
     public static Font numericFont(Font base) {
         int size = base != null ? base.getSize() : 12;
         int style = base != null ? base.getStyle() : Font.PLAIN;
-        return new Font(Font.MONOSPACED, style, size);
+        return DesktopTheme.mono(style, size);
     }
 
     /**
@@ -219,7 +221,11 @@ public class StripedRowRenderer extends DefaultTableCellRenderer {
             Object nameVal = table.getValueAt(row, nameColumn);
             if (nameVal != null) {
                 Team t = teamMap.get(nameVal.toString());
-                if (t != null) teamAccent = TeamColors.primary(t.getAbbr());
+                if (t != null) {
+                    teamAccent = TeamColors.primary(t.getAbbr());
+                    cellX = table.getCellRect(row, column, true).x;
+                    rowWidth = table.getWidth();
+                }
             }
         }
 
@@ -293,7 +299,10 @@ public class StripedRowRenderer extends DefaultTableCellRenderer {
             g.fillRect(0, 0, getWidth(), getHeight());
         }
         if (teamAccent != null) {
-            DesktopTheme.paintTableRowGradient(g, getWidth(), getHeight(), teamAccent, currentSelected);
+            // One wash across the row, not a fresh one in every cell.
+            g.translate(-cellX, 0);
+            DesktopTheme.paintTableRowGradient(g, rowWidth, getHeight(), teamAccent, currentSelected);
+            g.translate(cellX, 0);
         }
         super.paintComponent(g);
     }

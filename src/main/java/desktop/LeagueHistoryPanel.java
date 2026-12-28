@@ -45,7 +45,7 @@ public class LeagueHistoryPanel implements LeagueScreen {
 
         JTextArea historyArea = new JTextArea();
         historyArea.setEditable(false);
-        historyArea.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        historyArea.setFont(DesktopTheme.mono(Font.PLAIN, 12));
         historyArea.setLineWrap(false);
         String historyText = ctx.league().getLeagueHistoryStr();
         boolean noHistory = historyText == null || historyText.trim().isEmpty();
@@ -79,7 +79,7 @@ public class LeagueHistoryPanel implements LeagueScreen {
         statsPanel.setBorder(DesktopTheme.titledBorder("All-Time Team Records"));
 
         categoryBox = new JComboBox<>(CATEGORIES);
-        categoryBox.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        categoryBox.setFont(DesktopTheme.font(Font.PLAIN, 13));
         categoryBox.getAccessibleContext().setAccessibleName("League history category");
 
         String[] columns = {"Rank", "Team", "Total"};

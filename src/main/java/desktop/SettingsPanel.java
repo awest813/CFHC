@@ -83,12 +83,12 @@ public class SettingsPanel implements LeagueScreen {
                 BorderFactory.createLineBorder(DesktopTheme.borderSubtle()),
                 BorderFactory.createEmptyBorder(12, 14, 8, 14)));
         JLabel cardTitle = new JLabel("ACTIVE OPTIONS");
-        cardTitle.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 11));
+        cardTitle.setFont(DesktopTheme.font(Font.BOLD, 11));
         summary.add(cardTitle, BorderLayout.NORTH);
         summary.add(rows, BorderLayout.CENTER);
 
         JLabel note = new JLabel("<html><div style='width:460px'>Expanded playoffs lock once the regular season is underway. Promotion/relegation conversion is only available in Week 0. Save after applying changes to persist them.</div></html>");
-        note.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        note.setFont(DesktopTheme.font(Font.PLAIN, 12));
         note.setBorder(BorderFactory.createEmptyBorder(10, 2, 0, 0));
 
         JPanel column = new JPanel(new BorderLayout());
@@ -139,9 +139,9 @@ public class SettingsPanel implements LeagueScreen {
                 BorderFactory.createMatteBorder(first ? 0 : 1, 0, 0, 0, DesktopTheme.borderSubtle()),
                 BorderFactory.createEmptyBorder(6, 0, 6, 0)));
         JLabel left = new JLabel(label);
-        left.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        left.setFont(DesktopTheme.font(Font.PLAIN, 13));
         JLabel right = new JLabel(value, JLabel.RIGHT);
-        right.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 13));
+        right.setFont(DesktopTheme.font(Font.BOLD, 13));
         row.add(left, BorderLayout.WEST);
         row.add(right, BorderLayout.EAST);
         rows.add(row);

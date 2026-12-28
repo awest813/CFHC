@@ -97,12 +97,12 @@ public class TransferPortalDialog extends JDialog {
         topBar.setBackground(DesktopTheme.tableBase());
 
         JLabel posLabel = new JLabel("PORTAL FILTER:");
-        posLabel.setFont(new Font("SansSerif", Font.BOLD, 10));
+        posLabel.setFont(DesktopTheme.font(Font.BOLD, 10));
         posLabel.setForeground(DesktopTheme.accentBlue());
         topBar.add(posLabel);
 
         JComboBox<String> filterBox = new JComboBox<>(view.filters());
-        filterBox.setFont(new Font("SansSerif", Font.BOLD, 13));
+        filterBox.setFont(DesktopTheme.font(Font.BOLD, 13));
         filterBox.setBackground(DesktopTheme.windowBackground());
         filterBox.setForeground(DesktopTheme.textPrimary());
         filterBox.setPreferredSize(new Dimension(180, 30));
@@ -111,7 +111,7 @@ public class TransferPortalDialog extends JDialog {
         topBar.add(filterBox);
 
         JLabel countLabel = new JLabel();
-        countLabel.setFont(new Font("SansSerif", Font.BOLD, 12));
+        countLabel.setFont(DesktopTheme.font(Font.BOLD, 12));
         countLabel.setForeground(DesktopTheme.textSecondary());
         topBar.add(countLabel);
 
@@ -189,7 +189,7 @@ public class TransferPortalDialog extends JDialog {
 
         table.getTableHeader().setBackground(DesktopTheme.tableBase());
         table.getTableHeader().setForeground(DesktopTheme.textSecondary());
-        table.getTableHeader().setFont(new Font("SansSerif", Font.BOLD, 11));
+        table.getTableHeader().setFont(DesktopTheme.font(Font.BOLD, 11));
         table.getTableHeader().setPreferredSize(new Dimension(0, 40));
         table.getTableHeader().setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, DesktopTheme.borderSubtle()));
 
@@ -208,7 +208,7 @@ public class TransferPortalDialog extends JDialog {
                 : view.open() ? "Select a player to make an offer. Players decide when you advance. Double-click for details."
                 : "Double-click any row to view player details.";
         JLabel hintLabel = new JLabel(hint);
-        hintLabel.setFont(new Font("SansSerif", Font.ITALIC, 11));
+        hintLabel.setFont(DesktopTheme.font(Font.ITALIC, 11));
         hintLabel.setForeground(DesktopTheme.textSecondary());
         hintLabel.setBorder(BorderFactory.createEmptyBorder(0, 30, 0, 0));
         bottom.add(hintLabel, BorderLayout.WEST);

@@ -150,10 +150,10 @@ screens + commit. No wave mixes re-skinning with engine changes.
   menu removed.
 - `content_home.xml`: obsidian hero, gold primary button, crest + version chip;
   Manage Dynasties gets save-slot cards.
-- `content_main.xml`: broadcast header (crest, school + script nickname, season/week
-  chip row — extends the existing `mainSeason*` chips), restyled drawer
+- `content_main.xml`: the toolbar names the team, record and week (the broadcast header that
+  repeated it was removed), one row to pick a team, bottom tabs (`mainTabs`), restyled drawer
   (`activity_main_drawer.xml` + `nav_header_main.xml` with active green bar and badge
-  pills), Quick Browse grid → bottom action bar, `mainList` → RecyclerView.
+  pills), Quick Browse grid → action row above the tabs, `mainList` → RecyclerView.
 - First-run chain (`selectTeam` → coach name → style → playbooks → goals): restyle
   into a consistent wizard using `DialogShell` + crest/sprite imagery.
 - Acceptance: drawer + all 7 list pages still render every destination; screenshots

@@ -46,7 +46,7 @@ public class SimulationProgressDialog extends JDialog {
         panel.setBorder(BorderFactory.createEmptyBorder(24, 24, 20, 24));
 
         statusLabel = new JLabel("Simulating season...");
-        statusLabel.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        statusLabel.setFont(DesktopTheme.font(Font.PLAIN, 14));
         statusLabel.setForeground(DesktopTheme.textPrimary());
         panel.add(statusLabel, BorderLayout.NORTH);
 

@@ -24,6 +24,7 @@ public final class InjuryReportDialogController {
         if (activity == null || userTeam == null) return;
         View root = activity.getLayoutInflater().inflate(R.layout.injury_report_dialog, null, false);
         AlertDialog dialog = Dialogs.builder(activity).setView(root).create();
+        dialog.setOnDismissListener(d -> activity.refreshHomePage());
         activity.showImmersive(dialog);
 
         final InjuryReportView view = new InjuryReportView(userTeam);

@@ -13,31 +13,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Responsive card grid for the Home dashboard.
- *
- * <p>The dashboard used a fixed {@code GridLayout(0, 4)} squeezed into whatever
- * height was left under the Command Center hero. At the default 1200x850 window
- * that left ~95px rows and ~230px columns: nearly every card painted its rows on
- * top of each other (schedule, standings, roster spotlight, head coach, program
- * health). This grid instead
- * <ul>
- *   <li>picks 2-4 columns so a card is never narrower than {@link #MIN_CARD_WIDTH},</li>
- *   <li>never lets a row shrink below the tallest card's preferred height
- *       (clamped to {@link #MIN_ROW_HEIGHT}..{@link #MAX_ROW_HEIGHT}) — the
- *       enclosing scroll pane scrolls instead,</li>
- *   <li>stretches the cards of a partial last row across the full width (16
- *       cards in 3 columns would otherwise leave one card and two holes), and</li>
- *   <li>still stretches rows to fill the viewport on tall windows.</li>
- * </ul>
- * Mount it as the view of a vertical {@link javax.swing.JScrollPane}.
+ * Card grid for the home screen: 2 to 4 columns so no card gets too narrow, and
+ * each row as tall as its tallest card. The scroll pane around it scrolls when
+ * the rows don't fit; on a tall window the rows share the spare height.
  */
 final class DashboardCardGrid extends JPanel implements Scrollable {
 
     static final int GAP = 12;
-    static final int MIN_CARD_WIDTH = 280;
-    static final int MIN_ROW_HEIGHT = 178;
-    /** Cap so a card wrapping a long scrollable list can't balloon every row. */
-    static final int MAX_ROW_HEIGHT = 250;
+    static final int MIN_CARD_WIDTH = 300;
     private static final int MAX_COLUMNS = 4;
     private static final int MIN_COLUMNS = 2;
 
@@ -70,13 +53,13 @@ final class DashboardCardGrid extends JPanel implements Scrollable {
         return cards;
     }
 
-    /** Uniform row height: the tallest card's preferred height, clamped. */
-    int rowHeight() {
-        int tallest = 0;
-        for (Component card : visibleCards()) {
-            tallest = Math.max(tallest, card.getPreferredSize().height);
+    /** Height of each row: its tallest card. */
+    private int[] rowHeights(List<Component> cards, int cols) {
+        int[] heights = new int[rowsFor(cards.size(), cols)];
+        for (int i = 0; i < cards.size(); i++) {
+            heights[i / cols] = Math.max(heights[i / cols], cards.get(i).getPreferredSize().height);
         }
-        return Math.max(MIN_ROW_HEIGHT, Math.min(MAX_ROW_HEIGHT, tallest));
+        return heights;
     }
 
     private static int rowsFor(int cardCount, int cols) {
@@ -86,8 +69,11 @@ final class DashboardCardGrid extends JPanel implements Scrollable {
     @Override
     public Dimension getPreferredSize() {
         int width = availableWidth();
-        int rows = rowsFor(visibleCards().size(), columnsFor(width));
-        return new Dimension(width, rows * rowHeight() + (rows - 1) * GAP);
+        int height = -GAP;
+        for (int h : rowHeights(visibleCards(), columnsFor(width))) {
+            height += h + GAP;
+        }
+        return new Dimension(width, Math.max(0, height));
     }
 
     @Override
@@ -118,7 +104,7 @@ final class DashboardCardGrid extends JPanel implements Scrollable {
                 && viewport.getHeight() > getPreferredSize().height;
     }
 
-    /** Uniform rows; a partial last row shares the full width. */
+    /** A partial last row shares the full width. */
     private final class CardGridLayout implements LayoutManager {
 
         @Override
@@ -134,7 +120,7 @@ final class DashboardCardGrid extends JPanel implements Scrollable {
 
         @Override
         public Dimension minimumLayoutSize(Container parent) {
-            return new Dimension(MIN_COLUMNS * MIN_CARD_WIDTH, MIN_ROW_HEIGHT);
+            return new Dimension(MIN_COLUMNS * MIN_CARD_WIDTH, 0);
         }
 
         @Override
@@ -147,18 +133,21 @@ final class DashboardCardGrid extends JPanel implements Scrollable {
                 return;
             }
             int cols = columnsFor(width);
-            int rows = rowsFor(cards.size(), cols);
-            int rowH = Math.max(rowHeight(), (height - (rows - 1) * GAP) / rows);
-            for (int r = 0; r < rows; r++) {
+            int[] heights = rowHeights(cards, cols);
+            int used = (heights.length - 1) * GAP;
+            for (int h : heights) used += h;
+            int spare = Math.max(0, height - used) / heights.length;
+            int y = in.top;
+            for (int r = 0; r < heights.length; r++) {
                 int first = r * cols;
                 int count = Math.min(cols, cards.size() - first);
-                int y = in.top + r * (rowH + GAP);
                 for (int i = 0; i < count; i++) {
                     // Integer-exact column edges so the right edge never drifts.
                     int x0 = i * (width + GAP) / count;
                     int x1 = (i + 1) * (width + GAP) / count - GAP;
-                    cards.get(first + i).setBounds(in.left + x0, y, x1 - x0, rowH);
+                    cards.get(first + i).setBounds(in.left + x0, y, x1 - x0, heights[r] + spare);
                 }
+                y += heights[r] + spare + GAP;
             }
         }
     }

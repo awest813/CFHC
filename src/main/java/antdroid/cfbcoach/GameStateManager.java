@@ -9,7 +9,6 @@ public final class GameStateManager {
     private int season;
     private boolean newGame;
     private boolean loadedLeague;
-    private boolean redshirtComplete;
     private boolean skipRetirementQ;
     private boolean reincarnate;
     private boolean wantUpdateConf = true;
@@ -39,14 +38,6 @@ public final class GameStateManager {
 
     public void setLoadedLeague(boolean loadedLeague) {
         this.loadedLeague = loadedLeague;
-    }
-
-    public boolean isRedshirtComplete() {
-        return redshirtComplete;
-    }
-
-    public void setRedshirtComplete(boolean redshirtComplete) {
-        this.redshirtComplete = redshirtComplete;
     }
 
     public boolean isSkipRetirementQ() {

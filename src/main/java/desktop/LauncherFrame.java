@@ -106,16 +106,16 @@ public class LauncherFrame extends JFrame {
         names.setOpaque(false);
         JLabel kicker = new JLabel("FRONT OFFICE", SwingConstants.CENTER);
         kicker.setForeground(DesktopTheme.emerald());
-        kicker.setFont(new Font("SansSerif", Font.BOLD, 11));
+        kicker.setFont(DesktopTheme.font(Font.BOLD, 11));
         JLabel title = new JLabel("CFHC", SwingConstants.CENTER);
         title.setForeground(DesktopTheme.sidebarText());
-        title.setFont(new Font("SansSerif", Font.BOLD, 34));
+        title.setFont(DesktopTheme.font(Font.BOLD, 34));
         JLabel subtitle = new JLabel("College Football Head Coach", SwingConstants.CENTER);
         subtitle.setForeground(DesktopTheme.textSecondary());
-        subtitle.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        subtitle.setFont(DesktopTheme.font(Font.PLAIN, 12));
         JLabel version = new JLabel(version(), SwingConstants.CENTER);
         version.setForeground(DesktopTheme.textSecondary());
-        version.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        version.setFont(DesktopTheme.font(Font.PLAIN, 11));
         names.add(kicker);
         names.add(title);
         names.add(subtitle);
@@ -135,7 +135,7 @@ public class LauncherFrame extends JFrame {
 
         JLabel footerNote = new JLabel("Simulation core shared with Android", SwingConstants.CENTER);
         footerNote.setForeground(DesktopTheme.textSecondary());
-        footerNote.setFont(new Font("SansSerif", Font.PLAIN, 10));
+        footerNote.setFont(DesktopTheme.font(Font.PLAIN, 10));
         footerNote.setBorder(BorderFactory.createEmptyBorder(20, 0, 0, 0));
         launcherSidePanel.add(footerNote, BorderLayout.SOUTH);
 
@@ -151,7 +151,7 @@ public class LauncherFrame extends JFrame {
         JPanel headerBlock = new JPanel(new BorderLayout(0, 8));
         headerBlock.setOpaque(false);
         launcherHeaderLabel = new JLabel("<html><b>Career Hub</b><br><span style='font-size:10pt;'>Start, load, and manage your college football universe.</span></html>");
-        launcherHeaderLabel.setFont(new Font("SansSerif", Font.PLAIN, 18));
+        launcherHeaderLabel.setFont(DesktopTheme.font(Font.PLAIN, 18));
         launcherHeaderLabel.setForeground(DesktopTheme.textPrimary());
         headerBlock.add(launcherHeaderLabel, BorderLayout.NORTH);
         headerSeparator = new javax.swing.JSeparator(javax.swing.SwingConstants.HORIZONTAL);
@@ -213,7 +213,7 @@ public class LauncherFrame extends JFrame {
 
         launcherFooterLabel = new JLabel(DesktopVersion.DISPLAY + " \u2022 Java "
                 + System.getProperty("java.version"), SwingConstants.CENTER);
-        launcherFooterLabel.setFont(new Font("SansSerif", Font.PLAIN, 11));
+        launcherFooterLabel.setFont(DesktopTheme.font(Font.PLAIN, 11));
         launcherFooterLabel.setForeground(DesktopTheme.launcherFooter());
         main.add(launcherFooterLabel, BorderLayout.SOUTH);
 
@@ -381,7 +381,7 @@ public class LauncherFrame extends JFrame {
         area.setEditable(false);
         area.setWrapStyleWord(true);
         area.setLineWrap(true);
-        area.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 13));
+        area.setFont(DesktopTheme.font(Font.PLAIN, 13));
         DesktopTheme.styleTextContent(area);
         area.setCaretPosition(0);
         JScrollPane scroll = new JScrollPane(area);
@@ -412,7 +412,7 @@ public class LauncherFrame extends JFrame {
             g2.setColor(DesktopTheme.emerald());
             g2.setStroke(new java.awt.BasicStroke(2f));
             g2.drawOval(x, y, size, size);
-            g2.setFont(new Font("SansSerif", Font.BOLD, 16));
+            g2.setFont(DesktopTheme.font(Font.BOLD, 16));
             g2.setColor(DesktopTheme.isDark() ? java.awt.Color.WHITE : new java.awt.Color(6, 64, 36));
             java.awt.FontMetrics fm = g2.getFontMetrics();
             String mark = "CF";

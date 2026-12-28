@@ -23,16 +23,17 @@ public class CustomCardPanel extends JPanel {
     private JPanel contentArea;
 
     public CustomCardPanel(String cardTitle) {
-        super(new BorderLayout(0, 8));
+        super(new BorderLayout(0, 10));
         this.cardTitle = cardTitle;
         setOpaque(false);
-        setBorder(BorderFactory.createEmptyBorder(10, 12, 10, 12));
+        setBorder(BorderFactory.createEmptyBorder(14, 8, 14, 8));
 
         if (cardTitle != null && !cardTitle.trim().isEmpty()) {
             headerBar = new JPanel(new BorderLayout());
             headerBar.setOpaque(false);
+            headerBar.setBorder(BorderFactory.createEmptyBorder(0, Hud.BLEED, 0, Hud.BLEED));
             titleLabel = new JLabel(cardTitle.toUpperCase(java.util.Locale.ROOT));
-            titleLabel.setFont(new Font("SansSerif", Font.BOLD, 11));
+            titleLabel.setFont(DesktopTheme.font(Font.BOLD, 11));
             titleLabel.setForeground(DesktopTheme.textSecondary());
             headerBar.add(titleLabel, BorderLayout.WEST);
             add(headerBar, BorderLayout.NORTH);

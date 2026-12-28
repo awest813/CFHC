@@ -1761,10 +1761,6 @@ public class Team {
     }
 
     //get team info
-    public String getTeamHomeInfo() {
-        return statsTracker.getTeamHomeInfo();
-    }
-
     /**
      * True from {@link #enterOffSeason()} until the next season's reset. Only read
      * on the season-summary week, the one week where the season's prestige change

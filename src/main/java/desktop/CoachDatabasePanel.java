@@ -36,7 +36,7 @@ public class CoachDatabasePanel implements LeagueScreen {
                 "Browse all-time coaching leaderboards across the league."), BorderLayout.NORTH);
 
         categoryBox = new JComboBox<>(COACH_DATABASE_CATEGORIES);
-        categoryBox.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        categoryBox.setFont(DesktopTheme.font(Font.PLAIN, 13));
         categoryBox.getAccessibleContext().setAccessibleName("Coach database category");
 
         String[] columns = {"Rank", "Coach", "Value"};
