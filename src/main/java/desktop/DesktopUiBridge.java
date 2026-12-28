@@ -5,6 +5,8 @@ import simulation.League;
 import simulation.PlatformLog;
 import simulation.SimulationFacade;
 import simulation.Team;
+import simulation.TransferPortal;
+import simulation.TransferPortalView;
 
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
@@ -177,12 +179,12 @@ public class DesktopUiBridge implements GameUiBridge {
 
     @Override
     public void transferPlayer(positions.Player player) {
-        if (player == null || league.userTeam == null) return;
+        if (player == null || league.userTeam == null || !TransferPortal.isWaiting(league, player)) return;
 
         runDecisionUi(() -> {
             int choice = JOptionPane.showOptionDialog(owner,
-                    DesktopTheme.messageForDialog(buildTransferOfferText(player)),
-                    "Transfer Offer: " + player.position + " " + player.name,
+                    DesktopTheme.messageForDialog(TransferPortalView.requestText(league, player)),
+                    "Transfer Request: " + player.position + " " + player.name,
                     JOptionPane.YES_NO_OPTION,
                     JOptionPane.QUESTION_MESSAGE,
                     null,
@@ -190,24 +192,9 @@ public class DesktopUiBridge implements GameUiBridge {
                     "Accept");
 
             if (choice == 0) {
-                league.userTransfers = league.userTransfers
-                        + player.position + " " + player.name + " " + player.getYrStr()
-                        + " Ovr: " + player.ratOvr + " (" + player.team.getName() + ")\n";
-                league.sumTransfers = league.sumTransfers
-                        + player.ratOvr + " " + player.position + " " + player.name
-                        + " [" + player.getTransferStatus() + "] "
-                        + league.userTeam.getName() + " (" + player.team.getAbbr() + ")";
-                Team oldTeam = player.team;
-                player.team = league.userTeam;
-                if (oldTeam != null) {
-                    oldTeam.removePlayer(player);
-                }
-                league.userTeam.addPlayer(player);
+                TransferPortal.accept(league, player);
             } else {
-                player.isTransfer = false;
-                if (player.team != null) {
-                    player.team.addPlayer(player);
-                }
+                TransferPortal.decline(league, player);
             }
         });
     }
@@ -408,6 +395,12 @@ public class DesktopUiBridge implements GameUiBridge {
     }
 
     @Override
+    public void showPortalOpen() {
+        if (suppressInformationalUi()) return;
+        runDecisionUi(() -> TransferPortalDialog.show(owner, league));
+    }
+
+    @Override
     public void showRealignmentSummary() {
         String news = league.newsRealignment;
         if (news == null || news.isEmpty()) {
@@ -485,15 +478,6 @@ public class DesktopUiBridge implements GameUiBridge {
 
     private static void logDialog(String title, String text) {
         PlatformLog.i(TAG, title + ": " + (text != null ? text.replace('\n', ' ') : ""));
-    }
-
-    private String buildTransferOfferText(positions.Player player) {
-        return "Transfer " + (player.isTransfer ? player.getTransferStatus() : "") + " Request\n\n"
-                + "Player: " + player.position + " " + player.name + "\n"
-                + "Year: " + player.getYrStr() + "\n"
-                + "Overall: " + player.ratOvr + "\n"
-                + "From: " + (player.team != null ? player.team.getName() : "Unknown") + "\n\n"
-                + "Accept this transfer to your roster?";
     }
 
     private String buildMidseasonSummary() {

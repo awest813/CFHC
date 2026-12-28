@@ -311,6 +311,9 @@ public final class SeasonController {
         updateSimStatus(result, "Offseason", nextLabel(), true);
         bridge.showRedshirtList();
         result.needsDialog(SeasonAdvanceResult.DialogType.REDSHIRT_LIST, null);
+        if (TransferPortal.isOpen(league)) {
+            bridge.showPortalOpen();
+        }
     }
 
 

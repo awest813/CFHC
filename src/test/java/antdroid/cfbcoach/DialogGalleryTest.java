@@ -5,6 +5,8 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -26,7 +28,9 @@ import java.util.Locale;
 import java.util.Set;
 
 import simulation.Game;
+import simulation.SeasonFlowOrder;
 import simulation.Team;
+import simulation.TransferPortal;
 
 import static org.junit.Assert.*;
 
@@ -83,6 +87,13 @@ public class DialogGalleryTest {
                             openFromNav(activity, nav, R.id.nav_transfers);
                             captureAndDismiss(tag + "_nav", seen, week);
                         }
+                        if (week == SeasonFlowOrder.transferPortalWeek(activity.simLeague.regSeasonWeeks)) {
+                            capturePortalOffer(activity, nav, tag, seen, week);
+                        }
+                        if (week == SeasonFlowOrder.transferListWeek(activity.simLeague.regSeasonWeeks)) {
+                            openFromNav(activity, nav, R.id.nav_transfers);
+                            captureAndDismiss(tag + "_portal_results", seen, week);
+                        }
                     }
                     assertTrue("captured some season dialogs", seen.size() > 5);
                 } catch (Exception e) {
@@ -119,6 +130,30 @@ public class DialogGalleryTest {
                 }
             });
         }
+    }
+
+    /** The open portal, and the prompt that makes an offer to its first player. */
+    private static void capturePortalOffer(MainActivity activity, NavigationView nav, String tag, Set<String> seen,
+                                           int week) throws Exception {
+        openFromNav(activity, nav, R.id.nav_transfers);
+        Dialog portal = ShadowDialog.getLatestDialog();
+        layoutDialog(portal.getWindow().getDecorView());
+        ShadowLooper.idleMainLooper();
+        RecyclerView list = portal.findViewById(R.id.listTransferPlayers);
+        list.findViewHolderForAdapterPosition(0).itemView.performClick();
+        ShadowLooper.idleMainLooper();
+
+        AlertDialog prompt = (AlertDialog) ShadowDialog.getLatestDialog();
+        assertTrue("the prompt is over the portal", prompt != portal);
+        View root = prompt.getWindow().getDecorView();
+        layoutDialog(root);
+        Screenshots.capture(root, "gallery_" + tag + "_portal_offer_w" + week);
+        int before = TransferPortal.offersLeft(activity.simLeague);
+        prompt.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+        ShadowLooper.idleMainLooper();
+        assertEquals("one offer used", before - 1, TransferPortal.offersLeft(activity.simLeague));
+        portal.show();
+        captureAndDismiss(tag + "_portal", seen, week);
     }
 
     /** A played game's box score and the next unplayed game's scouting report. */

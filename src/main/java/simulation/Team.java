@@ -282,9 +282,7 @@ public class Team {
     public final int minRecruitStar = 4;
     public final int maxStarRating = 10;
     public final int numRecruits = 40;
-    public final int ratTransfer = 70;
     public final int promotionNum = 0;
-    public int qbtransferNum = 0;
 
     public final int five = 80;
     public final int four = 74;
@@ -293,9 +291,6 @@ public class Team {
 
     public final int disciplineStart = 66;
 
-    public int dismissalChance = 3;
-    public final int gradTransferMinGames = 6;
-    public final int dismissalRat = 63;
     public final int gradTransferRat = 77;
 
 
@@ -694,8 +689,6 @@ public class Team {
         teamSOS = s.dbl("sos", teamSOS);
         teamRPI = parseFloatOr(s.str("rpi", null), teamRPI);
         projectedPollScore = parseFloatOr(s.str("projPoll", null), projectedPollScore);
-        dismissalChance = s.integer("dismissal", dismissalChance);
-        qbtransferNum = s.integer("qbTransfers", qbtransferNum);
         suspension = s.bool("suspension", suspension);
         HoFCount = s.integer("hof", HoFCount);
         applyRankCsv(parseInts(s.str("ranks", "")));
@@ -782,8 +775,6 @@ public class Team {
                 .put("sos", Double.toString(teamSOS))
                 .put("rpi", Float.toString(teamRPI))
                 .put("projPoll", Float.toString(projectedPollScore))
-                .put("dismissal", dismissalChance)
-                .put("qbTransfers", qbtransferNum)
                 .flag("suspension", suspension)
                 .put("hof", HoFCount)
                 .put("ranks", rankCsv());
@@ -2538,6 +2529,8 @@ public class Team {
             teamSs.remove(p);
         }
 
+        league.portalReasons.put(p, TransferPortal.Reason.CUT);
+
         if(league.currentWeek < league.regSeasonWeeks+3) {
             recruitWalkOns();
         }
@@ -2563,334 +2556,11 @@ public class Team {
      * Named to avoid confusion with {@link #getTransferringPlayers()}.
      */
     public void identifyTransferCandidates() {
-
-        // PLAYER TRANSFERS
-        // Juniors/Seniors - rated 75+ who have not played more than 4 games total and are not starters on teams > 60
-        int i;
-        dismissalChance = Math.round((100 - HC.ratDiscipline) / 10);
-        int transferChance = 12;
-        int transferYear = 2;  //2: Junior 1: Sophomore 0: Freshman
-
-        sortPlayers();
-        i = 0;
-        while (i < teamQBs.size() && teamQBs.size() > 1) {
-            int chance = 1;
-            if (Math.abs(teamQBs.get(i).homeState - location) > transferYear) ++chance;
-            if (teamQBs.get(i).character < dismissalRat) ++chance;
-            if (teamQBs.get(i).getGamesStarted() < gradTransferMinGames) ++chance;
-            if (teamQBs.get(i).year == 4) ++chance;
-            if (teamQBs.get(i).character > gradTransferRat && teamQBs.get(i).year == 4) ++chance;
-            if (teamQBs.get(i).year < 2) --chance;
-            chance += teamQBs.get(i).troubledTimes;
-
-            if (teamQBs.get(i).year > (transferYear) && !teamQBs.get(i).isMedicalRS && teamQBs.get(i).ratOvr > ratTransfer && teamQBs.get(i) != teamQBs.get(0) && (int) (SimRandom.nextDouble() * (transferChance - 2)) < chance && !teamQBs.get(i).isTransfer || teamQBs.get(i).troubledTimes > SimRandom.nextDouble() * dismissalChance) {
-                teamQBs.get(i).isTransfer = true;
-                if (teamQBs.get(i).troubledTimes > 0) {
-                    league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed QB " + teamQBs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
-                    league.addNewsHeadline(name + " has dismissed QB " + teamQBs.get(i).name + ".");
-                    teamQBs.get(i).character += (int) (SimRandom.nextDouble() * 20);
-                    adjustDisciplineScore(3);
-                }
-                if (teamQBs.get(i).character > gradTransferRat && teamQBs.get(i).year == 4) {
-                    teamQBs.get(i).isTransfer = false;
-                    teamQBs.get(i).isGradTransfer = true;
-                    league.addNewsStory(league.currentWeek + 1,name + " Grad Transfer>" + name + " QB " + teamQBs.get(i).name + " has announced that he will be leaving the school to attend Grad school elsewhere. He will start his search for a new school immediately.");
-                }
-                playersTransferring.add(teamQBs.get(i));
-                league.addToTransferPool(teamQBs.get(i));
-                teamQBs.remove(i);
-            }
-            ++i;
-        }
-
-        i = 0;
-        while (i < teamRBs.size() && teamRBs.size() > 2) {
-            int chance = 0;
-            if (Math.abs(teamRBs.get(i).homeState - location) > transferYear) ++chance;
-            if (teamRBs.get(i).character < dismissalRat) ++chance;
-            if (teamRBs.get(i).getGamesStarted() < gradTransferMinGames) ++chance;
-            if (teamRBs.get(i).year == 4) ++chance;
-            chance += teamRBs.get(i).troubledTimes;
-            if (teamRBs.get(i).character > gradTransferRat && teamRBs.get(i).year == 4) ++chance;
-
-            if (teamRBs.get(i).year > transferYear && !teamRBs.get(i).isMedicalRS && teamRBs.get(i).ratOvr > ratTransfer && (int) (SimRandom.nextDouble() * transferChance) < chance && !teamRBs.get(i).isTransfer || teamRBs.get(i).troubledTimes > SimRandom.nextDouble() * dismissalChance) {
-                if (teamRBs.get(i) != teamRBs.get(0) && teamRBs.get(i) != teamRBs.get(1)) {
-                    teamRBs.get(i).isTransfer = true;
-                    if (teamRBs.get(i).troubledTimes > 0) {
-                        league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed RB " + teamRBs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
-                        league.addNewsHeadline(name + " has dismissed RB " + teamRBs.get(i).name + ".");
-                        teamRBs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                        adjustDisciplineScore(3);
-                    }
-                    if (teamRBs.get(i).character > gradTransferRat && teamRBs.get(i).year == 4) {
-                        teamRBs.get(i).isTransfer = false;
-                        teamRBs.get(i).isGradTransfer = true;
-                        league.addNewsStory(league.currentWeek + 1,name + " Grad Transfer>" + name + " RB " + teamRBs.get(i).name + " has announced that he will be leaving the school to attend Grad school elsewhere. He will start his search for a new school immediately.");
-                    }
-                    playersTransferring.add(teamRBs.get(i));
-                    league.addToTransferPool(teamRBs.get(i));
-                    teamRBs.remove(i);
-                }
-            }
-            ++i;
-        }
-
-        i = 0;
-        while (i < teamWRs.size() && teamWRs.size() > 3) {
-            int chance = 0;
-            if (Math.abs(teamWRs.get(i).homeState - location) > transferYear) ++chance;
-            if (teamWRs.get(i).character < dismissalRat) ++chance;
-            if (teamWRs.get(i).getGamesStarted() < gradTransferMinGames) ++chance;
-            if (teamWRs.get(i).year == 4) ++chance;
-            chance += teamWRs.get(i).troubledTimes;
-            if (teamWRs.get(i).character > gradTransferRat && teamWRs.get(i).year == 4) ++chance;
-
-            if (teamWRs.get(i).year > transferYear && !teamWRs.get(i).isMedicalRS && teamWRs.get(i).ratOvr > ratTransfer && (int) (SimRandom.nextDouble() * transferChance) < chance && !teamWRs.get(i).isTransfer || teamWRs.get(i).troubledTimes > SimRandom.nextDouble() * dismissalChance) {
-                if (teamWRs.get(i) != teamWRs.get(0) && teamWRs.get(i) != teamWRs.get(1) && teamWRs.get(i) != teamWRs.get(2)) {
-                    teamWRs.get(i).isTransfer = true;
-                    if (teamWRs.get(i).troubledTimes > 0) {
-                        league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed WR " + teamWRs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
-                        league.addNewsHeadline(name + " has dismissed WR " + teamWRs.get(i).name + ".");
-                        teamWRs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                        adjustDisciplineScore(3);
-                    }
-                    if (teamWRs.get(i).character > gradTransferRat && teamWRs.get(i).year == 4) {
-                        teamWRs.get(i).isTransfer = false;
-                        teamWRs.get(i).isGradTransfer = true;
-                        league.addNewsStory(league.currentWeek + 1,name + " Grad Transfer>" + name + " WR " + teamWRs.get(i).name + " has announced that he will be leaving the school to attend Grad school elsewhere. He will start his search for a new school immediately.");
-                    }
-                    playersTransferring.add(teamWRs.get(i));
-                    league.addToTransferPool(teamWRs.get(i));
-                    teamWRs.remove(i);
-                }
-            }
-            ++i;
-        }
-
-        i = 0;
-        while (i < teamTEs.size() && teamTEs.size() > 1) {
-            int chance = 0;
-            if (Math.abs(teamTEs.get(i).homeState - location) > transferYear) ++chance;
-            if (teamTEs.get(i).character < dismissalRat) ++chance;
-            if (teamTEs.get(i).getGamesStarted() < gradTransferMinGames) ++chance;
-            if (teamTEs.get(i).year == 4) ++chance;
-            chance += teamTEs.get(i).troubledTimes;
-            if (teamTEs.get(i).character > gradTransferRat && teamTEs.get(i).year == 4) ++chance;
-
-            if (teamTEs.get(i).year > transferYear && !teamTEs.get(i).isMedicalRS && teamTEs.get(i).ratOvr > ratTransfer && teamTEs.get(i) != teamTEs.get(0) && (int) (SimRandom.nextDouble() * transferChance) < chance && !teamTEs.get(i).isTransfer || teamTEs.get(i).troubledTimes > SimRandom.nextDouble() * dismissalChance) {
-                teamTEs.get(i).isTransfer = true;
-                if (teamTEs.get(i).troubledTimes > 0) {
-                    league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed TE " + teamTEs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
-                    teamTEs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                    adjustDisciplineScore(3);
-                }
-                if (teamTEs.get(i).character > gradTransferRat && teamTEs.get(i).year == 4) {
-                    teamTEs.get(i).isTransfer = false;
-                    teamTEs.get(i).isGradTransfer = true;
-                    league.addNewsStory(league.currentWeek + 1,name + " Grad Transfer>" + name + " TE " + teamTEs.get(i).name + " has announced that he will be leaving the school to attend Grad school elsewhere. He will start his search for a new school immediately.");
-                }
-                playersTransferring.add(teamTEs.get(i));
-                league.addToTransferPool(teamTEs.get(i));
-                teamTEs.remove(i);
-            }
-            ++i;
-        }
-
-        i = 0;
-        while (i < teamOLs.size() && teamOLs.size() > 5) {
-            int chance = 0;
-            if (Math.abs(teamOLs.get(i).homeState - location) > transferYear) ++chance;
-            if (teamOLs.get(i).character < dismissalRat) ++chance;
-            if (teamOLs.get(i).getGamesStarted() < gradTransferMinGames) ++chance;
-            if (teamOLs.get(i).year == 4) ++chance;
-            chance += teamOLs.get(i).troubledTimes;
-            if (teamOLs.get(i).character > gradTransferRat && teamOLs.get(i).year == 4) ++chance;
-
-            if (teamOLs.get(i).year > transferYear && !teamOLs.get(i).isMedicalRS && teamOLs.get(i).ratOvr > ratTransfer && (int) (SimRandom.nextDouble() * transferChance) < chance && !teamOLs.get(i).isTransfer || teamOLs.get(i).troubledTimes > SimRandom.nextDouble() * dismissalChance) {
-                if (teamOLs.get(i) != teamOLs.get(0) && teamOLs.get(i) != teamOLs.get(1) && teamOLs.get(i) != teamOLs.get(2) && teamOLs.get(i) != teamOLs.get(3) && teamOLs.get(i) != teamOLs.get(4)) {
-                    teamOLs.get(i).isTransfer = true;
-                    if (teamOLs.get(i).troubledTimes > 0) {
-                        league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed OL " + teamOLs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
-                        teamOLs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                        adjustDisciplineScore(3);
-                    }
-                    if (teamOLs.get(i).character > gradTransferRat && teamOLs.get(i).year == 4) {
-                        teamOLs.get(i).isTransfer = false;
-                        teamOLs.get(i).isGradTransfer = true;
-                        league.addNewsStory(league.currentWeek + 1,name + " Grad Transfer>" + name + " OL " + teamOLs.get(i).name + " has announced that he will be leaving the school to attend Grad school elsewhere. He will start his search for a new school immediately.");
-                    }
-                    playersTransferring.add(teamOLs.get(i));
-                    league.addToTransferPool(teamOLs.get(i));
-                    teamOLs.remove(i);
-                }
-            }
-            ++i;
-        }
-
-        i = 0;
-        while (i < teamKs.size() && teamKs.size() > 1) {
-            int chance = 0;
-            if (Math.abs(teamKs.get(i).homeState - location) > transferYear) ++chance;
-            if (teamKs.get(i).character < dismissalRat) ++chance;
-            if (teamKs.get(i).getGamesStarted() < gradTransferMinGames) ++chance;
-            if (teamKs.get(i).year == 4) ++chance;
-            chance += teamKs.get(i).troubledTimes;
-            if (teamKs.get(i).character > gradTransferRat && teamKs.get(i).year == 4) ++chance;
-
-            if (teamKs.get(i).year > transferYear && !teamKs.get(i).isMedicalRS && teamKs.get(i).ratOvr > ratTransfer && teamKs.get(i) != teamKs.get(0) && (int) (SimRandom.nextDouble() * (transferChance + 2)) < chance && !teamKs.get(i).isTransfer || teamKs.get(i).troubledTimes > SimRandom.nextDouble() * dismissalChance) {
-                teamKs.get(i).isTransfer = true;
-                if (teamKs.get(i).troubledTimes > 0) {
-                    league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed K " + teamKs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
-                    teamKs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                    adjustDisciplineScore(3);
-                }
-                if (teamKs.get(i).character > gradTransferRat && teamKs.get(i).year == 4) {
-                    teamKs.get(i).isTransfer = false;
-                    teamKs.get(i).isGradTransfer = true;
-                    league.addNewsStory(league.currentWeek + 1,name + " Grad Transfer>" + name + " K " + teamKs.get(i).name + " has announced that he will be leaving the school to attend Grad school elsewhere. He will start his search for a new school immediately.");
-                }
-                playersTransferring.add(teamKs.get(i));
-                league.addToTransferPool(teamKs.get(i));
-                teamKs.remove(i);
-            }
-            ++i;
-        }
-
-        i = 0;
-        while (i < teamDLs.size() && teamDLs.size() > 4) {
-            int chance = 0;
-            if (Math.abs(teamDLs.get(i).homeState - location) > transferYear) ++chance;
-            if (teamDLs.get(i).character < dismissalRat) ++chance;
-            if (teamDLs.get(i).getGamesStarted() < gradTransferMinGames) ++chance;
-            if (teamDLs.get(i).year == 4) ++chance;
-            chance += teamDLs.get(i).troubledTimes;
-            if (teamDLs.get(i).character > gradTransferRat && teamDLs.get(i).year == 4) ++chance;
-
-            if (teamDLs.get(i).year > transferYear && !teamDLs.get(i).isMedicalRS && teamDLs.get(i).ratOvr > ratTransfer && (int) (SimRandom.nextDouble() * transferChance) < chance && !teamDLs.get(i).isTransfer || teamDLs.get(i).troubledTimes > SimRandom.nextDouble() * dismissalChance) {
-                if (teamDLs.get(i) != teamDLs.get(0) && teamDLs.get(i) != teamDLs.get(1) && teamDLs.get(i) != teamDLs.get(2) && teamDLs.get(i) != teamDLs.get(3)) {
-                    teamDLs.get(i).isTransfer = true;
-                    if (teamDLs.get(i).troubledTimes > 0) {
-                        league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed DL " + teamDLs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
-                        league.addNewsHeadline(name + " has dismissed DL " + teamDLs.get(i).name + ".");
-                        teamDLs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                        adjustDisciplineScore(3);
-                    }
-                    if (teamDLs.get(i).character > gradTransferRat && teamDLs.get(i).year == 4) {
-                        teamDLs.get(i).isTransfer = false;
-                        teamDLs.get(i).isGradTransfer = true;
-                        league.addNewsStory(league.currentWeek + 1,name + " Grad Transfer>" + name + " DL " + teamDLs.get(i).name + " has announced that he will be leaving the school to attend Grad school elsewhere. He will start his search for a new school immediately.");
-                    }
-                    playersTransferring.add(teamDLs.get(i));
-                    league.addToTransferPool(teamDLs.get(i));
-                    teamDLs.remove(i);
-                }
-            }
-            ++i;
-        }
-
-        i = 0;
-        while (i < teamLBs.size() && teamLBs.size() > 3) {
-            int chance = 0;
-            if (Math.abs(teamLBs.get(i).homeState - location) > transferYear) ++chance;
-            if (teamLBs.get(i).character < dismissalRat) ++chance;
-            if (teamLBs.get(i).getGamesStarted() < gradTransferMinGames) ++chance;
-            if (teamLBs.get(i).year == 4) ++chance;
-            chance += teamLBs.get(i).troubledTimes;
-            if (teamLBs.get(i).character > gradTransferRat && teamLBs.get(i).year == 4) ++chance;
-
-            if (teamLBs.get(i).year > transferYear && !teamLBs.get(i).isMedicalRS && teamLBs.get(i).ratOvr > ratTransfer && (int) (SimRandom.nextDouble() * transferChance) < chance && !teamLBs.get(i).isTransfer || teamLBs.get(i).troubledTimes > SimRandom.nextDouble() * dismissalChance) {
-                if (teamLBs.get(i) != teamLBs.get(0) && teamLBs.get(i) != teamLBs.get(1) && teamLBs.get(i) != teamLBs.get(2)) {
-                    teamLBs.get(i).isTransfer = true;
-                    if (teamLBs.get(i).troubledTimes > 0) {
-                        league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed LB " + teamLBs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
-                        teamLBs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                        adjustDisciplineScore(3);
-                    }
-                    if (teamLBs.get(i).character > gradTransferRat && teamLBs.get(i).year == 4) {
-                        teamLBs.get(i).isTransfer = false;
-                        teamLBs.get(i).isGradTransfer = true;
-                        league.addNewsStory(league.currentWeek + 1,name + " Grad Transfer>" + name + " LB " + teamLBs.get(i).name + " has announced that he will be leaving the school to attend Grad school elsewhere. He will start his search for a new school immediately.");
-                    }
-                    playersTransferring.add(teamLBs.get(i));
-                    league.addToTransferPool(teamLBs.get(i));
-                    teamLBs.remove(i);
-                }
-            }
-            ++i;
-        }
-
-        i = 0;
-        while (i < teamCBs.size() && teamCBs.size() > 3) {
-            int chance = 0;
-            if (Math.abs(teamCBs.get(i).homeState - location) > transferYear) ++chance;
-            if (teamCBs.get(i).character < dismissalRat) ++chance;
-            if (teamCBs.get(i).getGamesStarted() < gradTransferMinGames) ++chance;
-            if (teamCBs.get(i).year == 4) ++chance;
-            chance += teamCBs.get(i).troubledTimes;
-            if (teamCBs.get(i).character > gradTransferRat && teamCBs.get(i).year == 4) ++chance;
-
-            if (teamCBs.get(i).year > transferYear && !teamCBs.get(i).isMedicalRS && teamCBs.get(i).ratOvr > ratTransfer && (int) (SimRandom.nextDouble() * transferChance) < chance && !teamCBs.get(i).isTransfer || teamCBs.get(i).troubledTimes > SimRandom.nextDouble() * dismissalChance) {
-                if (teamCBs.get(i) != teamCBs.get(0) && teamCBs.get(i) != teamCBs.get(1) && teamCBs.get(i) != teamCBs.get(2) && teamCBs.get(i) != teamCBs.get(3)) {
-                    teamCBs.get(i).isTransfer = true;
-                    if (teamCBs.get(i).troubledTimes > 0) {
-                        league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed CB " + teamCBs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
-                        league.addNewsHeadline(name + " has dismissed CB " + teamCBs.get(i).name + ".");
-                        teamCBs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                        adjustDisciplineScore(3);
-                    }
-                    if (teamCBs.get(i).character > gradTransferRat && teamCBs.get(i).year == 4) {
-                        teamCBs.get(i).isTransfer = false;
-                        teamCBs.get(i).isGradTransfer = true;
-                        league.addNewsStory(league.currentWeek + 1,name + " Grad Transfer>" + name + " CB " + teamCBs.get(i).name + " has announced that he will be leaving the school to attend Grad school elsewhere. He will start his search for a new school immediately.");
-                    }
-                    playersTransferring.add(teamCBs.get(i));
-                    league.addToTransferPool(teamCBs.get(i));
-                    teamCBs.remove(i);
-                }
-            }
-            ++i;
-        }
-
-        i = 0;
-        while (i < teamSs.size() && teamSs.size() > 1) {
-            int chance = 0;
-            if (Math.abs(teamSs.get(i).homeState - location) > transferYear) ++chance;
-            if (teamSs.get(i).character < dismissalRat) ++chance;
-            if (teamSs.get(i).getGamesStarted() < gradTransferMinGames) ++chance;
-            if (teamSs.get(i).year == 4) ++chance;
-            chance += teamSs.get(i).troubledTimes;
-            if (teamSs.get(i).character > gradTransferRat && teamSs.get(i).year == 4) ++chance;
-
-            if (teamSs.get(i).year > transferYear && !teamSs.get(i).isMedicalRS && teamSs.get(i).ratOvr > ratTransfer && (int) (SimRandom.nextDouble() * transferChance) < chance && !teamSs.get(i).isTransfer || teamSs.get(i).troubledTimes > SimRandom.nextDouble() * dismissalChance) {
-                if (teamSs.get(i) != teamSs.get(0) && teamSs.get(i) != teamSs.get(1)) {
-                    teamSs.get(i).isTransfer = true;
-                    if (teamSs.get(i).troubledTimes > 0) {
-                        league.addNewsStory(league.currentWeek + 1,name + " Player Dismissed>Following several incidents, " + name + " has dismissed S " + teamSs.get(i).name + ". The player will have to sit out a year if he chooses to transfer to a new program.");
-                        teamSs.get(i).character += (int) (SimRandom.nextDouble() * 15);
-                        adjustDisciplineScore(3);
-                    }
-                    if (teamSs.get(i).character > gradTransferRat && teamSs.get(i).year == 4) {
-                        teamSs.get(i).isTransfer = false;
-                        teamSs.get(i).isGradTransfer = true;
-                        league.addNewsStory(league.currentWeek + 1,name + " Grad Transfer>" + name + " S " + teamSs.get(i).name + " has announced that he will be leaving the school to attend Grad school elsewhere. He will start his search for a new school immediately.");
-                    }
-                    playersTransferring.add(teamSs.get(i));
-                    league.addToTransferPool(teamSs.get(i));
-                    teamSs.remove(i);
-                }
-            }
-            ++i;
-        }
-
-        ArrayList<Player> players = getAllPlayers();
-
-        for (int p = 0; p < players.size(); p++) {
-            if (players.get(p).year >= 4) {
-                players.get(p).year = 4;
-            }
+        TransferPortal.collectEntrants(this);
+        for (Player p : getAllPlayers()) {
+            p.year = Math.min(4, p.year);
         }
     }
-
 
     /** Position order of the {@code int[10]} recruit-need arrays. */
     public static final String[] RECRUIT_POSITIONS = {"QB", "RB", "WR", "TE", "OL", "K", "DL", "LB", "CB", "S"};
@@ -2901,6 +2571,22 @@ public class Team {
             if (RECRUIT_POSITIONS[i].equals(pos)) return i;
         }
         return -1;
+    }
+
+    /** Starters at {@code RECRUIT_POSITIONS[i]}. */
+    int startersAt(int i) {
+        switch (i) {
+            case 0: return startersQB;
+            case 1: return startersRB;
+            case 2: return startersWR;
+            case 3: return startersTE;
+            case 4: return startersOL;
+            case 5: return startersK;
+            case 6: return startersDL;
+            case 7: return startersLB;
+            case 8: return startersCB;
+            default: return startersS;
+        }
     }
 
     /** How many play {@code RECRUIT_POSITIONS[i]} (starters + rotation subs); weights the class top-up. */
@@ -5754,6 +5440,27 @@ public class Team {
     }
 
     /**
+     * Puts this very player on the roster, whatever his position. {@link #addPlayer}
+     * copies him into a new object, which a portal move must not do: his stats,
+     * awards and anything still holding him have to follow him.
+     */
+    void adoptPlayer(Player p) {
+        switch (p.position) {
+            case "QB": addPlayerQB((PlayerQB) p); break;
+            case "RB": addPlayerRB((PlayerRB) p); break;
+            case "WR": addPlayerWR((PlayerWR) p); break;
+            case "TE": addPlayerTE((PlayerTE) p); break;
+            case "OL": addPlayerOL((PlayerOL) p); break;
+            case "K": addPlayerK((PlayerK) p); break;
+            case "DL": addPlayerDL((PlayerDL) p); break;
+            case "LB": addPlayerLB((PlayerLB) p); break;
+            case "CB": addPlayerCB((PlayerCB) p); break;
+            case "S": addPlayerS((PlayerS) p); break;
+            default: throw new IllegalArgumentException("Unknown position " + p.position);
+        }
+    }
+
+    /**
      * Get an unmodifiable view of RBs on the team.
      * Use {@link #addPlayerRB(PlayerRB)} to add players.
      */
@@ -5968,6 +5675,11 @@ public class Team {
         if (player != null) {
             playersTransferring.add(player);
         }
+    }
+
+    /** Takes a player who came back from the portal off the departures list. */
+    void removePlayerTransferring(Player player) {
+        playersTransferring.removeIf(p -> p == player);
     }
 
     /**
@@ -6291,9 +6003,6 @@ public class Team {
     public int getHoFCount() { return HoFCount; }
     public void setHoFCount(int count) { this.HoFCount = count; }
     public void incrementHoFCount() { HoFCount++; }
-    public int getQbTransferNum() { return qbtransferNum; }
-    public void setQbTransferNum(int n) { this.qbtransferNum = n; }
-    public void incrementQbTransferNum() { qbtransferNum++; }
 
     // -------------------------------------------------------------------------
     // End encapsulated field accessors

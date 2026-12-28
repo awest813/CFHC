@@ -2,6 +2,9 @@ package desktop;
 
 import positions.Player;
 import simulation.League;
+import simulation.TransferPortal;
+import simulation.TransferPortalView;
+import simulation.TransferSummaryLine;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -31,25 +34,24 @@ import java.util.Locale;
  */
 public class TransferPortalDialog extends JDialog {
 
-    private static final String[] POS_FILTERS = {
-            "All Positions", "QB", "RB", "WR", "TE", "OL", "K", "DL", "LB", "CB", "S"
-    };
-
-    private static final String[] COLUMNS = {"Pos", "Name", "OVR", "Yr", "Original Team"};
+    private static final String[] COLUMNS = {"Pos", "Name", "OVR", "Yr", "From", "Why", "Role", "Interest", "Offer"};
+    private static final String[] CLOSED_COLUMNS = {"Pos", "Name", "OVR", "Yr", "From", "Why"};
+    private static final String[] RESULT_COLUMNS = {"Pos", "Name", "OVR", "New School"};
 
     private final League league;
     private DefaultTableModel tableModel;
-    private List<Player> allPlayers;
+    private final TransferPortalView view;
+    private List<Player> shown = new ArrayList<>();
 
     public TransferPortalDialog(JFrame owner, League league) {
         super(owner, league != null ? league.getYear() + " Transfer Portal" : "Transfer Portal", true);
         this.league = league;
-        setSize(900, 680);
+        this.view = new TransferPortalView(league);
+        setSize(1000, 720);
         setLayout(new BorderLayout());
         DesktopTheme.styleDialogContentPane(getContentPane());
         DesktopTheme.applyWindowIcon(this);
 
-        collectPlayers();
         buildContent();
     }
 
@@ -77,27 +79,6 @@ public class TransferPortalDialog extends JDialog {
         return text.trim();
     }
 
-    private void collectPlayers() {
-        allPlayers = new ArrayList<>();
-        if (league == null) {
-            return;
-        }
-        addAll(allPlayers, league.getTransferQBs());
-        addAll(allPlayers, league.getTransferRBs());
-        addAll(allPlayers, league.getTransferWRs());
-        addAll(allPlayers, league.getTransferTEs());
-        addAll(allPlayers, league.getTransferOLs());
-        addAll(allPlayers, league.getTransferKs());
-        addAll(allPlayers, league.getTransferDLs());
-        addAll(allPlayers, league.getTransferLBs());
-        addAll(allPlayers, league.getTransferCBs());
-        addAll(allPlayers, league.getTransferSs());
-    }
-
-    private <T extends Player> void addAll(List<Player> dest, List<T> src) {
-        if (src != null) dest.addAll(src);
-    }
-
     private void buildContent() {
         JPanel north = new JPanel(new BorderLayout());
         north.setOpaque(true);
@@ -120,7 +101,7 @@ public class TransferPortalDialog extends JDialog {
         posLabel.setForeground(DesktopTheme.accentBlue());
         topBar.add(posLabel);
 
-        JComboBox<String> filterBox = new JComboBox<>(POS_FILTERS);
+        JComboBox<String> filterBox = new JComboBox<>(view.filters());
         filterBox.setFont(new Font("SansSerif", Font.BOLD, 13));
         filterBox.setBackground(DesktopTheme.windowBackground());
         filterBox.setForeground(DesktopTheme.textPrimary());
@@ -165,10 +146,14 @@ public class TransferPortalDialog extends JDialog {
 
         add(north, BorderLayout.NORTH);
 
-        tableModel = new DefaultTableModel(COLUMNS, 0) {
+        // Once the portal has resolved it is empty: list where everyone went instead.
+        final List<TransferSummaryLine> results = view.players(null).isEmpty() && league != null
+                ? TransferSummaryLine.parse(league.sumTransfers) : new ArrayList<>();
+        final boolean showResults = TransferSummaryLine.playerCount(results) > 0;
+        tableModel = new DefaultTableModel(showResults ? RESULT_COLUMNS : view.open() ? COLUMNS : CLOSED_COLUMNS, 0) {
             @Override public boolean isCellEditable(int r, int c) { return false; }
             @Override public Class<?> getColumnClass(int col) {
-                return col == 2 || col == 3 ? Integer.class : String.class;
+                return col == 2 ? Integer.class : String.class;
             }
         };
 
@@ -186,20 +171,17 @@ public class TransferPortalDialog extends JDialog {
         DesktopTheme.installBroadcastHeader(table);
         DesktopTheme.compactColumn(table, 0, 56);
         DesktopTheme.compactColumn(table, 2, 64);
-        DesktopTheme.compactColumn(table, 3, 56);
+        if (!showResults) DesktopTheme.compactColumn(table, 3, 72);
+        if (!showResults && view.open()) DesktopTheme.compactColumn(table, 8, 64);
+        table.setSelectionMode(javax.swing.ListSelectionModel.SINGLE_SELECTION);
 
         table.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
                 if (e.getClickCount() == 2) {
                     int row = table.rowAtPoint(e.getPoint());
-                    if (row >= 0) {
-                        String name = (String) table.getValueAt(row, 1);
-                        String teamName = (String) table.getValueAt(row, 4);
-                        Player player = PlayerSearch.findInLeague(league, name, teamName);
-                        if (player != null) {
-                            PlayerDetailView.show(TransferPortalDialog.this, player);
-                        }
+                    if (row >= 0 && !showResults) {
+                        PlayerDetailView.show(TransferPortalDialog.this, shown.get(table.convertRowIndexToModel(row)));
                     }
                 }
             }
@@ -221,7 +203,10 @@ public class TransferPortalDialog extends JDialog {
         bottom.setBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, DesktopTheme.borderSubtle()));
         bottom.setPreferredSize(new Dimension(0, 80));
 
-        JLabel hintLabel = new JLabel("Portal registry lists available prospects. Double-click any row to view player details.");
+        final String hint = showResults ? "This year's transfers and where they went."
+                : view.open() ? "Select a player to make an offer. Players decide when you advance. Double-click for details."
+                : "Double-click any row to view player details.";
+        JLabel hintLabel = new JLabel(hint);
         hintLabel.setFont(new Font("SansSerif", Font.ITALIC, 11));
         hintLabel.setForeground(DesktopTheme.textSecondary());
         hintLabel.setBorder(BorderFactory.createEmptyBorder(0, 30, 0, 0));
@@ -233,40 +218,70 @@ public class TransferPortalDialog extends JDialog {
 
         JPanel closePanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 30, 20));
         closePanel.setOpaque(false);
+        JButton offerBtn = DesktopTheme.createGlassButton("MAKE OFFER", DesktopTheme.emerald());
+        offerBtn.setEnabled(false);
+        if (view.open()) closePanel.add(offerBtn);
         closePanel.add(closeBtn);
         bottom.add(closePanel, BorderLayout.EAST);
         add(bottom, BorderLayout.SOUTH);
 
         Runnable applyFilter = () -> {
-            String posFilter = (String) filterBox.getSelectedItem();
             tableModel.setRowCount(0);
-            int count = 0;
-            for (Player p : allPlayers) {
-                if (posFilter == null || posFilter.equals("All Positions")
-                        || posFilter.equals(p.position)) {
-                    tableModel.addRow(playerRow(p));
-                    count++;
+            if (showResults) {
+                for (TransferSummaryLine line : results) {
+                    if (line.section || !matches((String) filterBox.getSelectedItem(), line.position)) continue;
+                    tableModel.addRow(new Object[]{line.position, line.name, Integer.valueOf(line.overall), line.destination});
                 }
+                countLabel.setText("  " + tableModel.getRowCount() + " TRANSFERS");
+                return;
             }
-            countLabel.setText("  " + count + (count == 1 ? " PROSPECT" : " PROSPECTS") + " IN PORTAL");
+            shown = view.players((String) filterBox.getSelectedItem());
+            for (Player p : shown) {
+                tableModel.addRow(playerRow(p));
+            }
+            countLabel.setText(shown.isEmpty() && view.players(null).isEmpty() ? "  THE PORTAL IS EMPTY"
+                    : "  " + shown.size() + (shown.size() == 1 ? " PLAYER" : " PLAYERS")
+                    + (view.open() ? "  \u00b7  " + view.offersLine().toUpperCase(Locale.ROOT) : ""));
         };
-
+        Runnable updateOffer = () -> {
+            int row = table.getSelectedRow();
+            Player p = row < 0 || showResults ? null : shown.get(table.convertRowIndexToModel(row));
+            String action = p == null ? null : view.offerAction(p);
+            offerBtn.setEnabled(action != null);
+            offerBtn.setText(action == null ? "MAKE OFFER" : action.toUpperCase(Locale.ROOT));
+            hintLabel.setText(p == null || !view.open() ? hint : view.offerNote(p));
+        };
+        offerBtn.addActionListener(e -> {
+            int row = table.getSelectedRow();
+            if (row < 0) return;
+            int modelRow = table.convertRowIndexToModel(row);
+            Player p = shown.get(modelRow);
+            view.toggleOffer(p);
+            applyFilter.run();
+            int viewRow = table.convertRowIndexToView(modelRow);
+            table.setRowSelectionInterval(viewRow, viewRow);
+            updateOffer.run();
+        });
+        table.getSelectionModel().addListSelectionListener(e -> updateOffer.run());
         filterBox.addActionListener(e -> applyFilter.run());
         applyFilter.run();
+    }
 
-        if (allPlayers.isEmpty()) {
-            tableModel.setRowCount(0);
-            countLabel.setText("  THE PORTAL IS EMPTY");
-        }
+    private static boolean matches(String filter, String position) {
+        return filter == null || filter.equals(TransferPortalView.FILTER_ALL) || filter.equals(position);
     }
 
     private String yearLabel() {
         return league != null ? String.valueOf(league.getYear()) : "Transfer";
     }
 
-    private static Object[] playerRow(Player p) {
-        String teamName = p.team != null ? p.team.getName().toUpperCase(Locale.ROOT) : "UNKNOWN";
-        return new Object[]{p.position, p.name, p.ratOvr, p.year, teamName};
+    private Object[] playerRow(Player p) {
+        String from = p.team != null ? p.team.getName() : "Unknown";
+        if (!view.open()) {
+            return new Object[]{p.position, p.name, p.ratOvr, p.getYrStr(), from, view.reason(p)};
+        }
+        return new Object[]{p.position, p.name, p.ratOvr, p.getYrStr(), from, view.reason(p),
+                TransferPortal.roleLabel(league, p), view.interest(p).label(), view.hasOffer(p) ? "Out" : ""};
     }
 
     public static void show(JFrame owner, League league) {

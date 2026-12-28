@@ -72,6 +72,7 @@
 
     <!-- Transfer portal / player search -->
     <string name="dlg_portal_mode">Mode</string>
+    <string name="dlg_portal_no_match">Nobody in the portal matches this filter.</string>
     <string name="dlg_portal_empty">No transfers currently in the portal.</string>
     <string name="dlg_search_filters">Filters</string>
 

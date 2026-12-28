@@ -1182,6 +1182,12 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     }
 
     @Override
+    public void showPortalOpen() {
+        if (bulkRunning) return;
+        transfers();
+    }
+
+    @Override
     public void showRealignmentSummary() {
         if (bulkQueueDialog(this::showRealignmentSummary)) return;
         String news = simLeague.newsRealignment;
@@ -2591,36 +2597,22 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     @Override
     public void transferPlayer(final Player p) {
         if (bulkQueueDialog(() -> transferPlayer(p))) return;
+        // A bulk run shows this late: the request lapses once recruiting starts.
+        if (!simulation.TransferPortal.isWaiting(simLeague, p)) return;
         PlayerProfileSnapshot snapshot = PlayerProfileSnapshot.fromPlayer(p);
 
         AlertDialog.Builder builder = Dialogs.builder(this);
-        builder.setTitle(p.getTransferStatusMessage() + " Request")
+        builder.setTitle("Transfer Request  \u00b7  " + simulation.TransferPortal.roleLabel(simLeague, p))
                 .setView(getLayoutInflater().inflate(R.layout.player_profile, null, false));
 
-
-        builder.setPositiveButton("Accept", new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                // Perform action on click
-                simLeague.userTransfers = simLeague.userTransfers + p.position + " " + p.getName() + " " + p.getYrStr() + " Ovr: " + p.ratOvr + " (" + p.team.getName() + ")\n";
-                simLeague.sumTransfers = simLeague.sumTransfers + p.ratOvr + " " + p.position + " " + p.getName() + " [" + p.getTransferStatus() + "] " + userTeam.getName() + " (" + p.team.getAbbr() + ")";
-                p.team = userTeam;
-                userTeam.addPlayer(p);
-                //refresh homepage
-                resetUI();
-            }
+        builder.setPositiveButton("Accept", (dialog, which) -> {
+            simulation.TransferPortal.accept(simLeague, p);
+            resetUI();
         });
-        builder.setNegativeButton("Decline", new DialogInterface.OnClickListener() {
-            @Override
-            public void onClick(DialogInterface dialog, int which) {
-                // Perform action on click
-                //refresh homepage
-                p.isTransfer = false;
-                p.team.addPlayer(p);
-                resetUI();
-            }
+        builder.setNegativeButton("Decline", (dialog, which) -> {
+            simulation.TransferPortal.decline(simLeague, p);
+            resetUI();
         });
-
 
         AlertDialog dialog = builder.create(); dialog.setCancelable(false);
         showImmersive(dialog);

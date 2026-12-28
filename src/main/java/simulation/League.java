@@ -237,7 +237,12 @@ public class League {
     // Package-private transfer / class tracking — use getUserTransferList(), getFreshmen()/addFreshman(),
     // getRedshirts()/addRedshirt().
     ArrayList<String> transfersList;
+    /** Portal players asking to join the user's team (see {@link TransferPortal#accept}). */
     ArrayList<Player> userTransferList;
+    /** Why each player in the portal is there. */
+    final java.util.IdentityHashMap<Player, TransferPortal.Reason> portalReasons = new java.util.IdentityHashMap<>();
+    /** The user's open portal offers. */
+    ArrayList<Player> portalOffers = new ArrayList<>();
     ArrayList<Player> freshmen;
     ArrayList<Player> redshirts;
     public String[] bowlNames;
@@ -5453,532 +5458,24 @@ public class League {
         return ovrs[k - n] < transfer.ratOvr;
     }
 
-    //Transfer players from the available transfer lists
+    /** The transfer-portal step: see {@link TransferPortal}. */
     public void transferPlayers(GameUiBridge mainAct) {
-        GameUiBridge bridge = bridgeOrNoOp(mainAct);
-        final Team user = userTeam;
         Collections.sort(teamList, new CompTeamPoll());
-        int rand;
-        int max = teamList.size() - 1;
-        int min = 0;
-
-        //Transfer List Summary Builder
-        transfersList = new ArrayList<>();
-
-        //User Transfer Pop Up Dialog Builder
-        userTransfers = "";
-        StringBuilder tOut = new StringBuilder();
-        tOut.append("Transfers Out:\n\n");
-
-        for (int loc = 1; loc < 4; ++loc) {
-
-            for (int i = 0; i < transferQBs.size(); ++i) {
-                rand = SimRandom.nextInt((max - min) + 1) + min;
-                for (int n = 0; n < teamList.size(); ++n) {
-                    int t = (rand + n) % teamList.size();
-                    if (wouldStart(teamList.get(t).getTeamQBs(), teamList.get(t).startersQB, transferQBs.get(i))) {
-                        if (Math.abs(teamList.get(t).getLocation() - transferQBs.get(i).getRegion()) < loc) {
-                            int qbTransfers = 0;
-                            for (int x = 0; x < teamList.get(t).getTeamQBs().size(); ++x) {
-                                if (teamList.get(t).getTeamQBs().get(x).isTransfer) qbTransfers++;
-                            }
-                            if (qbTransfers == 0 && !teamList.get(t).isUserControlled()) {
-                                newsStories.get(currentWeek + 1).add(teamList.get(t).getName() + " Transfer News>" + transferQBs.get(i).getYrStr() + " QB " + transferQBs.get(i).name + "(" + transferQBs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ". He was previously enrolled at " +
-                                        transferQBs.get(i).team.getAbbr() + " .");
-                                newsHeadlines.add(transferQBs.get(i).getYrStr() + " QB " + transferQBs.get(i).name + " (" + transferQBs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ".");
-                                
-                                if (transferQBs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                                    tOut.append(transferQBs.get(i).position + " " + transferQBs.get(i).name + ", " + transferQBs.get(i).getYrStr() + "  Ovr: " + transferQBs.get(i).ratOvr + " (" + teamList.get(t).getName() + ")\n\n");
-                                }
-                                transfersList.add(transferQBs.get(i).ratOvr + " " + transferQBs.get(i).position + " " + transferQBs.get(i).name + " [" + transferQBs.get(i).getTransferStatus() + "] " + teamList.get(t).getName() + " (" + transferQBs.get(i).team.getAbbr() + ")");
-                                teamList.get(t).addPlayerQB(transferQBs.get(i));
-                                transferQBs.remove(i);
-                                --i;
-                                break;
-                            } else if (teamList.get(t).isUserControlled() && user != null && user.getQbTransferNum() == 0) {
-                                // Offered to the user only when the user's own program is the
-                                // fit; a CPU team that already took a transfer QB used to land
-                                // here too and hand any QB to the user. Otherwise the next team
-                                // in line is tried, or he stays in the portal.
-                                user.incrementQbTransferNum();
-                                bridge.transferPlayer(transferQBs.get(i));
-                                transferQBs.remove(i);
-                                --i;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            for (int i = 0; i < transferRBs.size(); ++i) {
-                rand = SimRandom.nextInt((max - min) + 1) + min;
-                for (int n = 0; n < teamList.size(); ++n) {
-                    int t = (rand + n) % teamList.size();
-                    if (wouldStart(teamList.get(t).getTeamRBs(), teamList.get(t).startersRB, transferRBs.get(i))) {
-                        if (Math.abs(teamList.get(t).getLocation() - transferRBs.get(i).getRegion()) < loc) {
-                            if (!teamList.get(t).isUserControlled()) {
-                                newsStories.get(currentWeek + 1).add(teamList.get(t).getName() + " Transfer News>" + transferRBs.get(i).getYrStr() + " RB " + transferRBs.get(i).name + "(" + transferRBs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ". He was previously enrolled at " +
-                                        transferRBs.get(i).team.getAbbr() + " .");
-                                newsHeadlines.add(transferRBs.get(i).getYrStr() + " RB " + transferRBs.get(i).name + " (" + transferRBs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ".");
-
-                                if (transferRBs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                                    tOut.append(transferRBs.get(i).position + " " + transferRBs.get(i).name + ", " + transferRBs.get(i).getYrStr() + "  Ovr: " + transferRBs.get(i).ratOvr + " (" + teamList.get(t).getName() + ")\n\n");
-                                }
-                                transfersList.add(transferRBs.get(i).ratOvr + " " + transferRBs.get(i).position + " " + transferRBs.get(i).name + " [" + transferRBs.get(i).getTransferStatus() + "] " + teamList.get(t).getName() + " (" + transferRBs.get(i).team.getAbbr() + ")");
-                                teamList.get(t).addPlayerRB(transferRBs.get(i));
-                                transferRBs.remove(i);
-                                --i;
-                                break;
-                            } else if (user != null) {
-                                bridge.transferPlayer(transferRBs.get(i));
-                                transferRBs.remove(i);
-                                --i;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            for (int i = 0; i < transferWRs.size(); ++i) {
-                rand = SimRandom.nextInt((max - min) + 1) + min;
-                for (int n = 0; n < teamList.size(); ++n) {
-                    int t = (rand + n) % teamList.size();
-                    if (wouldStart(teamList.get(t).getTeamWRs(), teamList.get(t).startersWR, transferWRs.get(i))) {
-                        if (Math.abs(teamList.get(t).getLocation() - transferWRs.get(i).getRegion()) < loc) {
-                            if (!teamList.get(t).isUserControlled()) {
-                                newsStories.get(currentWeek + 1).add(teamList.get(t).getName() + " Transfer News>" + transferWRs.get(i).getYrStr() + " WR " + transferWRs.get(i).name + "(" + transferWRs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ". He was previously enrolled at " +
-                                        transferWRs.get(i).team.getAbbr() + " .");
-                                newsHeadlines.add(transferWRs.get(i).getYrStr() + " WR " + transferWRs.get(i).name + " (" + transferWRs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ".");
-
-                                if (transferWRs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                                    tOut.append(transferWRs.get(i).position + " " + transferWRs.get(i).name + ", " + transferWRs.get(i).getYrStr() + "  Ovr: " + transferWRs.get(i).ratOvr + " (" + teamList.get(t).getName() + ")\n\n");
-                                }
-                                transfersList.add(transferWRs.get(i).ratOvr + " " + transferWRs.get(i).position + " " + transferWRs.get(i).name + " [" + transferWRs.get(i).getTransferStatus() + "] " + teamList.get(t).getName() + " (" + transferWRs.get(i).team.getAbbr() + ")");
-                                teamList.get(t).addPlayerWR(transferWRs.get(i));
-                                transferWRs.remove(i);
-                                --i;
-                                break;
-                            } else if (user != null) {
-                                bridge.transferPlayer(transferWRs.get(i));
-                                transferWRs.remove(i);
-                                --i;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            for (int i = 0; i < transferTEs.size(); ++i) {
-                rand = SimRandom.nextInt((max - min) + 1) + min;
-                for (int n = 0; n < teamList.size(); ++n) {
-                    int t = (rand + n) % teamList.size();
-                    if (wouldStart(teamList.get(t).getTeamTEs(), teamList.get(t).startersTE, transferTEs.get(i))) {
-                        if (Math.abs(teamList.get(t).getLocation() - transferTEs.get(i).getRegion()) < loc) {
-                            if (!teamList.get(t).isUserControlled()) {
-                                newsStories.get(currentWeek + 1).add(teamList.get(t).getName() + " Transfer News>" + transferTEs.get(i).getYrStr() + " TE " + transferTEs.get(i).name + "(" + transferTEs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ". He was previously enrolled at " +
-                                        transferTEs.get(i).team.getAbbr() + " .");
-                                newsHeadlines.add(transferTEs.get(i).getYrStr() + " TE " + transferTEs.get(i).name + " (" + transferTEs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ".");
-
-                                if (transferTEs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                                    tOut.append(transferTEs.get(i).position + " " + transferTEs.get(i).name + ", " + transferTEs.get(i).getYrStr() + "  Ovr: " + transferTEs.get(i).ratOvr + " (" + teamList.get(t).getName() + ")\n\n");
-                                }
-                                transfersList.add(transferTEs.get(i).ratOvr + " " + transferTEs.get(i).position + " " + transferTEs.get(i).name + " [" + transferTEs.get(i).getTransferStatus() + "] " + teamList.get(t).getName() + " (" + transferTEs.get(i).team.getAbbr() + ")");
-                                teamList.get(t).addPlayerTE(transferTEs.get(i));
-                                transferTEs.remove(i);
-                                --i;
-                                break;
-                            } else if (user != null) {
-                                bridge.transferPlayer(transferTEs.get(i));
-                                transferTEs.remove(i);
-                                --i;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            for (int i = 0; i < transferOLs.size(); ++i) {
-                rand = SimRandom.nextInt((max - min) + 1) + min;
-                for (int n = 0; n < teamList.size(); ++n) {
-                    int t = (rand + n) % teamList.size();
-                    // Need (short on OL or an upgrade) and region both apply; && bound tighter
-                    // than ||, so any team short on OL took a lineman from anywhere.
-                    if ((wouldStart(teamList.get(t).getTeamOLs(), teamList.get(t).startersOL, transferOLs.get(i))) && Math.abs(teamList.get(t).getLocation() - transferOLs.get(i).getRegion()) < loc) {
-                        if (!teamList.get(t).isUserControlled()) {
-                            newsStories.get(currentWeek + 1).add(teamList.get(t).getName() + " Transfer News>" + transferOLs.get(i).getYrStr() + " OL " + transferOLs.get(i).name + "(" + transferOLs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ". He was previously enrolled at " +
-                                    transferOLs.get(i).team.getAbbr() + " .");
-                            newsHeadlines.add(transferOLs.get(i).getYrStr() + " OL " + transferOLs.get(i).name + " (" + transferOLs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ".");
-
-                            if (transferOLs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                                tOut.append(transferOLs.get(i).position + " " + transferOLs.get(i).name + ", " + transferOLs.get(i).getYrStr() + "  Ovr: " + transferOLs.get(i).ratOvr + " (" + teamList.get(t).getName() + ")\n\n");
-                            }
-                            transfersList.add(transferOLs.get(i).ratOvr + " " + transferOLs.get(i).position + " " + transferOLs.get(i).name + " [" + transferOLs.get(i).getTransferStatus() + "] " + teamList.get(t).getName() + " (" + transferOLs.get(i).team.getAbbr() + ")");
-                            teamList.get(t).addPlayerOL(transferOLs.get(i));
-                            transferOLs.remove(i);
-                            --i;
-                            break;
-                        } else if (user != null) {
-                            bridge.transferPlayer(transferOLs.get(i));
-                            transferOLs.remove(i);
-                            --i;
-                            break;
-                        }
-                    }
-                }
-            }
-
-            for (int i = 0; i < transferKs.size(); ++i) {
-                rand = SimRandom.nextInt((max - min) + 1) + min;
-                for (int n = 0; n < teamList.size(); ++n) {
-                    int t = (rand + n) % teamList.size();
-                    if (wouldStart(teamList.get(t).getTeamKs(), teamList.get(t).startersK, transferKs.get(i))) {
-                        if (Math.abs(teamList.get(t).getLocation() - transferKs.get(i).getRegion()) < loc) {
-                            if (!teamList.get(t).isUserControlled()) {
-                                newsStories.get(currentWeek + 1).add(teamList.get(t).getName() + " Transfer News>" + transferKs.get(i).getYrStr() + " K " + transferKs.get(i).name + "(" + transferKs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ". He was previously enrolled at " +
-                                        transferKs.get(i).team.getAbbr() + " .");
-                                newsHeadlines.add(transferKs.get(i).getYrStr() + " K " + transferKs.get(i).name + " (" + transferKs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ".");
-
-                                if (transferKs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                                    tOut.append(transferKs.get(i).position + " " + transferKs.get(i).name + ", " + transferKs.get(i).getYrStr() + "  Ovr: " + transferKs.get(i).ratOvr + " (" + teamList.get(t).getName() + ")\n\n");
-                                }
-                                transfersList.add(transferKs.get(i).ratOvr + " " + transferKs.get(i).position + " " + transferKs.get(i).name + " [" + transferKs.get(i).getTransferStatus() + "] " + teamList.get(t).getName() + " (" + transferKs.get(i).team.getAbbr() + ")");
-                                teamList.get(t).addPlayerK(transferKs.get(i));
-                                transferKs.remove(i);
-                                --i;
-                                break;
-                            } else if (user != null) {
-                                bridge.transferPlayer(transferKs.get(i));
-                                transferKs.remove(i);
-                                --i;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            for (int i = 0; i < transferDLs.size(); ++i) {
-                rand = SimRandom.nextInt((max - min) + 1) + min;
-                for (int n = 0; n < teamList.size(); ++n) {
-                    int t = (rand + n) % teamList.size();
-                    if (wouldStart(teamList.get(t).getTeamDLs(), teamList.get(t).startersDL, transferDLs.get(i))) {
-                        if (Math.abs(teamList.get(t).getLocation() - transferDLs.get(i).getRegion()) < loc) {
-                            if (!teamList.get(t).isUserControlled()) {
-                                newsStories.get(currentWeek + 1).add(teamList.get(t).getName() + " Transfer News>" + transferDLs.get(i).getYrStr() + " DL " + transferDLs.get(i).name + "(" + transferDLs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ". He was previously enrolled at " +
-                                        transferDLs.get(i).team.getAbbr() + " .");
-                                newsHeadlines.add(transferDLs.get(i).getYrStr() + " DL " + transferDLs.get(i).name + " (" + transferDLs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ".");
-
-                                if (transferDLs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                                    tOut.append(transferDLs.get(i).position + " " + transferDLs.get(i).name + ", " + transferDLs.get(i).getYrStr() + "  Ovr: " + transferDLs.get(i).ratOvr + " (" + teamList.get(t).getName() + ")\n\n");
-                                }
-                                transfersList.add(transferDLs.get(i).ratOvr + " " + transferDLs.get(i).position + " " + transferDLs.get(i).name + " [" + transferDLs.get(i).getTransferStatus() + "] " + teamList.get(t).getName() + " (" + transferDLs.get(i).team.getAbbr() + ")");
-                                teamList.get(t).addPlayerDL(transferDLs.get(i));
-                                transferDLs.remove(i);
-                                --i;
-                                break;
-                            } else if (user != null) {
-                                bridge.transferPlayer(transferDLs.get(i));
-                                transferDLs.remove(i);
-                                --i;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            for (int i = 0; i < transferLBs.size(); ++i) {
-                rand = SimRandom.nextInt((max - min) + 1) + min;
-                for (int n = 0; n < teamList.size(); ++n) {
-                    int t = (rand + n) % teamList.size();
-                    if (wouldStart(teamList.get(t).getTeamLBs(), teamList.get(t).startersLB, transferLBs.get(i))) {
-                        if (Math.abs(teamList.get(t).getLocation() - transferLBs.get(i).getRegion()) < loc) {
-                            if (!teamList.get(t).isUserControlled()) {
-                                newsStories.get(currentWeek + 1).add(teamList.get(t).getName() + " Transfer News>" + transferLBs.get(i).getYrStr() + " LB " + transferLBs.get(i).name + "(" + transferLBs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ". He was previously enrolled at " +
-                                        transferLBs.get(i).team.getAbbr() + " .");
-                                newsHeadlines.add(transferLBs.get(i).getYrStr() + " LB " + transferLBs.get(i).name + " (" + transferLBs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ".");
-
-                                if (transferLBs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                                    tOut.append(transferLBs.get(i).position + " " + transferLBs.get(i).name + ", " + transferLBs.get(i).getYrStr() + "  Ovr: " + transferLBs.get(i).ratOvr + " (" + teamList.get(t).getName() + ")\n\n");
-                                }
-                                transfersList.add(transferLBs.get(i).ratOvr + " " + transferLBs.get(i).position + " " + transferLBs.get(i).name + " [" + transferLBs.get(i).getTransferStatus() + "] " + teamList.get(t).getName() + " (" + transferLBs.get(i).team.getAbbr() + ")");
-                                teamList.get(t).addPlayerLB(transferLBs.get(i));
-                                transferLBs.remove(i);
-                                --i;
-                                break;
-                            } else if (user != null) {
-                                bridge.transferPlayer(transferLBs.get(i));
-                                transferLBs.remove(i);
-                                --i;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            for (int i = 0; i < transferCBs.size(); ++i) {
-                rand = SimRandom.nextInt((max - min) + 1) + min;
-                for (int n = 0; n < teamList.size(); ++n) {
-                    int t = (rand + n) % teamList.size();
-                    if (wouldStart(teamList.get(t).getTeamCBs(), teamList.get(t).startersCB, transferCBs.get(i))) {
-                        if (Math.abs(teamList.get(t).getLocation() - transferCBs.get(i).getRegion()) < loc) {
-                            if (!teamList.get(t).isUserControlled()) {
-                                newsStories.get(currentWeek + 1).add(teamList.get(t).getName() + " Transfer News>" + transferCBs.get(i).getYrStr() + " CB " + transferCBs.get(i).name + "(" + transferCBs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ". He was previously enrolled at " +
-                                        transferCBs.get(i).team.getAbbr() + " .");
-                                newsHeadlines.add(transferCBs.get(i).getYrStr() + " CB " + transferCBs.get(i).name + " (" + transferCBs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ".");
-
-                                if (transferCBs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                                    tOut.append(transferCBs.get(i).position + " " + transferCBs.get(i).name + ", " + transferCBs.get(i).getYrStr() + "  Ovr: " + transferCBs.get(i).ratOvr + " (" + teamList.get(t).getName() + ")\n\n");
-                                }
-                                transfersList.add(transferCBs.get(i).ratOvr + " " + transferCBs.get(i).position + " " + transferCBs.get(i).name + " [" + transferCBs.get(i).getTransferStatus() + "] " + teamList.get(t).getName() + " (" + transferCBs.get(i).team.getAbbr() + ")");
-                                teamList.get(t).addPlayerCB(transferCBs.get(i));
-                                transferCBs.remove(i);
-                                --i;
-                                break;
-                            } else if (user != null) {
-                                bridge.transferPlayer(transferCBs.get(i));
-                                transferCBs.remove(i);
-                                --i;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-
-            for (int i = 0; i < transferSs.size(); ++i) {
-                rand = SimRandom.nextInt((max - min) + 1) + min;
-                for (int n = 0; n < teamList.size(); ++n) {
-                    int t = (rand + n) % teamList.size();
-                    if (wouldStart(teamList.get(t).getTeamSs(), teamList.get(t).startersS, transferSs.get(i))) {
-                        if (Math.abs(teamList.get(t).getLocation() - transferSs.get(i).getRegion()) < loc) {
-                            if (!teamList.get(t).isUserControlled()) {
-                                newsStories.get(currentWeek + 1).add(teamList.get(t).getName() + " Transfer News>" + transferSs.get(i).getYrStr() + " S " + transferSs.get(i).name + "(" + transferSs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ". He was previously enrolled at " +
-                                        transferSs.get(i).team.getAbbr() + " .");
-                                newsHeadlines.add(transferSs.get(i).getYrStr() + " S " + transferSs.get(i).name + " (" + transferSs.get(i).ratOvr + ") has announced his transfer to " + teamList.get(t).getName() + ".");
-
-                                if (transferSs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                                    tOut.append(transferSs.get(i).position + " " + transferSs.get(i).name + ", " + transferSs.get(i).getYrStr() + "  Ovr: " + transferSs.get(i).ratOvr + " (" + teamList.get(t).getName() + ")\n\n");
-                                }
-                                transfersList.add(transferSs.get(i).ratOvr + " " + transferSs.get(i).position + " " + transferSs.get(i).name + " [" + transferSs.get(i).getTransferStatus() + "] " + teamList.get(t).getName() + " (" + transferSs.get(i).team.getAbbr() + ")");
-                                teamList.get(t).addPlayerS(transferSs.get(i));
-                                transferSs.remove(i);
-                                --i;
-                                break;
-                            } else if (user != null) {
-                                bridge.transferPlayer(transferSs.get(i));
-                                transferSs.remove(i);
-                                --i;
-                                break;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        //Unmatched portal players: half rejoin their old team, the rest depart for FCS/Div II (recorded in the summary)
-
-        for (int i = 0; i < transferQBs.size(); ++i) {
-            if (SimRandom.nextDouble() > .50) {
-                if (transferQBs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                    tOut.append(transferQBs.get(i).position + " " + transferQBs.get(i).name + ", " + transferQBs.get(i).getYrStr() + "  Ovr: " + transferQBs.get(i).ratOvr + " (FCS)\n\n");
-                }
-                transfersList.add(transferQBs.get(i).ratOvr + " " + transferQBs.get(i).position + " " + transferQBs.get(i).name + " (FCS)");
-                newsStories.get(currentWeek + 1).add("Transfer News>" + transferQBs.get(i).getYrStr() + " QB " + transferQBs.get(i).name + " (" + transferQBs.get(i).ratOvr + ") has left " + transferQBs.get(i).team.getName() + " for the FCS Division.");
-                transferQBs.remove(i);
-                --i;
-            } else {
-                transferQBs.get(i).isTransfer = false;
-                transferQBs.get(i).team.addPlayerQB(transferQBs.get(i));
-                transferQBs.remove(i);
-                --i;
-            }
-        }
-        for (int i = 0; i < transferRBs.size(); ++i) {
-            if (SimRandom.nextDouble() > .50) {
-                if (transferRBs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                    tOut.append(transferRBs.get(i).position + " " + transferRBs.get(i).name + ", " + transferRBs.get(i).getYrStr() + "  Ovr: " + transferRBs.get(i).ratOvr + " (FCS)\n\n");
-                }
-                transfersList.add(transferRBs.get(i).ratOvr + " " + transferRBs.get(i).position + " " + transferRBs.get(i).name + " (FCS)");
-                newsStories.get(currentWeek + 1).add("Transfer News>" + transferRBs.get(i).getYrStr() + " RB " + transferRBs.get(i).name + " (" + transferRBs.get(i).ratOvr + ") has left " + transferRBs.get(i).team.getName() + " for the FCS Division.");
-                transferRBs.remove(i);
-                --i;
-            } else {
-                transferRBs.get(i).isTransfer = false;
-                transferRBs.get(i).team.addPlayerRB(transferRBs.get(i));
-                transferRBs.remove(i);
-                --i;
-            }
-        }
-        for (int i = 0; i < transferWRs.size(); ++i) {
-            if (SimRandom.nextDouble() > .50) {
-                if (transferWRs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                    tOut.append(transferWRs.get(i).position + " " + transferWRs.get(i).name + ", " + transferWRs.get(i).getYrStr() + "  Ovr: " + transferWRs.get(i).ratOvr + " (FCS)\n\n");
-                }
-                transfersList.add(transferWRs.get(i).ratOvr + " " + transferWRs.get(i).position + " " + transferWRs.get(i).name + " (FCS)");
-                newsStories.get(currentWeek + 1).add("Transfer News>" + transferWRs.get(i).getYrStr() + " WR " + transferWRs.get(i).name + " (" + transferWRs.get(i).ratOvr + ") has left " + transferWRs.get(i).team.getName() + " for the FCS Division.");
-                transferWRs.remove(i);
-                --i;
-            } else {
-                transferWRs.get(i).isTransfer = false;
-                transferWRs.get(i).team.addPlayerWR(transferWRs.get(i));
-                transferWRs.remove(i);
-                --i;
-            }
-        }
-        for (int i = 0; i < transferTEs.size(); ++i) {
-            if (SimRandom.nextDouble() > .50) {
-                if (transferTEs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                    tOut.append(transferTEs.get(i).position + " " + transferTEs.get(i).name + ", " + transferTEs.get(i).getYrStr() + "  Ovr: " + transferTEs.get(i).ratOvr + " (FCS)\n\n");
-                }
-                transfersList.add(transferTEs.get(i).ratOvr + " " + transferTEs.get(i).position + " " + transferTEs.get(i).name + " (FCS)");
-                newsStories.get(currentWeek + 1).add("Transfer News>" + transferTEs.get(i).getYrStr() + " TE " + transferTEs.get(i).name + " (" + transferTEs.get(i).ratOvr + ") has left " + transferTEs.get(i).team.getName() + " for the FCS Division.");
-                transferTEs.remove(i);
-                --i;
-            } else {
-                transferTEs.get(i).isTransfer = false;
-                transferTEs.get(i).team.addPlayerTE(transferTEs.get(i));
-                transferTEs.remove(i);
-                --i;
-            }
-        }
-        for (int i = 0; i < transferOLs.size(); ++i) {
-            if (SimRandom.nextDouble() > .50) {
-                if (transferOLs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                    tOut.append(transferOLs.get(i).position + " " + transferOLs.get(i).name + ", " + transferOLs.get(i).getYrStr() + "  Ovr: " + transferOLs.get(i).ratOvr + " (FCS)\n\n");
-                }
-                transfersList.add(transferOLs.get(i).ratOvr + " " + transferOLs.get(i).position + " " + transferOLs.get(i).name + " (FCS)");
-                newsStories.get(currentWeek + 1).add("Transfer News>" + transferOLs.get(i).getYrStr() + " OL " + transferOLs.get(i).name + " (" + transferOLs.get(i).ratOvr + ") has left " + transferOLs.get(i).team.getName() + " for the FCS Division.");
-                transferOLs.remove(i);
-                --i;
-            } else {
-                transferOLs.get(i).isTransfer = false;
-                transferOLs.get(i).team.addPlayerOL(transferOLs.get(i));
-                transferOLs.remove(i);
-                --i;
-            }
-        }
-        for (int i = 0; i < transferKs.size(); ++i) {
-            if (SimRandom.nextDouble() > .50) {
-                if (transferKs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                    tOut.append(transferKs.get(i).position + " " + transferKs.get(i).name + ", " + transferKs.get(i).getYrStr() + "  Ovr: " + transferKs.get(i).ratOvr + " (FCS)\n\n");
-                }
-                transfersList.add(transferKs.get(i).ratOvr + " " + transferKs.get(i).position + " " + transferKs.get(i).name + " (FCS)");
-                newsStories.get(currentWeek + 1).add("Transfer News>" + transferKs.get(i).getYrStr() + " K " + transferKs.get(i).name + " (" + transferKs.get(i).ratOvr + ") has left " + transferKs.get(i).team.getName() + " for the FCS Division.");
-                transferKs.remove(i);
-                --i;
-            } else {
-                transferKs.get(i).isTransfer = false;
-                transferKs.get(i).team.addPlayerK(transferKs.get(i));
-                transferKs.remove(i);
-                --i;
-            }
-        }
-        for (int i = 0; i < transferDLs.size(); ++i) {
-            if (SimRandom.nextDouble() > .50) {
-                if (transferDLs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                    tOut.append(transferDLs.get(i).position + " " + transferDLs.get(i).name + ", " + transferDLs.get(i).getYrStr() + "  Ovr: " + transferDLs.get(i).ratOvr + " (FCS)\n\n");
-                }
-                transfersList.add(transferDLs.get(i).ratOvr + " " + transferDLs.get(i).position + " " + transferDLs.get(i).name + " (FCS)");
-                newsStories.get(currentWeek + 1).add("Transfer News>" + transferDLs.get(i).getYrStr() + " DL " + transferDLs.get(i).name + " (" + transferDLs.get(i).ratOvr + ") has left " + transferDLs.get(i).team.getName() + " for the FCS Division.");
-                transferDLs.remove(i);
-                --i;
-            } else {
-                transferDLs.get(i).isTransfer = false;
-                transferDLs.get(i).team.addPlayerDL(transferDLs.get(i));
-                transferDLs.remove(i);
-                --i;
-            }
-        }
-        for (int i = 0; i < transferLBs.size(); ++i) {
-            if (SimRandom.nextDouble() > .50) {
-                if (transferLBs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                    tOut.append(transferLBs.get(i).position + " " + transferLBs.get(i).name + ", " + transferLBs.get(i).getYrStr() + "  Ovr: " + transferLBs.get(i).ratOvr + " (FCS)\n\n");
-                }
-                transfersList.add(transferLBs.get(i).ratOvr + " " + transferLBs.get(i).position + " " + transferLBs.get(i).name + " (FCS)");
-                newsStories.get(currentWeek + 1).add("Transfer News>" + transferLBs.get(i).getYrStr() + " LB " + transferLBs.get(i).name + " (" + transferLBs.get(i).ratOvr + ") has left " + transferLBs.get(i).team.getName() + " for the FCS Division.");
-                transferLBs.remove(i);
-                --i;
-            } else {
-                transferLBs.get(i).isTransfer = false;
-                transferLBs.get(i).team.addPlayerLB(transferLBs.get(i));
-                transferLBs.remove(i);
-                --i;
-            }
-        }
-        for (int i = 0; i < transferCBs.size(); ++i) {
-            if (SimRandom.nextDouble() > .50) {
-                if (transferCBs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                    tOut.append(transferCBs.get(i).position + " " + transferCBs.get(i).name + ", " + transferCBs.get(i).getYrStr() + "  Ovr: " + transferCBs.get(i).ratOvr + " (FCS)\n\n");
-                }
-                transfersList.add(transferCBs.get(i).ratOvr + " " + transferCBs.get(i).position + " " + transferCBs.get(i).name + " (FCS)");
-                newsStories.get(currentWeek + 1).add("Transfer News>" + transferCBs.get(i).getYrStr() + " CB " + transferCBs.get(i).name + " (" + transferCBs.get(i).ratOvr + ") has left " + transferCBs.get(i).team.getName() + " for the FCS Division.");
-                transferCBs.remove(i);
-                --i;
-            } else {
-                transferCBs.get(i).isTransfer = false;
-                transferCBs.get(i).team.addPlayerCB(transferCBs.get(i));
-                transferCBs.remove(i);
-                --i;
-            }
-        }
-        for (int i = 0; i < transferSs.size(); ++i) {
-            if (SimRandom.nextDouble() > .50) {
-                if (transferSs.get(i).team.getAbbr().equals(user != null ? user.getAbbr() : "")) {
-                    tOut.append(transferSs.get(i).position + " " + transferSs.get(i).name + ", " + transferSs.get(i).getYrStr() + "  Ovr: " + transferSs.get(i).ratOvr + " (FCS)\n\n");
-                }
-                transfersList.add(transferSs.get(i).ratOvr + " " + transferSs.get(i).position + " " + transferSs.get(i).name + " (FCS)");
-                newsStories.get(currentWeek + 1).add("Transfer News>" + transferSs.get(i).getYrStr() + " S " + transferSs.get(i).name + " (" + transferSs.get(i).ratOvr + ") has left " + transferSs.get(i).team.getName() + " for the FCS Division.");
-                transferSs.remove(i);
-                --i;
-            } else {
-                transferSs.get(i).isTransfer = false;
-                transferSs.get(i).team.addPlayerS(transferSs.get(i));
-                transferSs.remove(i);
-                --i;
-            }
-        }
-
-        //Sort Teams
-        for (int i = 0; i < teamList.size(); ++i) {
-            teamList.get(i).sortPlayers();
-        }
-        
-        userTransfers = tOut.toString() + "\n\nTransfers In:\n\n";
-
-        Collections.sort(transfersList, Collections.<String>reverseOrder());
-        StringBuilder transferSum = new StringBuilder();
-
-        for (int i = 0; i < transfersList.size(); ++i) {
-            transferSum.append(transfersList.get(i) + "\n\n");
-        }
-
-        newsStories.get(currentWeek + 1).add("Transfers Summary>" + transferSum);
-        sumTransfers = "" + transferSum;
-
+        TransferPortal.resolve(this, bridgeOrNoOp(mainAct));
     }
-
-
-
 
     public void removeTransfer(Player p) {
 
-        if (p.position.equals("QB")) transferQBs.remove(p);
-        if (p.position.equals("RB")) transferRBs.remove(p);
-        if (p.position.equals("WR")) transferWRs.remove(p);
-        if (p.position.equals("TE")) transferTEs.remove(p);
-        if (p.position.equals("OL")) transferOLs.remove(p);
-        if (p.position.equals("K")) transferKs.remove(p);
-        if (p.position.equals("DL")) transferDLs.remove(p);
-        if (p.position.equals("LB")) transferLBs.remove(p);
-        if (p.position.equals("CB")) transferCBs.remove(p);
-        if (p.position.equals("S")) transferSs.remove(p);
+        if (p.position.equals("QB")) transferQBs.removeIf(q -> q == p);
+        if (p.position.equals("RB")) transferRBs.removeIf(q -> q == p);
+        if (p.position.equals("WR")) transferWRs.removeIf(q -> q == p);
+        if (p.position.equals("TE")) transferTEs.removeIf(q -> q == p);
+        if (p.position.equals("OL")) transferOLs.removeIf(q -> q == p);
+        if (p.position.equals("K")) transferKs.removeIf(q -> q == p);
+        if (p.position.equals("DL")) transferDLs.removeIf(q -> q == p);
+        if (p.position.equals("LB")) transferLBs.removeIf(q -> q == p);
+        if (p.position.equals("CB")) transferCBs.removeIf(q -> q == p);
+        if (p.position.equals("S")) transferSs.removeIf(q -> q == p);
     }
     
     
@@ -6659,6 +6156,7 @@ Then conferences can see if they want to add them to their list if the teams mee
         if (recruitPool != null && recruitPool.year() == getYear()) {
             return;
         }
+        TransferPortal.settleRequests(this);
         recruitPool = RecruitPool.generate(this, true);
         recruitPool.runEarlyWave(teamList);
     }
@@ -6679,6 +6177,7 @@ Then conferences can see if they want to add them to their list if the teams mee
     public void advanceSeason() {
         ensureCoordinatorsOnceBeforePlayerAdvance();
         computeNflDeclareThresholds();
+        TransferPortal.advanceReleased(this);
 
         for (int t = 0; t < teamList.size(); ++t) {
             teamList.get(t).advanceTeamPlayers();
@@ -8316,6 +7815,9 @@ Then conferences can see if they want to add them to their list if the teams mee
         // ncg stays: last season's title game is still read for summaries and history.
 
         // Clear transfer pools (they were consumed during the offseason)
+        TransferPortal.settleRequests(this);
+        portalReasons.clear();
+        portalOffers.clear();
         transferQBs = new ArrayList<>();
         transferRBs = new ArrayList<>();
         transferWRs = new ArrayList<>();

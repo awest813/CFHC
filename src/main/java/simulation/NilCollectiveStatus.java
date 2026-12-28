@@ -81,8 +81,10 @@ public final class NilCollectiveStatus {
         if (tier == 0 && weeklyStipend == 0 && homeRevenueBonusPct < 0.05) {
             return "No collective yet: no booster stipend, home-gate or recruiting bonus.";
         }
+        int offers = tier / TransferPortal.NIL_TIERS_PER_OFFER;
         return String.format(Locale.ROOT, "+%.1f%% home gate  ·  +$%,d/wk boosters  ·  +$%,d recruiting",
-                homeRevenueBonusPct, weeklyStipend, recruitingBonus);
+                homeRevenueBonusPct, weeklyStipend, recruitingBonus)
+                + (offers == 0 ? "" : "  ·  +" + offers + (offers == 1 ? " portal offer" : " portal offers"));
     }
 
     /**

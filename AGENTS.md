@@ -38,6 +38,10 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
 - Program money: `simulation.AthleticDepartment` owns every facility / NIL / stadium purchase and the gate multiplier;
   `Team.getBudgetPlan()` decides the order (user-picked, CPU via `cpuPlan`). `simulation.JobSecurity` is the single
   rule for mid-contract buyouts and the head-coach status label.
+- Transfer portal: `simulation.TransferPortal` owns who leaves, where they go, the user's offers and requests. It is open
+  only at `SeasonFlowOrder.transferPortalWeek`; screens use `TransferPortalView`. Move players with
+  `Team.adoptPlayer` (`Team.addPlayer` makes a copy). Hosts answer `GameUiBridge.transferPlayer` with
+  `TransferPortal.accept` / `decline`; unanswered requests lapse in `League.recruitPlayers()`.
 - `League.penalizeTeams()` and other loops that may fire a coach must iterate a copy of `teamList`: firings re-sort it.
 - Without the Android SDK, `python3 scripts/verify_android_res.py` checks resources and every `R.*` reference.
 - Android screen tests (Robolectric, `src/test/java/antdroid/**`): `./gradlew :app:testDebugUnitTest --tests 'antdroid.cfbcoach.*'`.

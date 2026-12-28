@@ -198,7 +198,7 @@
 
     <!-- Transfer Portal strings -->
     <string name="transfer_portal_title">Transfer Portal</string>
-    <string name="transfer_portal_subtitle">Explore the national transfer registry and monitor program departures.</string>
+    <string name="transfer_portal_subtitle">See who is leaving, why, and make offers before players decide.</string>
     <string name="transfer_tab_registry">Portal Registry</string>
     <string name="transfer_tab_team">Your Program</string>
     <string name="transfer_tab_league">League Summary</string>

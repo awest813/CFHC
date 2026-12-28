@@ -376,6 +376,8 @@ final class SaveStateCodec {
             putPlayers("transferCBs", l.transferCBs);
             putPlayers("transferSs", l.transferSs);
             putPlayers("userTransferList", l.userTransferList);
+            putStrings("portalReasons", TransferPortal.saveReasons(l));
+            putPlayers("portalOffers", l.portalOffers);
             putStrings("transfersList", l.transfersList);
             put("text.userTransfers", optional(l.userTransfers));
             put("text.sumTransfers", optional(l.sumTransfers));
@@ -856,6 +858,9 @@ final class SaveStateCodec {
             l.transferCBs = playerList("transferCBs");
             l.transferSs = playerList("transferSs");
             l.userTransferList = playerList("userTransferList");
+            TransferPortal.loadReasons(l, has("portalReasons") ? list("portalReasons") : null);
+            l.portalOffers = playerList("portalOffers");
+            if (l.portalOffers == null) l.portalOffers = new ArrayList<>();
             l.transfersList = stringList("transfersList");
             if (has("text.userTransfers")) l.userTransfers = optional(list("text.userTransfers"));
             if (has("text.sumTransfers")) l.sumTransfers = optional(list("text.sumTransfers"));

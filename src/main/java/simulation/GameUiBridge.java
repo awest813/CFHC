@@ -136,6 +136,12 @@ public interface GameUiBridge {
     void showTransferList();
 
     /**
+     * The transfer portal has just opened and the user can make offers until the next
+     * advance (see {@link TransferPortal}). Bulk runs skip it.
+     */
+    default void showPortalOpen() {}
+
+    /**
      * Show the conference realignment summary.
      */
     void showRealignmentSummary();

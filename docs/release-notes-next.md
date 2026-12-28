@@ -29,6 +29,12 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   program's prestige for the rest of the career.
 - **Discipline follows the head coach.** The team score stays within 0-100 and drifts toward his standards each
   offseason. CPU coaches can now dismiss repeat offenders.
+- **A transfer portal you can work.** Players now leave for a reason (playing time, a bigger stage, home, a coaching
+  change, a degree, or a dismissal) and pick a school by role, prestige, NIL and distance. Before, a random school with
+  an opening got them. After graduation the portal opens and you can make offers, or ask your own players to stay;
+  bigger collectives get more offers, and good morale and NIL money keep players home. Sophomores can leave too.
+- **Transfers play right away.** Only dismissed players sit out a year. Players you release in season age like everyone
+  else, and never come back to the team that cut them. Transfer requests nobody answered no longer delete the player.
 - **Home field and backfields.** Home teams win about 57% of games between FBS schools (was 53%). A third running
   back spells the starters, so 1,000-yard rushers are less common.
 

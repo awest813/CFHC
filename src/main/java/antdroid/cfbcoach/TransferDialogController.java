@@ -21,6 +21,7 @@ import positions.Player;
 import simulation.AudioEvent;
 import simulation.League;
 import simulation.Team;
+import simulation.TransferPortalView;
 import simulation.TransferSummaryLine;
 
 /**
@@ -33,10 +34,6 @@ public final class TransferDialogController {
             "Portal Registry",
             "Your Program Transfers",
             "League Transfer Summary"
-    };
-
-    private static final String[] POS_FILTERS = {
-            "All Positions", "QB", "RB", "WR", "TE", "OL", "K", "DL", "LB", "CB", "S"
     };
 
     private TransferDialogController() {}
@@ -52,6 +49,7 @@ public final class TransferDialogController {
         dialog.setCancelable(true);
         activity.showImmersive(dialog);
 
+        final TransferPortalView view = new TransferPortalView(simLeague);
         final Spinner spinnerMode = dialogView.findViewById(R.id.spinnerTransferMode);
         final Spinner spinnerPos = dialogView.findViewById(R.id.spinnerTransferPos);
         final View layoutStatus = dialogView.findViewById(R.id.layoutTransferStatus);
@@ -74,32 +72,40 @@ public final class TransferDialogController {
 
         // Populate Position Filter Adapter
         ArrayAdapter<String> posAdapter = new ArrayAdapter<>(activity,
-                android.R.layout.simple_spinner_item, POS_FILTERS);
+                android.R.layout.simple_spinner_item, view.filters());
         posAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         spinnerPos.setAdapter(posAdapter);
 
-        // Collect all transfer players
-        final List<Player> allTransferPlayers = collectTransferPlayers(simLeague);
-        final List<Player> displayedPlayers = new ArrayList<>(allTransferPlayers);
-        final TransferPlayerAdapter playerAdapter = new TransferPlayerAdapter(activity, displayedPlayers);
+        final List<Player> displayedPlayers = new ArrayList<>();
+        final TransferPlayerAdapter playerAdapter = new TransferPlayerAdapter(activity, displayedPlayers, view);
         ui.RecyclerLists.setAdapter(listPlayers, playerAdapter);
 
         final Runnable updateRegistryList = () -> {
-            String selectedPos = (String) spinnerPos.getSelectedItem();
             displayedPlayers.clear();
-            for (Player p : allTransferPlayers) {
-                if (selectedPos == null || selectedPos.equalsIgnoreCase("All Positions") || p.position.equalsIgnoreCase(selectedPos)) {
-                    displayedPlayers.add(p);
-                }
-            }
+            displayedPlayers.addAll(view.players((String) spinnerPos.getSelectedItem()));
             playerAdapter.notifyDataSetChanged();
             textCount.setText(activity.getString(R.string.dlg_portal_count, displayedPlayers.size()));
+            if (textHint != null) {
+                textHint.setText(view.open() ? view.offersLine() : activity.getString(R.string.player_search_tap_hint));
+            }
             if (displayedPlayers.isEmpty()) {
+                textEmpty.setText(view.players(null).isEmpty() ? R.string.dlg_portal_empty : R.string.dlg_portal_no_match);
                 textEmpty.setVisibility(View.VISIBLE);
                 listPlayers.setVisibility(View.GONE);
             } else {
                 textEmpty.setVisibility(View.GONE);
                 listPlayers.setVisibility(View.VISIBLE);
+            }
+        };
+
+        final AdapterView.OnItemClickListener openPlayer = (parent, itemView, index, itemId) -> {
+            activity.uiSounds().play(AudioEvent.UI_CLICK);
+            if (index < 0 || index >= displayedPlayers.size()) return;
+            Player p = displayedPlayers.get(index);
+            if (view.open()) {
+                showOfferPrompt(activity, view, p, userTeam, updateRegistryList);
+            } else {
+                PlayerProfileDialogController.showProfile(activity, p, userTeam);
             }
         };
 
@@ -122,13 +128,7 @@ public final class TransferDialogController {
                     if (textHint != null) textHint.setVisibility(View.VISIBLE);
                     layoutRegistry.setVisibility(View.VISIBLE);
                     scrollSummary.setVisibility(View.GONE);
-                    ui.RecyclerLists.setOnItemClickListener(listPlayers, (parent1, itemView, index, itemId) -> {
-                        activity.uiSounds().play(AudioEvent.UI_CLICK);
-                        if (index >= 0 && index < displayedPlayers.size()) {
-                            Player p = displayedPlayers.get(index);
-                            PlayerProfileDialogController.showProfile(activity, p, userTeam);
-                        }
-                    });
+                    ui.RecyclerLists.setOnItemClickListener(listPlayers, openPlayer);
                     ui.RecyclerLists.setAdapter(listPlayers, playerAdapter);
                     updateRegistryList.run();
                 } else if (position == 1) {
@@ -146,21 +146,39 @@ public final class TransferDialogController {
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
 
-        ui.RecyclerLists.setOnItemClickListener(listPlayers, (parent, view, position, id) -> {
-            activity.uiSounds().play(AudioEvent.UI_CLICK);
-            if (position >= 0 && position < displayedPlayers.size()) {
-                Player p = displayedPlayers.get(position);
-                PlayerProfileDialogController.showProfile(activity, p, userTeam);
-            }
-        });
+        ui.RecyclerLists.setOnItemClickListener(listPlayers, openPlayer);
 
         buttonClose.setOnClickListener(v -> {
             activity.uiSounds().play(AudioEvent.UI_BACK);
             dialog.dismiss();
         });
 
-        // Initialize view
+        // Initialize view. A portal that has resolved is empty: open on the results.
         updateRegistryList.run();
+        if (view.players(null).isEmpty() && simLeague.sumTransfers != null && !simLeague.sumTransfers.trim().isEmpty()) {
+            boolean mine = TransferSummaryLine.playerCount(TransferSummaryLine.parse(simLeague.userTransfers)) > 0;
+            spinnerMode.setSelection(mine ? 1 : 2);
+        }
+    }
+
+    /** Offer, withdraw or read more about one portal player. */
+    private static void showOfferPrompt(MainActivity activity, TransferPortalView view, Player p, Team userTeam,
+                                        Runnable refresh) {
+        AlertDialog.Builder builder = Dialogs.builder(activity);
+        builder.setTitle(p.position + " " + p.name)
+                .setMessage(view.details(p))
+                .setNeutralButton("Profile", (d, which) ->
+                        PlayerProfileDialogController.showProfile(activity, p, userTeam))
+                .setNegativeButton(R.string.dlg_close, null);
+        String action = view.offerAction(p);
+        if (action != null) {
+            builder.setPositiveButton(action, (d, which) -> {
+                activity.uiSounds().play(AudioEvent.UI_TOGGLE);
+                view.toggleOffer(p);
+                refresh.run();
+            });
+        }
+        activity.showImmersive(builder.create());
     }
 
     public static void showRedshirtList(final MainActivity activity, final League simLeague, final Team userTeam) {
@@ -204,7 +222,7 @@ public final class TransferDialogController {
         } else {
             textEmpty.setVisibility(View.GONE);
             listResults.setVisibility(View.VISIBLE);
-            final TransferPlayerAdapter adapter = new TransferPlayerAdapter(activity, redshirtPlayers);
+            final TransferPlayerAdapter adapter = new TransferPlayerAdapter(activity, redshirtPlayers, null);
             ui.RecyclerLists.setAdapter(listResults, adapter);
             ui.RecyclerLists.setOnItemClickListener(listResults, (parent, view, position, id) -> {
                 activity.uiSounds().play(AudioEvent.UI_CLICK);
@@ -243,28 +261,6 @@ public final class TransferDialogController {
             listPlayers.setVisibility(View.VISIBLE);
             ui.RecyclerLists.setAdapter(listPlayers, new TransferSummaryAdapter(activity, rows));
         }
-    }
-
-    private static List<Player> collectTransferPlayers(League league) {
-        List<Player> list = new ArrayList<>();
-        if (league == null) return list;
-        addAll(list, league.getTransferQBs());
-        addAll(list, league.getTransferRBs());
-        addAll(list, league.getTransferWRs());
-        addAll(list, league.getTransferTEs());
-        addAll(list, league.getTransferOLs());
-        addAll(list, league.getTransferKs());
-        addAll(list, league.getTransferDLs());
-        addAll(list, league.getTransferLBs());
-        addAll(list, league.getTransferCBs());
-        addAll(list, league.getTransferSs());
-
-        list.sort((a, b) -> Integer.compare(b.ratOvr, a.ratOvr));
-        return list;
-    }
-
-    private static <T extends Player> void addAll(List<Player> dest, List<T> src) {
-        if (src != null) dest.addAll(src);
     }
 
     private static class TransferSummaryAdapter extends ArrayAdapter<TransferSummaryLine> {
@@ -323,11 +319,14 @@ public final class TransferDialogController {
     private static class TransferPlayerAdapter extends ArrayAdapter<Player> {
         private final Context context;
         private final List<Player> players;
+        private final TransferPortalView view;
 
-        TransferPlayerAdapter(Context context, List<Player> players) {
+        /** @param view the portal the players are in, or null for a plain roster list */
+        TransferPlayerAdapter(Context context, List<Player> players, TransferPortalView view) {
             super(context, R.layout.player_search_row, players);
             this.context = context;
             this.players = players;
+            this.view = view;
         }
 
         @Override
@@ -352,7 +351,9 @@ public final class TransferDialogController {
             textOvr.setText(p.ratOvr + " OVR");
             textName.setText(p.name);
 
-            if (p.isRedshirt) {
+            if (view != null) {
+                textStatus.setText(view.statusLine(p));
+            } else if (p.isRedshirt) {
                 textStatus.setText("Redshirt");
             } else {
                 String arch = p.getArchetypeDisplayName();
