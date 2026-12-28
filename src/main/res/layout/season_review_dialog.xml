@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Season summary: the champion, how your season went, where the prestige came from, records.
+     Bound by SeasonalDialogController from simulation.SeasonReview. -->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/cf_space_lg"
+        android:paddingEnd="@dimen/cf_space_lg"
+        android:paddingBottom="@dimen/cf_space_sm">
+
+        <TextView
+            android:id="@+id/reviewChampion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cf_space_sm"
+            android:paddingStart="@dimen/cf_space_sm"
+            android:paddingEnd="@dimen/cf_space_sm"
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body"
+            tools:text="USC (16-0) beat Indiana (13-3) 29-24 for the national title." />
+
+        <LinearLayout
+            android:id="@+id/reviewTeamCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cf_space_sm"
+            android:background="@drawable/bg_dialog_section"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/cf_card_padding_h"
+            android:paddingTop="@dimen/cf_card_padding_v"
+            android:paddingEnd="@dimen/cf_card_padding_h"
+            android:paddingBottom="@dimen/cf_card_padding_v">
+
+            <TextView
+                android:id="@+id/reviewTeam"
+                style="@style/Widget.Cfhc.CardTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/cf_space_sm" />
+
+            <ui.components.StatGridView
+                android:id="@+id/reviewFacts"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:columns="2" />
+
+            <TextView
+                android:id="@+id/reviewNotes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/cf_space_md"
+                android:lineSpacingExtra="@dimen/cf_line_extra_loose"
+                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body"
+                android:textColor="@color/cf_text_primary"
+                tools:text="You met or beat expectations." />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/reviewPrestigeCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cf_space_sm"
+            android:background="@drawable/bg_dialog_section"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/cf_card_padding_h"
+            android:paddingTop="@dimen/cf_card_padding_v"
+            android:paddingEnd="@dimen/cf_card_padding_h"
+            android:paddingBottom="@dimen/cf_card_padding_v">
+
+            <ui.components.StatTableView
+                android:id="@+id/reviewPrestige"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/reviewRecordsCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cf_space_sm"
+            android:background="@drawable/bg_dialog_section"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/cf_card_padding_h"
+            android:paddingTop="@dimen/cf_card_padding_v"
+            android:paddingEnd="@dimen/cf_card_padding_h"
+            android:paddingBottom="@dimen/cf_card_padding_v">
+
+            <TextView
+                style="@style/Widget.Cfhc.CardTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/cf_space_sm"
+                android:text="@string/season_review_records" />
+
+            <TextView
+                android:id="@+id/reviewRecords"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="@dimen/cf_line_extra_loose"
+                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body"
+                android:textColor="@color/cf_text_primary"
+                tools:text="League: Wins 16, Cole Hart" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

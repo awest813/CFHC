@@ -258,19 +258,12 @@ public class DesktopUiBridge implements GameUiBridge {
 
     @Override
     public void showSeasonSummary() {
-        String summary;
-        try {
-            summary = league.seasonSummaryStr();
-        } catch (RuntimeException ex) {
-            PlatformLog.w(TAG, "Season summary unavailable: " + ex.getMessage());
-            summary = "Season summary is unavailable (championship data not ready).";
-        }
-        final String summaryFinal = summary;
+        simulation.SeasonReview review = league.getSeasonReview();
         if (suppressInformationalUi()) {
-            deferDigest("Season Summary", () -> summaryFinal);
+            deferDigest("Season Summary", review::text);
             return;
         }
-        showScrollableText("Season Summary", summary);
+        SeasonReviewDialog.show(owner, review);
     }
 
     @Override

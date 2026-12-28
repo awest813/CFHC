@@ -28,7 +28,6 @@
     <string name="seasonal_midseason_title">Midseason Progress Report</string>
     <string name="seasonal_midseason_empty">No player rating changes to report this midseason.</string>
     <string name="seasonal_summary_title_format">%1$d Season Summary</string>
-    <string name="seasonal_summary_note">You can review this summary any time in the offseason news.</string>
     <string name="seasonal_all_prestige_changes">All Prestige Changes</string>
     <string name="seasonal_prestige_title">Prestige Rankings</string>
     <string name="seasonal_prestige_shell_title">Prestige Movement</string>

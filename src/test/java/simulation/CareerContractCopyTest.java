@@ -15,7 +15,5 @@ public class CareerContractCopyTest {
         assertEquals(
                 "3 years left on your contract. Prestige 55 (baseline 50). Status: Secure.",
                 CareerContractCopy.yearsRemaining(3, 55, 50, "Secure"));
-        assertTrue(CareerContractCopy.seasonSummaryExtension(5).contains("5 years"));
-        assertTrue(CareerContractCopy.seasonSummaryFired().toLowerCase().contains("fired"));
     }
 }

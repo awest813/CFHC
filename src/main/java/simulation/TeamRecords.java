@@ -167,26 +167,16 @@ public class TeamRecords {
     }
 
 
-    /**
-     * Print out string of all the records broken by a team that year
-     *
-     * @return string of all records broken
-     */
-    public String brokenRecordsStr(int year, String abbr) {
-        StringBuilder sb = new StringBuilder();
+    /** Records this team set that year, like "Passing Yards 4,102, Cole Hart". */
+    public java.util.List<String> brokenRecords(int year, String abbr) {
+        java.util.List<String> out = new java.util.ArrayList<>();
         for (Map.Entry<String, DataRecord> r : records.entrySet()) {
-            if (r.getValue() != null && r.getValue().holder().split("%").length > 1) {
-                if (r.getValue().holder().split("%")[1].equals(abbr) &&
-                        r.getValue().year() == year) {
-                    sb.append("+ " + r.getValue().holder().split("%")[0] + " broke the Team record for " +
-                            r.getKey() + " with " + df2.format(r.getValue().value()) + "!\n");
-                }
+            if (r.getValue() == null || r.getValue().year() != year) continue;
+            String[] holder = r.getValue().holder().split("%");
+            if (holder.length > 1 && holder[1].equals(abbr)) {
+                out.add(r.getKey() + " " + df2.format(r.getValue().value()) + ", " + holder[0]);
             }
         }
-
-        if (sb.length() == 0) sb.append("None");
-
-        return sb.toString();
+        return out;
     }
-
 }

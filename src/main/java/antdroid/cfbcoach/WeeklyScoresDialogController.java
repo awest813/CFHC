@@ -7,12 +7,10 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Spinner;
 
-import java.util.ArrayList;
-
-import simulation.Game;
+import simulation.GameBoard;
 import simulation.League;
-import simulation.ScoreboardLookup;
-import ui.NewsStories;
+import simulation.SeasonPresentation;
+import ui.GameBoardList;
 
 final class WeeklyScoresDialogController {
     private WeeklyScoresDialogController() {
@@ -33,23 +31,10 @@ final class WeeklyScoresDialogController {
         PlatformUiHelper.showImmersive(dialog);
         PlatformUiHelper.bindRankingsDialogShell(dialog, "Scores", "Tap a final score for its box score.");
 
-        ArrayList<String> rankings = new ArrayList<>();
-        int dbSize;
-        if (simLeague.currentWeek + 2 <= simLeague.regSeasonWeeks + 5 && simLeague.currentWeek + 1 <= simLeague.regSeasonWeeks)
-            dbSize = simLeague.currentWeek + 2;
-        else dbSize = simLeague.regSeasonWeeks + 5;
-
-        String[] weekSelection = new String[dbSize];
+        String[] weekSelection = new String[GameBoard.lastPage(simLeague) - GameBoard.FIRST_PAGE + 1];
         for (int i = 0; i < weekSelection.length; ++i) {
-            if (i == simLeague.regSeasonWeeks) weekSelection[i] = "Conf Champ Week";
-            else if (i == simLeague.regSeasonWeeks + 1 && !simLeague.expPlayoffs) weekSelection[i] = "Bowl Week 1";
-            else if (i == simLeague.regSeasonWeeks + 2 && !simLeague.expPlayoffs) weekSelection[i] = "Bowl Week 2";
-            else if (i == simLeague.regSeasonWeeks + 3 && !simLeague.expPlayoffs) weekSelection[i] = "Bowl Week 3";
-            else if (i == simLeague.regSeasonWeeks + 1) weekSelection[i] = "First Round";
-            else if (i == simLeague.regSeasonWeeks + 2) weekSelection[i] = "Quarterfinals";
-            else if (i == simLeague.regSeasonWeeks + 3) weekSelection[i] = "Semifinals";
-            else if (i == simLeague.regSeasonWeeks + 4) weekSelection[i] = "National Champ";
-            else weekSelection[i] = "Week " + i;
+            weekSelection[i] = SeasonPresentation.getWeekPageName(
+                    GameBoard.FIRST_PAGE + i, simLeague.regSeasonWeeks, simLeague.expPlayoffs);
         }
 
         Spinner weekSelectionSpinner = dialog.findViewById(R.id.spinnerTeamRankings);
@@ -59,42 +44,19 @@ final class WeeklyScoresDialogController {
         weekSelectionSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         weekSelectionSpinner.setAdapter(weekSelectionSpinnerAdapter);
 
-        int psweek = simLeague.currentWeek;
-        if (psweek > simLeague.regSeasonWeeks + 4) psweek = simLeague.regSeasonWeeks + 4;
-        if (simLeague.currentWeek + 2 <= simLeague.regSeasonWeeks) weekSelectionSpinner.setSelection(dbSize - 2);
-        else weekSelectionSpinner.setSelection(psweek);
+        weekSelectionSpinner.setSelection(GameBoard.currentPage(simLeague) - GameBoard.FIRST_PAGE);
 
-        final androidx.recyclerview.widget.RecyclerView newsStoriesList = dialog.findViewById(R.id.listViewTeamRankings);
-        final NewsStories weeklyScoresAdapter = new NewsStories(activity, rankings);
-        ui.RecyclerLists.setAdapter(newsStoriesList, weeklyScoresAdapter);
-        final Spinner weekSpinner = weekSelectionSpinner;
-        // Desktop parity: any final on the league scoreboard opens its box score,
-        // not only games on the user's own schedule.
-        ui.RecyclerLists.setOnItemClickListener(newsStoriesList, (parent, view, position, id) -> {
-            String line = weeklyScoresAdapter.getItem(position);
-            Game game = ScoreboardLookup.findPlayedGame(
-                    simLeague, weekSpinner.getSelectedItemPosition(), line);
-            if (game != null) {
-                activity.showGameDialog(game);
-            }
-        });
+        final androidx.recyclerview.widget.RecyclerView games = dialog.findViewById(R.id.listViewTeamRankings);
+        final GameBoardList rows = new GameBoardList(activity, simLeague.userTeam, activity::showGameDialog);
+        ui.RecyclerLists.setAdapter(games, rows);
 
         weekSelectionSpinner.setOnItemSelectedListener(
                 new AdapterView.OnItemSelectedListener() {
                     public void onItemSelected(
                             AdapterView<?> parent, View view, int position, long id) {
-                        ArrayList<String> scores = new ArrayList<>(simLeague.getWeeklyScores().get(position));
-                        boolean isempty = false;
-                        if (scores.size() == 0) {
-                            isempty = true;
-                            scores.add(activity.getString(R.string.dlg_scores_empty)); // was a blank " > " card
-                        }
-                        weeklyScoresAdapter.clear();
-                        weeklyScoresAdapter.addAll(scores);
-                        weeklyScoresAdapter.notifyDataSetChanged();
-                        if (isempty) {
-                            scores.remove(0);
-                        }
+                        rows.show(GameBoard.week(simLeague, GameBoard.FIRST_PAGE + position),
+                                activity.getString(R.string.dlg_scores_empty));
+                        games.scrollToPosition(0);
                     }
 
                     public void onNothingSelected(AdapterView<?> parent) {

@@ -30,9 +30,12 @@ public final class ScoreboardLookup {
         if (sides.length < 2) {
             return null;
         }
-        Team away = league.findTeam(teamName(sides[0]));
-        Team home = league.findTeam(teamName(sides[1]));
-        if (away == null || home == null || away == home) {
+        String away = teamName(sides[0]);
+        String home = teamName(sides[1]);
+        // A lower-division opponent is not in the league's list; the other team's schedule has the game.
+        Team host = league.findTeam(home);
+        Team listed = host != null ? host : league.findTeam(away);
+        if (listed == null || away.equals(home)) {
             return null;
         }
 
@@ -40,28 +43,27 @@ public final class ScoreboardLookup {
         // line's own scores pick the meeting; slot/week order only breaks ties.
         Integer awayScore = trailingInt(sides[0]);
         Integer homeScore = trailingInt(sides[1]);
+        if (awayScore == null || homeScore == null) {
+            return null; // not played yet, even if the two already met this season
+        }
         Game byIndex = null;
         Game byWeekField = null;
         Game latest = null;
-        List<Game> schedule = away.getGameSchedule();
+        List<Game> schedule = listed.getGameSchedule();
         for (int i = 0; i < schedule.size(); i++) {
             Game g = schedule.get(i);
             if (g == null || !g.hasPlayed) {
                 continue;
             }
-            boolean sameMatchup = (g.homeTeam == home && g.awayTeam == away)
-                    || (g.homeTeam == away && g.awayTeam == home);
-            if (!sameMatchup) {
+            if (!g.awayTeam.getName().equals(away) || !g.homeTeam.getName().equals(home)) {
                 continue;
             }
-            if (awayScore != null && homeScore != null
-                    && (g.awayTeam != away || g.awayScore != awayScore || g.homeScore != homeScore)) {
+            if (g.awayScore != awayScore || g.homeScore != homeScore) {
                 continue; // a different meeting between the same two teams
             }
             latest = g;
-            // A game played in week w is posted to scoreboard index w + 1,
-            // which is also its 1-based slot in the team schedule.
-            if (byIndex == null && i + 1 == weekIndex) {
+            // Week w's game sits in schedule slot w - 1 and is posted to scoreboard index w + 1.
+            if (byIndex == null && i + 2 == weekIndex) {
                 byIndex = g;
             }
             if (byWeekField == null && g.week == weekIndex) {

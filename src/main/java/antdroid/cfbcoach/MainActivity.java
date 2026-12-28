@@ -2041,7 +2041,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     }
 
     private void seasonSummary() {
-        SeasonalDialogController.showSeasonSummary(this, simLeague, userTeam, this::showPrestigeChange);
+        SeasonalDialogController.showSeasonSummary(this, simLeague.getSeasonReview(), this::showPrestigeChange);
     }
 
     private void showPrestigeChange() {

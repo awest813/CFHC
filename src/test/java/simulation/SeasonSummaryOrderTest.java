@@ -29,7 +29,7 @@ public class SeasonSummaryOrderTest {
                 (proxy, method, args) -> {
                     if (method.getName().equals("showSeasonSummary")) {
                         assertNotNull("prestige must be computed before the summary", user.prestigePts);
-                        summary[0] = league.seasonSummaryStr(); // what the shells call
+                        summary[0] = league.getSeasonReview().text(); // what the shells call
                     }
                     Class<?> rt = method.getReturnType();
                     if (rt == boolean.class) return false;

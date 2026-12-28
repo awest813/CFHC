@@ -1,8 +1,12 @@
 package antdroid.cfbcoach;
 
+import android.view.View;
+import android.widget.TextView;
+
 import androidx.appcompat.app.AlertDialog;
 
 import simulation.League;
+import simulation.SeasonReview;
 import simulation.Team;
 import ui.TeamRankingsList;
 
@@ -39,12 +43,10 @@ public final class SeasonalDialogController {
         PlatformUiHelper.setDialogMessageTextSize(dialog);
     }
 
-    public static void showSeasonSummary(MainActivity activity, League simLeague, Team userTeam,
-                                          Runnable onPrestigeChange) {
+    public static void showSeasonSummary(MainActivity activity, SeasonReview review, Runnable onPrestigeChange) {
         AlertDialog.Builder builder = Dialogs.builder(activity);
-        builder.setMessage(simLeague.seasonSummaryStr()
-                        + "\n\n" + activity.getString(R.string.seasonal_summary_note))
-                .setTitle(activity.getString(R.string.seasonal_summary_title_format, activity.getDisplayedSeason()))
+        builder.setView(activity.getLayoutInflater().inflate(R.layout.season_review_dialog, null, false))
+                .setTitle(activity.getString(R.string.seasonal_summary_title_format, review.year()))
                 .setPositiveButton(R.string.action_ok, (dialog, which) -> {})
                 .setNegativeButton(R.string.seasonal_all_prestige_changes, (dialog, which) -> {
                     if (onPrestigeChange != null) onPrestigeChange.run();
@@ -52,10 +54,22 @@ public final class SeasonalDialogController {
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         activity.showImmersive(dialog);
-        PlatformUiHelper.setDialogMessageTextSize(dialog);
 
-        simLeague.addNewsStory(simLeague.currentWeek + 1, "Season Summary>" + simLeague.seasonSummaryStr());
-        simLeague.addNewsHeadline("That wraps up the " + activity.getDisplayedSeason() + " season");
+        text(dialog, R.id.reviewChampion, review.champion());
+        text(dialog, R.id.reviewTeam, review.team());
+        text(dialog, R.id.reviewNotes, String.join("\n", review.notes()));
+        text(dialog, R.id.reviewRecords, String.join("\n", review.records()));
+        ui.components.StatGridView facts = dialog.findViewById(R.id.reviewFacts);
+        facts.clear();
+        for (SeasonReview.Fact fact : review.facts()) facts.addCell(fact.label(), fact.value());
+        ((ui.components.StatTableView) dialog.findViewById(R.id.reviewPrestige)).show(review.prestige());
+        dialog.findViewById(R.id.reviewTeamCard).setVisibility(review.team().isEmpty() ? View.GONE : View.VISIBLE);
+        dialog.findViewById(R.id.reviewPrestigeCard).setVisibility(review.team().isEmpty() ? View.GONE : View.VISIBLE);
+        dialog.findViewById(R.id.reviewRecordsCard).setVisibility(review.records().isEmpty() ? View.GONE : View.VISIBLE);
+    }
+
+    private static void text(AlertDialog dialog, int id, String value) {
+        ((TextView) dialog.findViewById(id)).setText(value);
     }
 
     public static void showPrestigeChange(MainActivity activity, League simLeague, Team userTeam) {

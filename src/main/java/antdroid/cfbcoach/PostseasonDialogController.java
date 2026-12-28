@@ -6,9 +6,10 @@ import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Spinner;
-import android.widget.TextView;
 
+import simulation.GameBoard;
 import simulation.League;
+import ui.GameBoardList;
 
 final class PostseasonDialogController {
 
@@ -24,31 +25,31 @@ final class PostseasonDialogController {
                         // Do nothing
                     }
                 })
-                .setView(activity.getLayoutInflater().inflate(R.layout.bowl_ccg_dialog, null, false));
+                .setView(activity.getLayoutInflater().inflate(R.layout.team_rankings_dialog, null, false));
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         PlatformUiHelper.showImmersive(dialog);
-        PlatformUiHelper.bindArchiveDialogShell(dialog, "Postseason", "");
+        PlatformUiHelper.bindRankingsDialogShell(dialog, "Postseason", "");
 
-        String[] selection = {"Conference Championships", "Bowls & Playoff"};
-        Spinner bowlCCGSpinner = dialog.findViewById(R.id.spinnerBowlCCG);
-        PlatformUiHelper.avoidSpinnerDropdownFocus(bowlCCGSpinner);
-        ArrayAdapter<String> bowlCCGadapter = new ArrayAdapter<>(activity,
+        String[] selection = {"Bowls & Playoff", "Conference Championships"};
+        Spinner roundSpinner = dialog.findViewById(R.id.spinnerTeamRankings);
+        PlatformUiHelper.avoidSpinnerDropdownFocus(roundSpinner);
+        ArrayAdapter<String> roundAdapter = new ArrayAdapter<>(activity,
                 android.R.layout.simple_spinner_item, selection);
-        bowlCCGadapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        bowlCCGSpinner.setAdapter(bowlCCGadapter);
+        roundAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        roundSpinner.setAdapter(roundAdapter);
 
-        final TextView bowlCCGscores = dialog.findViewById(R.id.textViewBowlCCGDialog);
+        final androidx.recyclerview.widget.RecyclerView games = dialog.findViewById(R.id.listViewTeamRankings);
+        final GameBoardList rows = new GameBoardList(activity, simLeague.userTeam, activity::showGameDialog);
+        ui.RecyclerLists.setAdapter(games, rows);
 
-        bowlCCGSpinner.setOnItemSelectedListener(
+        roundSpinner.setOnItemSelectedListener(
                 new AdapterView.OnItemSelectedListener() {
                     public void onItemSelected(
                             AdapterView<?> parent, View view, int position, long id) {
-                        if (position == 0) {
-                            bowlCCGscores.setText(simLeague.getCCGsStr());
-                        } else {
-                            bowlCCGscores.setText(simLeague.getBowlGameWatchStr());
-                        }
+                        rows.show(position == 0 ? GameBoard.bowlsAndPlayoff(simLeague)
+                                : GameBoard.conferenceChampionships(simLeague), activity.getString(R.string.dlg_postseason_empty));
+                        games.scrollToPosition(0);
                     }
 
                     public void onNothingSelected(AdapterView<?> parent) {

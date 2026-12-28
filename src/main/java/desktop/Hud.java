@@ -183,6 +183,57 @@ final class Hud {
         return c;
     }
 
+    /** Text that wraps at {@code width}: a label only wraps as HTML. */
+    static JLabel wrapped(String s, int width, Color color) {
+        JLabel l = row("<html><div style='width:" + width + "px'>"
+                + s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</div></html>");
+        l.setForeground(color);
+        return l;
+    }
+
+    static CustomCardPanel card(String title, JPanel body) {
+        CustomCardPanel card = new CustomCardPanel(title);
+        card.getContentArea().add(body, BorderLayout.CENTER);
+        return card;
+    }
+
+    /** A column of cards that fills a dialog. */
+    static JPanel page() {
+        JPanel page = stack(12);
+        page.setOpaque(true);
+        page.setBackground(DesktopTheme.windowBackground());
+        page.setBorder(BorderFactory.createEmptyBorder(16, 16, 8, 16));
+        return page;
+    }
+
+    /** Shows {@link #page} in a dialog that scrolls, with a Close button. */
+    static void showPage(java.awt.Window owner, String title, JPanel page, int width, int height) {
+        javax.swing.JDialog d = new javax.swing.JDialog(owner, title, java.awt.Dialog.ModalityType.APPLICATION_MODAL);
+        d.setLayout(new BorderLayout());
+        DesktopTheme.styleDialogContentPane(d.getContentPane());
+        DesktopTheme.applyWindowIcon(d);
+        javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(page,
+                javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(null);
+        scroll.getViewport().setBackground(DesktopTheme.windowBackground());
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        d.add(scroll, BorderLayout.CENTER);
+        javax.swing.JButton close = new javax.swing.JButton("Close");
+        DesktopTheme.styleSecondaryButton(close);
+        close.addActionListener(e -> d.dispose());
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setOpaque(false);
+        footer.setBorder(BorderFactory.createEmptyBorder(8, 16, 12, 16));
+        footer.add(close, BorderLayout.EAST);
+        d.add(footer, BorderLayout.SOUTH);
+        DesktopTheme.installDialogKeys(d, close);
+        d.pack();
+        // As tall as the page needs, up to the given height.
+        d.setSize(width, Math.min(height, d.getPreferredSize().height + 8));
+        d.setLocationRelativeTo(owner);
+        d.setVisible(true);
+    }
+
     static JLabel pill(String s, Color color) {
         JLabel l = new JLabel(s, JLabel.CENTER) {
             @Override

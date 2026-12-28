@@ -49,6 +49,9 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
   refit it after changing game balance. `RosterOutlook` counts returning players; `TeamHomeView` holds Android's wording.
 - Player and coach stats: `simulation.StatTable` (`Player.getStatTables()` / `getRateTable()`, `Staff.getPostseasonTable()`) is
   the only source; Android draws it with `ui.components.StatTableView`, desktop with `PlayerDetailView.buildStatTable`.
+- Scores and season review: `simulation.GameBoard` groups the scoreboard and postseason, `simulation.SeasonReview` is built
+  once at the summary step (`League.getSeasonReview()`); both shells only draw them. Week w's scores and news are filed on
+  page w + 1 of `weeklyScores` / `newsStories`; name pages with `SeasonPresentation.getWeekPageName`.
 - Desktop look: colours, fonts and buttons come from `DesktopTheme`, card building blocks from `Hud`, home cards from
   `HomeCards`. Use `DesktopTheme.font()` / `mono()`, never `new Font(...)`; the bundled Inter lacks some symbols (arrows,
   check marks), so check a new glyph on screen. Android's bottom tabs reuse the drawer's ids (`menu/main_tabs.xml`).

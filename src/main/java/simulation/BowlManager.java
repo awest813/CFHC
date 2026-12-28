@@ -18,67 +18,6 @@ public class BowlManager {
         this.league = league;
     }
 
-    public String getBowlGameWatchStr() {
-        if (!league.hasScheduledBowls) {
-            if (league.expPlayoffs) {
-                // Read-only projection. This used to call getExpPlayoffTeams(),
-                // which also scheduled every bowl from mid-season standings and
-                // set hasScheduledBowls, so opening Bowl Watch before the season
-                // ended left the real postseason with no bowl games at all.
-                return expPlayoffFieldText(selectExpPlayoffField(qualifiedTeamsByCurrentPoll()), true);
-            } else {
-                // Read-only projection from this week's poll (the engine ranks the
-                // league after every week). This used to re-rank the whole league,
-                // zero banned teams' poll scores and re-sort the team list the next
-                // week is played in, so opening Bowl Watch changed the season; a
-                // small custom league also ran off the end of the list.
-                ArrayList<Team> byPoll = new ArrayList<>(league.teamList);
-                final CompTeamPoll poll = new CompTeamPoll();
-                byPoll.sort((a, b) -> {
-                    if (a.isBowlBan() != b.isBowlBan()) return a.isBowlBan() ? 1 : -1;
-                    return poll.compare(a, b);
-                });
-
-                StringBuilder sb = new StringBuilder();
-                if (byPoll.size() < 4) {
-                    return "Not enough teams for a playoff.";
-                }
-                sb.append("Semifinal 1v4:\n\t\t");
-                sb.append(byPoll.get(0).strRep() + " vs " + byPoll.get(3).strRep() + "\n\n");
-
-                sb.append("Semifinal 2v3:\n\t\t");
-                sb.append(byPoll.get(1).strRep() + " vs " + byPoll.get(2).strRep() + "\n\n");
-
-                int t = 4;
-                for (int g = 0; g < league.bowlNames.length; g++) {
-                    if (t + 4 >= byPoll.size()) break;
-                    sb.append(league.bowlNames[g] + ":\n\t\t");
-                    sb.append(byPoll.get(t).strRep() + " vs " + byPoll.get(t + 4).strRep() + "\n\n");
-                    t++;
-                    if (t % 8 == 0) t = t + 8;
-                }
-                return sb.toString();
-            }
-        } else {
-            if (league.expPlayoffs) {
-                return expandedPostseasonSummary();
-            } else {
-                StringBuilder sb = new StringBuilder();
-                sb.append("Semifinal 1v4:\n");
-                sb.append(getGameSummaryBowl(league.semiG14));
-                sb.append("\n\nSemifinal 2v3:\n");
-                sb.append(getGameSummaryBowl(league.semiG23));
-                for (int i = 0; i < league.bowlGames.length; ++i) {
-                    if (league.bowlGames[i] != null) {
-                        sb.append("\n\n" + league.bowlNames[i] + ":\n");
-                        sb.append(getGameSummaryBowl(league.bowlGames[i]));
-                    }
-                }
-                return sb.toString();
-            }
-        }
-    }
-
     /**
      * Picks the 12-team field from the qualified pool without touching league
      * state: auto-bids first, then at-larges by poll, then (if the qualified
@@ -103,22 +42,6 @@ public class BowlManager {
         return field;
     }
 
-    private String expPlayoffFieldText(ArrayList<Team> field, boolean projected) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(projected
-                ? "Projected College Football Playoff field if the season ended today:\n\n"
-                : "The following teams are in the College Football Playoff!\n\n");
-        int i = 1;
-        for (Team t : field) {
-            sb.append(i).append(". ").append(t.strRankTeamRecord())
-                    .append("   [").append(t.getConference()).append("]");
-            if (i <= 4) sb.append("  (first-round bye)");
-            sb.append("\n");
-            i++;
-        }
-        return sb.toString();
-    }
-
     /**
      * Championship-week selection: sets the field, publishes it, and schedules
      * the bowls for everyone else. Must only run from the real postseason
@@ -129,7 +52,6 @@ public class BowlManager {
         ArrayList<Team> field = selectExpPlayoffField(qualifiedTeams);
         league.playoffTeams.clear();
         league.playoffTeams.addAll(field);
-        league.postseason = expPlayoffFieldText(field, false);
 
         qualifiedTeams.removeAll(field);
         if (!league.hasScheduledBowls) bowlScheduleLogic(qualifiedTeams);
@@ -712,92 +634,6 @@ public class BowlManager {
                                 + " in the " + g.gameName + ", winning " + g.awayScore + " to " + g.homeScore + ".");
                 league.newsHeadlines.add(g.awayTeam.getName() + " wins the " + g.gameName + "!");
             }
-        }
-    }
-
-    /**
-     * 12-team Bowl Watch once the field is set: the bracket round by round
-     * (scores as games finish), then every bowl. Previously this returned only
-     * the static field list, so playoff results and the bowl slate never
-     * showed in 12-team mode.
-     */
-    String expandedPostseasonSummary() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("COLLEGE FOOTBALL PLAYOFF\n");
-        appendRound(sb, "First Round", 0, 4, true);
-        appendRound(sb, "Quarterfinals", 4, 8, false);
-        appendRound(sb, "Semifinals", 8, 10, false);
-        if (league.ncg != null) {
-            sb.append("\nNational Championship:\n  ").append(getGameSummaryBowl(league.ncg)).append("\n");
-        }
-        if (!league.playoffTeams.isEmpty()) {
-            sb.append("\nFirst-round byes: ");
-            for (int i = 0; i < Math.min(4, league.playoffTeams.size()); i++) {
-                if (i > 0) sb.append(", ");
-                sb.append("#").append(i + 1).append(" seed ").append(league.playoffTeams.get(i).getName());
-            }
-            sb.append("\n");
-        }
-        boolean anyBowl = false;
-        for (int i = 0; i < league.bowlGames.length; ++i) {
-            if (league.bowlGames[i] == null) continue;
-            if (!anyBowl) {
-                sb.append("\nBOWL GAMES\n");
-                anyBowl = true;
-            }
-            sb.append("\n").append(league.bowlNames[i]).append(":\n  ")
-                    .append(getGameSummaryBowl(league.bowlGames[i])).append("\n");
-        }
-        return sb.toString();
-    }
-
-    private void appendRound(StringBuilder sb, String title, int from, int to, boolean showSeeds) {
-        boolean any = false;
-        for (int i = from; i < to && i < league.cfpGames.length; i++) {
-            Game g = league.cfpGames[i];
-            if (g == null) continue;
-            if (!any) {
-                sb.append("\n").append(title).append(":\n");
-                any = true;
-            }
-            sb.append("  ");
-            if (showSeeds) {
-                int home = league.playoffTeams.indexOf(g.homeTeam) + 1;
-                int away = league.playoffTeams.indexOf(g.awayTeam) + 1;
-                if (home > 0 && away > 0) sb.append("(").append(home).append(" v ").append(away).append(") ");
-            }
-            sb.append(getGameSummaryBowl(g)).append("\n");
-        }
-    }
-
-    public String getGameSummaryBowl(Game g) {
-        StringBuilder sb = new StringBuilder();
-        if (!g.hasPlayed) {
-            return g.homeTeam.strRep() + " vs " + g.awayTeam.strRep();
-        }
-        if (g.homeScore > g.awayScore) {
-            sb.append(g.homeTeam.strRep() + " W ");
-            sb.append(g.homeScore + "-" + g.awayScore + " ");
-            sb.append("vs " + g.awayTeam.strRep());
-        } else {
-            sb.append(g.awayTeam.strRep() + " W ");
-            sb.append(g.awayScore + "-" + g.homeScore + " ");
-            sb.append("@ " + g.homeTeam.strRep());
-        }
-        return sb.toString();
-    }
-
-    public String ncgSummaryStr() {
-        if (league.ncg.homeScore > league.ncg.awayScore) {
-            return league.ncg.homeTeam.getName() + " (" + league.ncg.homeTeam.getWins() + "-" + league.ncg.homeTeam.getLosses()
-                    + ") won the National Championship, winning against " + league.ncg.awayTeam.getName() + " ("
-                    + league.ncg.awayTeam.getWins() + "-" + league.ncg.awayTeam.getLosses() + ") in the NCG "
-                    + league.ncg.homeScore + "-" + league.ncg.awayScore + ".";
-        } else {
-            return league.ncg.awayTeam.getName() + " (" + league.ncg.awayTeam.getWins() + "-" + league.ncg.awayTeam.getLosses()
-                    + ") won the National Championship, winning against " + league.ncg.homeTeam.getName() + " ("
-                    + league.ncg.homeTeam.getWins() + "-" + league.ncg.homeTeam.getLosses() + ") in the NCG "
-                    + league.ncg.awayScore + "-" + league.ncg.homeScore + ".";
         }
     }
 }

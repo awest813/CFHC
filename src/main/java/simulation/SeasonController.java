@@ -252,6 +252,7 @@ public final class SeasonController {
         league.updateHCHistory();
         league.updateTeamHistories();
         league.updateLeagueHistory();
+        league.reviewSeason();
         league.currentWeek++;
         result.weekAdvanced();
         updateSimStatus(result, "Offseason", nextLabel(), true);

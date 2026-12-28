@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One game (ui.GameBoardList). The heading and note show on a section's first game. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/gameSection"
+        style="@style/Widget.Cfhc.CardTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/cf_space_sm"
+        android:layout_marginBottom="@dimen/cf_space_sm"
+        android:accessibilityHeading="true"
+        tools:text="Top 25" />
+
+    <TextView
+        android:id="@+id/gameNote"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="@dimen/cf_space_sm"
+        android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body"
+        tools:text="Byes: 1 Georgia, 2 USC" />
+
+    <LinearLayout
+        android:id="@+id/gameCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_cf_card"
+        android:minHeight="@dimen/cf_row_height_lg"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/cf_card_padding_h"
+        android:paddingTop="@dimen/cf_space_sm"
+        android:paddingEnd="@dimen/cf_card_padding_h"
+        android:paddingBottom="@dimen/cf_space_sm">
+
+        <TextView
+            android:id="@+id/gameLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption"
+            tools:text="Rose Bowl" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cf_space_xxs"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/gameAway"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body"
+                tools:text="#4 Clemson" />
+
+            <TextView
+                android:id="@+id/gameAwayScore"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/cf_space_sm"
+                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Stat"
+                android:textSize="@dimen/cf_text_body"
+                tools:text="31" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cf_space_xxs"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/gameHome"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body"
+                tools:text="Miami" />
+
+            <TextView
+                android:id="@+id/gameHomeScore"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="@dimen/cf_space_sm"
+                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Stat"
+                android:textSize="@dimen/cf_text_body"
+                tools:text="20" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

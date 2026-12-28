@@ -102,7 +102,8 @@ public class NewsPanel implements LeagueScreen {
 
         Runnable loadNewsForWeek = () -> {
             headlineModel.clear();
-            weekLabel.setText(newsWeek[0] <= 0 ? "Preseason News" : "Week " + newsWeek[0] + " News");
+            weekLabel.setText(simulation.SeasonPresentation.getWeekPageName(
+                    newsWeek[0], ctx.league().regSeasonWeeks, ctx.league().expPlayoffs));
             List<List<String>> stories = ctx.league().getNewsStories();
             if (stories != null && newsWeek[0] >= 0 && newsWeek[0] < stories.size()) {
                 List<String> weekStories = stories.get(newsWeek[0]);
@@ -113,7 +114,7 @@ public class NewsPanel implements LeagueScreen {
                 }
             }
             if (headlineModel.isEmpty()) {
-                headlineModel.addElement(new Story(newsWeek[0] <= 0 ? "No preseason news." : "No news for Week " + newsWeek[0] + ".", ""));
+                headlineModel.addElement(new Story("No news on this page.", ""));
             }
             headlineList.setSelectedIndex(0);
             headlineList.ensureIndexIsVisible(0);

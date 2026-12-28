@@ -187,6 +187,30 @@ public final class SeasonPresentation {
     }
 
     /**
+     * Name of a page of {@link League#getWeeklyScores()} or {@link League#getNewsStories()}. What happens
+     * in week {@code w} is filed on page {@code w + 1}, so page 2 is "Week 1".
+     */
+    public static String getWeekPageName(int page, int regWeeks, boolean expandedPlayoffs) {
+        if (page <= 0) return "Preseason";
+        if (page == 1) return "Opening Week";
+        if (page < regWeeks) return "Week " + (page - 1);
+        switch (page - regWeeks) {
+            case 0: return "Conference Championships";
+            case 1: return expandedPlayoffs ? "First Round" : "Bowl Week 1";
+            case 2: return expandedPlayoffs ? "Quarterfinals" : "Bowl Week 2";
+            case 3: return expandedPlayoffs ? "Semifinals" : "Bowl Week 3";
+            case 4: return "National Championship";
+            case 5: return "Season Summary";
+            case 6: return "Coaching Contracts";
+            case 8: return "Head Coach Hirings";
+            case 9: return "Coordinator Hirings";
+            case 10: return "Transfer News";
+            case 12: return "Recruiting News";
+            default: return "Offseason News";
+        }
+    }
+
+    /**
      * Scoreboard week-type badge aligned with CCG / bowls / NCG boundaries
      * used by {@link #getSeasonWeekChipText}.
      */

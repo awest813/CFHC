@@ -1,6 +1,6 @@
 package desktop;
 
-import simulation.Game;
+import simulation.GameBoard;
 import simulation.League;
 import simulation.SeasonPresentation;
 import simulation.Team;
@@ -19,11 +19,12 @@ import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.List;
 
 public class ScoreboardPanel implements LeagueScreen {
 
-    private int currentWeek;
+    private int page;
 
     @Override
     public String title() {
@@ -32,13 +33,13 @@ public class ScoreboardPanel implements LeagueScreen {
 
     @Override
     public JPanel build(LeagueScreenContext ctx) {
-        currentWeek = Math.max(0, ctx.league().currentWeek);
+        page = GameBoard.currentPage(ctx.league());
         return buildContent(ctx);
     }
 
     @Override
     public void refresh(LeagueScreenContext ctx) {
-        currentWeek = Math.max(0, ctx.league().currentWeek);
+        page = GameBoard.currentPage(ctx.league());
     }
 
     private JPanel buildContent(LeagueScreenContext ctx) {
@@ -76,15 +77,15 @@ public class ScoreboardPanel implements LeagueScreen {
         DesktopTheme.compactColumn(table, 4, 190);
         StripedRowRenderer.installWithHover(table);
 
-        // Emphasise the user's game with the shared highlight treatment (bold,
-        // user-team tint, accent bar) instead of a one-off renderer.
-        final String userTeamName = ctx.league().userTeam != null ? ctx.league().userTeam.getName() : null;
+        // The game behind each row, in model order.
+        final List<GameBoard.Line> games = new ArrayList<>();
+        final Team userTeam = ctx.league().userTeam;
         StripedRowRenderer.setRowEmphasis(table, modelRow ->
-                isUserGame(model, modelRow, userTeamName));
+                modelRow >= 0 && modelRow < games.size() && games.get(modelRow).involves(userTeam));
 
         JPanel topPanel = new JPanel(new BorderLayout(0, 6));
         topPanel.setOpaque(false);
-        topPanel.add(DesktopTheme.buildScreenHeader("Scoreboard", "Browse completed weeks and open box scores."), BorderLayout.NORTH);
+        topPanel.add(DesktopTheme.buildScreenHeader("Scoreboard", "Results and next week's games. Double-click a final for its box score."), BorderLayout.NORTH);
 
         JPanel navPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
         JButton prevBtn = new JButton("\u2039 Prev Week");
@@ -95,52 +96,38 @@ public class ScoreboardPanel implements LeagueScreen {
         weekLabel.setFont(DesktopTheme.font(Font.BOLD, 15));
         weekLabel.setForeground(DesktopTheme.textPrimary());
 
-        JLabel weekTypeLabel = new JLabel();
-        weekTypeLabel.setFont(DesktopTheme.font(Font.PLAIN, 12));
-        weekTypeLabel.setForeground(DesktopTheme.textSecondary());
-
         Runnable updateScoreboard = () -> {
-            String title = currentWeek <= 0
-                    ? SeasonPresentation.getSeasonCycleLabel(ctx.league())
-                    : "Week " + currentWeek;
-            String type = getWeekType(currentWeek, ctx.league());
-            weekLabel.setText(title);
-            // "Preseason  Preseason": only show the week type when it adds something.
-            weekTypeLabel.setText(type.equalsIgnoreCase(title) ? "" : type);
+            League league = ctx.league();
+            weekLabel.setText(SeasonPresentation.getWeekPageName(page, league.regSeasonWeeks, league.expPlayoffs));
             model.setRowCount(0);
-            List<List<String>> scores = ctx.league().getWeeklyScores();
-            if (scores != null && currentWeek >= 0 && currentWeek < scores.size()) {
-                for (String s : scores.get(currentWeek)) {
-                    if (s == null) continue;
-                    parseAndAddScoreRow(s, model);
-                }
-                // The user's own game is the first thing they look for.
-                for (int r = 1; r < model.getRowCount(); r++) {
-                    if (isUserGame(model, r, userTeamName)) model.moveRow(r, r, 0);
+            games.clear();
+            for (GameBoard.Section section : GameBoard.week(ctx.league(), page)) {
+                for (GameBoard.Line line : section.games()) {
+                    games.add(line);
+                    model.addRow(new Object[]{name(line.away()), score(line.away()), score(line.home()), name(line.home()),
+                            line.label().isEmpty() ? section.title() : line.label()});
                 }
             }
             if (model.getRowCount() == 0) {
-                model.addRow(new Object[]{currentWeek <= 0
-                        ? "No games in the preseason. Week 1 opens the schedule."
-                        : "No games played yet this week.", "", "", "", ""});
+                model.addRow(new Object[]{"No games are set for this week yet.", "", "", "", ""});
             }
-            prevBtn.setEnabled(currentWeek > 0);
-            nextBtn.setEnabled(currentWeek < ctx.league().currentWeek);
-            currentBtn.setEnabled(currentWeek != ctx.league().currentWeek);
+            prevBtn.setEnabled(page > GameBoard.FIRST_PAGE);
+            nextBtn.setEnabled(page < GameBoard.lastPage(league));
+            currentBtn.setEnabled(page != GameBoard.currentPage(league));
         };
 
-        prevBtn.addActionListener(e -> { if(currentWeek > 0) { currentWeek--; updateScoreboard.run(); } });
-        nextBtn.addActionListener(e -> { if(currentWeek < ctx.league().currentWeek) { currentWeek++; updateScoreboard.run(); } });
-        currentBtn.addActionListener(e -> { currentWeek = Math.max(0, ctx.league().currentWeek); updateScoreboard.run(); });
+        prevBtn.addActionListener(e -> { if(page > GameBoard.FIRST_PAGE) { page--; updateScoreboard.run(); } });
+        nextBtn.addActionListener(e -> { if(page < GameBoard.lastPage(ctx.league())) { page++; updateScoreboard.run(); } });
+        currentBtn.addActionListener(e -> { page = GameBoard.currentPage(ctx.league()); updateScoreboard.run(); });
 
         table.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
                 if (e.getClickCount() == 2) {
                     int row = table.rowAtPoint(e.getPoint());
-                    if (row >= 0) {
-                        showBoxScore(stripRank(String.valueOf(table.getValueAt(row, 0))),
-                                stripRank(String.valueOf(table.getValueAt(row, 3))), currentWeek, ctx);
+                    int at = row < 0 ? -1 : table.convertRowIndexToModel(row);
+                    if (at >= 0 && at < games.size() && games.get(at).game() != null) {
+                        GameBoxScoreView.show(ctx.parent(), games.get(at).game(), ctx.league().userTeam);
                     }
                 }
             }
@@ -148,7 +135,6 @@ public class ScoreboardPanel implements LeagueScreen {
 
         navPanel.add(prevBtn);
         navPanel.add(weekLabel);
-        navPanel.add(weekTypeLabel);
         navPanel.add(nextBtn);
         navPanel.add(currentBtn);
 
@@ -157,11 +143,11 @@ public class ScoreboardPanel implements LeagueScreen {
             @Override
             public void keyPressed(KeyEvent e) {
                 if (e.getKeyCode() == KeyEvent.VK_LEFT) {
-                    if(currentWeek > 0) { currentWeek--; updateScoreboard.run(); }
+                    if(page > GameBoard.FIRST_PAGE) { page--; updateScoreboard.run(); }
                 } else if (e.getKeyCode() == KeyEvent.VK_RIGHT) {
-                    if(currentWeek < ctx.league().currentWeek) { currentWeek++; updateScoreboard.run(); }
+                    if(page < GameBoard.lastPage(ctx.league())) { page++; updateScoreboard.run(); }
                 } else if (e.getKeyCode() == KeyEvent.VK_HOME) {
-                    currentWeek = Math.max(0, ctx.league().currentWeek);
+                    page = GameBoard.currentPage(ctx.league());
                     updateScoreboard.run();
                 }
             }
@@ -176,9 +162,6 @@ public class ScoreboardPanel implements LeagueScreen {
         JScrollPane scoreScroll = new JScrollPane(table);
         DesktopTheme.styleDataTableInScroll(scoreScroll, table, "Scoreboard");
         panel.add(scoreScroll, BorderLayout.CENTER);
-        JLabel scoreHint = new JLabel("Double-click any game to view the box score.");
-        scoreHint.setForeground(DesktopTheme.textSecondary());
-        panel.add(scoreHint, BorderLayout.SOUTH);
         return panel;
     }
 
@@ -195,73 +178,12 @@ public class ScoreboardPanel implements LeagueScreen {
         current.setToolTipText("Jump to the current week (Home)");
     }
 
-    private static boolean isUserGame(DefaultTableModel model, int row, String userTeam) {
-        return userTeam != null && (userTeam.equals(stripRank(String.valueOf(model.getValueAt(row, 0))))
-                || userTeam.equals(stripRank(String.valueOf(model.getValueAt(row, 3)))));
+    /** The name, with the record until there is a score. */
+    private static String name(GameBoard.Side side) {
+        return side.score() != null || side.record().isEmpty() ? side.label() : side.label() + " (" + side.record() + ")";
     }
 
-    private static String stripRank(String side) {
-        return side.replaceAll("^#\\d+\\s*", "").trim();
-    }
-
-    private static String getWeekType(int week, League league) {
-        return SeasonPresentation.getScoreboardWeekType(week, league.regSeasonWeeks);
-    }
-
-    private static void parseAndAddScoreRow(String s, DefaultTableModel model) {
-        if (s == null || s.trim().isEmpty()) return;
-
-        String header = "Game";
-        String body = s;
-        int gt = s.indexOf('>');
-        if (gt >= 0) {
-            header = s.substring(0, gt).trim();
-            body = s.substring(gt + 1).trim();
-        }
-
-        if (body.isEmpty() || body.startsWith("No games")) {
-            // Engine placeholder ("Scores:>No games this week."): the table's own empty
-            // state covers it, instead of a "Scores:" fragment in the Type column.
-            return;
-        }
-
-        String[] lines = body.split("\n");
-        if (lines.length >= 2) {
-            Object[] away = nameAndScore(lines[0].trim());
-            Object[] home = nameAndScore(lines[1].trim());
-            model.addRow(new Object[]{away[0], away[1], home[1], home[0], header});
-        } else {
-            model.addRow(new Object[]{body, "", "", "", header});
-        }
-    }
-
-    /** "#4 Clemson 31" as the name and the score, or an empty score if it hasn't been played. */
-    private static Object[] nameAndScore(String line) {
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(.*\\S)\\s+(\\d+)$").matcher(line);
-        return m.matches() ? new Object[]{m.group(1), Integer.valueOf(m.group(2))} : new Object[]{line, ""};
-    }
-
-    private static void showBoxScore(String teamA, String teamH, int week, LeagueScreenContext ctx) {
-        Team away = ctx.teamMap() != null ? ctx.teamMap().get(teamA) : null;
-        Team home = ctx.teamMap() != null ? ctx.teamMap().get(teamH) : null;
-
-        if (away != null && home != null && away.getGameSchedule() != null) {
-            Game fallback = null;
-            for (Game g : away.getGameSchedule()) {
-                if ((g.homeTeam == home && g.awayTeam == away) || (g.homeTeam == away && g.awayTeam == home)) {
-                    if (g.hasPlayed) {
-                        int gWeek = g.week > 0 ? g.week : away.getGameSchedule().indexOf(g) + 1;
-                        if (gWeek == week) {
-                            GameBoxScoreView.show(ctx.parent(), g, ctx.league().userTeam);
-                            return;
-                        }
-                        fallback = g;
-                    }
-                }
-            }
-            if (fallback != null) {
-                GameBoxScoreView.show(ctx.parent(), fallback, ctx.league().userTeam);
-            }
-        }
+    private static Object score(GameBoard.Side side) {
+        return side.score() == null ? "" : side.score();
     }
 }

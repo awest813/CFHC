@@ -85,12 +85,18 @@ public class DialogGalleryTest {
                             captureAndDismiss(tag + "_nav", seen, week);
                         }
                         if (week == activity.simLeague.regSeasonWeeks + 4) {
+                            openFromNav(activity, nav, R.id.nav_postseason);
+                            captureAndDismiss(tag + "_final", seen, week);
+                            openFromNav(activity, nav, R.id.nav_scores);
+                            captureAndDismiss(tag + "_final", seen, week);
                             openFromNav(activity, nav, R.id.nav_offseason_hub);
                             captureAndDismiss(tag + "_nav", seen, week);
                             openFromNav(activity, nav, R.id.nav_transfers);
                             captureAndDismiss(tag + "_nav", seen, week);
                         }
                         if (week == SeasonFlowOrder.transferPortalWeek(activity.simLeague.regSeasonWeeks)) {
+                            openFromNav(activity, nav, R.id.nav_offseason_hub);
+                            captureAndDismiss(tag + "_late", seen, week);
                             capturePortalOffer(activity, nav, tag, seen, week);
                         }
                         if (week == SeasonFlowOrder.transferListWeek(activity.simLeague.regSeasonWeeks)) {

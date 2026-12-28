@@ -275,7 +275,8 @@ public class League {
     ArrayList<String> newsTV;
     // Package-private — use getPlayoffTeams().
     ArrayList<Team> playoffTeams;
-    public String postseason;
+    /** Built at the season-summary step; not saved. */
+    private SeasonReview seasonReview;
 
     public static final int DEFAULT_NEW_SAVE_YEAR = 2026;
     public static final int LEGACY_SAVE_YEAR = 2021;
@@ -1361,9 +1362,6 @@ public class League {
                 .put("userTeam", userTeam != null ? userTeam.getName() : "")
                 .put("longestStreak", streakCsv(longestWinStreak))
                 .put("yearStartStreak", streakCsv(yearStartLongestWinStreak));
-        if (postseason != null) {
-            scalars.put("postseason", postseason.replace("\n", "\\n"));
-        }
         java.util.Map<String, java.util.List<String>> lists = codec.leagueLists();
         return new LeagueRecord.LeagueState(history, new ArrayList<>(heismanHistory), bowls, field, scalars.build(),
                 lists, codec.detachedPlayers(), codec.detachedStaff(), fcsRecords);
@@ -1792,8 +1790,6 @@ public class League {
             longestWinStreak = parseStreakCsv(state.scalars().str("longestStreak", ""), longestWinStreak);
             yearStartLongestWinStreak = parseStreakCsv(state.scalars().str("yearStartStreak", ""),
                     yearStartLongestWinStreak);
-            String ps = state.scalars().str("postseason", "");
-            postseason = ps.isEmpty() ? postseason : ps.replace("\\n", "\n");
             playoffWeek = state.scalars().integer("playoffWeek", playoffWeek);
         }
 
@@ -4662,32 +4658,6 @@ public class League {
         return sb.toString();
     }
 
-    /**
-     * Get a list of all the CCGs and their teams
-     *
-     * @return
-     */
-    public String getCCGsStr() {
-        StringBuilder sb = new StringBuilder();
-        for (Conference c : conferences) {
-            if (c.confTeams.size() >= c.minConfTeams) sb.append(c.getCCGStr() + "\n\n");
-        }
-        return sb.toString();
-    }
-
-    /**
-     * Get list of all bowl games and their predicted teams
-     *
-     * @return string of all the bowls and their predictions
-     */
-    public String getBowlGameWatchStr() {
-        return bowlManager.getBowlGameWatchStr();
-    }
-
-    /*
-    EXPANDED PLAYOFFS MODE
-    */
-
     public void getExpPlayoffTeams() {
         bowlManager.getExpPlayoffTeams();
     }
@@ -4760,41 +4730,25 @@ public class League {
         bowlManager.playBowl(g);
     }
 
-    public String getGameSummaryBowl(Game g) {
-        return bowlManager.getGameSummaryBowl(g);
-    }
-
-    public String ncgSummaryStr() {
-        return bowlManager.ncgSummaryStr();
-    }
-
-    /**
-     * Get summary of season.
-     *
-     * @return ncgSummary, userTeam's summary
-     */
     public void enterOffseason() {
         for (Team t : teamList) {
             t.enterOffSeason();
         }
     }
 
-    public String seasonSummaryStr() {
+    /** Writes this season's review and files it on its own page of the news. */
+    void reviewSeason() {
         setTeamRanks();
-        StringBuilder sb = new StringBuilder();
-        sb.append(ncgSummaryStr());
-        if (userTeam != null) {
-            sb.append("\n\n").append(userTeam.seasonSummaryStr());
-            if (getYear() > seasonStart) {
-                sb.append("\n\nLEAGUE RECORDS BROKEN:\n")
-                        .append(leagueRecords.brokenRecordsStr(getYear(), userTeam.getAbbr()));
-                sb.append("\n\nTEAM RECORDS BROKEN:\n")
-                        .append(userTeam.getTeamRecords().brokenRecordsStr(getYear(), userTeam.getAbbr()));
-            }
-        }
-        return sb.toString();
+        seasonReview = SeasonReview.of(this);
+        addNewsStory(SeasonFlowOrder.seasonSummaryWeek(regSeasonWeeks) + 1, "Season Summary>" + seasonReview.text());
+        addNewsHeadline("That wraps up the " + getYear() + " season");
     }
 
+    /** The user's season as it stood when the books closed. */
+    public SeasonReview getSeasonReview() {
+        if (seasonReview == null || seasonReview.year() != getYear()) seasonReview = SeasonReview.of(this);
+        return seasonReview;
+    }
 
     public void advanceStaff() {
         advanceCoachFreeAgents();

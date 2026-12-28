@@ -114,8 +114,9 @@ public class UiReadsAreSideEffectFreeTest {
         l.getConfStandings();
         l.getTeamListStr();
         l.getMockDraftPlayersList();
-        l.getBowlGameWatchStr();
-        l.getCCGsStr();
+        GameBoard.bowlsAndPlayoff(l);
+        GameBoard.conferenceChampionships(l);
+        for (int w = 0; w <= l.currentWeek + 1; w++) GameBoard.week(l, w);
         l.getHeismanCeremonyStr();
         l.getDefensePOTYStr();
         l.getFreshmanCeremonyStr();

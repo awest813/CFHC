@@ -809,62 +809,6 @@ public class Conference {
     }
 
     /**
-     * String of who is playing in the CCG and the result if available.
-     *
-     * @return conf champ summary
-     */
-    public String getCCGStr() {
-        if (ccg == null) {
-            // Give prediction, find top 2 teams
-            Team team1 = null, team2 = null;
-/*            int score1 = 0, score2 = 0;
-            for (int i = confTeams.size() - 1; i >= 0; --i) { //count backwards so higher ranked teams are predicted
-                Team t = confTeams.get(i);
-                if (t.getConfWins() >= score1) {
-                    score2 = score1;
-                    score1 = t.getConfWins();
-                    team2 = team1;
-                    team1 = t;
-                } else if (t.getConfWins() > score2) {
-                    score2 = t.getConfWins();
-                    team2 = t;
-                }
-            }*/
-            ArrayList<Team> CT = new ArrayList<>(confTeams);
-            Collections.sort(CT, new CompTeamPoll());
-            Collections.sort(CT, new CompTeamConfWins());
-            team1 = CT.get(0);
-            team2 = CT.get(1);
-            return confName + " Conference Championship:\n\t\t" +
-                    team1.strRep() + " vs " + team2.strRep();
-        } else {
-            if (!ccg.hasPlayed) {
-                return confName + " Conference Championship:\n\t\t" +
-                        ccg.homeTeam.strRep() + " vs " + ccg.awayTeam.strRep();
-            } else {
-                StringBuilder sb = new StringBuilder();
-                Team winner, loser;
-                sb.append(confName + " Conference Championship:\n");
-                if (ccg.homeScore > ccg.awayScore) {
-                    winner = ccg.homeTeam;
-                    loser = ccg.awayTeam;
-                    sb.append(winner.strRep() + " W ");
-                    sb.append(ccg.homeScore + "-" + ccg.awayScore + " ");
-                    sb.append("vs " + loser.strRep());
-                    return sb.toString();
-                } else {
-                    winner = ccg.awayTeam;
-                    loser = ccg.homeTeam;
-                    sb.append(winner.strRep() + " W ");
-                    sb.append(ccg.awayScore + "-" + ccg.homeScore + " ");
-                    sb.append("at " + loser.strRep());
-                    return sb.toString();
-                }
-            }
-        }
-    }
-
-    /**
      * Returns an unmodifiable view of the teams in this conference.
      * Prefer this over direct {@code confTeams} field access so that callers
      * are ready for the planned encapsulation of public collections (roadmap #4).

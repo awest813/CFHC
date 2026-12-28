@@ -149,6 +149,22 @@ public final class SeasonFlowOrder {
         };
     }
 
+    /** What each of the {@link #offseasonSteps} does, in one line. */
+    public static String[] offseasonStepHints() {
+        return new String[]{
+                "Prestige, records and your coach grade for the year.",
+                "Your deal is reviewed: extended, left alone or ended.",
+                "Schools with an opening may come calling.",
+                "Other programs fill their head coaching jobs.",
+                "Hire anyone missing from your staff.",
+                "Seniors leave and your players develop.",
+                "Players come and go. Make your offers now.",
+                "See where every transfer landed.",
+                "Conferences add and drop schools.",
+                "Sign your class and start the new season."
+        };
+    }
+
     /** Index (0-based) into {@link #offseasonSteps} for the given week, or -1 outside the offseason. */
     public static int offseasonStepIndex(int week, int regSeasonWeeks) {
         int w = clampWeek(week);

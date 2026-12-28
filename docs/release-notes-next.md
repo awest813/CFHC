@@ -20,6 +20,12 @@ Changes since v1.5.0. Version numbers are not bumped yet.
 - **Player and coach cards.** Stats are proper tables with season and career rows. Fixed: a kicker's awards showed in the
   wrong place, tackles per game carried a percent sign, defenders' career stats vanished in the preseason, and redshirt
   seasons were missing.
+- **Scores and postseason you can read.** Games are grouped (yours, Top 25, then each conference) with the winner in bold, the
+  playoff goes round by round, and any final opens its box score. The season summary and offseason checklist match.
+- **Fixed:** Scores and News showed each week's results under the next week's name, Week 1's games were listed twice and
+  never got their scores, and games against lower-division schools could not be opened.
+- **Fixed:** The season summary could repeat last year's contract news, or count changes made after the season. It is also
+  filed under Season Summary in the News again.
 - **Fixed:** News could open the wrong story when headlines repeated, the coach's job status differed between screens, and
   the phone Home page was scrambled for Texas A&M.
 

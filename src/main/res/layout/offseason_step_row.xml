@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One offseason step (OffseasonHubDialogController); the hint shows on the next one only. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingTop="@dimen/cf_space_xsm"
+    android:paddingBottom="@dimen/cf_space_xsm">
+
+    <TextView
+        android:id="@+id/stepNumber"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:minWidth="@dimen/cf_badge_min_width"
+        android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatBold"
+        tools:text="3" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/cf_space_md"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/stepName"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body"
+            tools:text="Job Offers" />
+
+        <TextView
+            android:id="@+id/stepHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption"
+            tools:text="Schools with an opening may come calling." />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/stepState"
+        style="@style/Widget.Cfhc.Pill.Gold"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/cf_space_sm"
+        tools:text="Next" />
+</LinearLayout>

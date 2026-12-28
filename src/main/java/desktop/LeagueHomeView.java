@@ -1832,15 +1832,13 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
     }
 
     private void showBowlWatch() {
-        String text = leagueCore.getBowlGameWatchStr();
-        if (text == null || text.isEmpty()) text = "No bowl projections available yet.";
-        showScrollableText("Bowl Watch", text);
+        PostseasonDialog.show(this, "Bowls & Playoff", simulation.GameBoard.bowlsAndPlayoff(leagueCore),
+                "There are not enough teams for a postseason.", leagueCore.userTeam);
     }
 
     private void showConfChamps() {
-        String text = leagueCore.getCCGsStr();
-        if (text == null || text.isEmpty()) text = "Conference championship matchups not set yet.";
-        showScrollableText("Conference Championship Games", text);
+        PostseasonDialog.show(this, "Conference Championships", simulation.GameBoard.conferenceChampionships(leagueCore),
+                "No conference is big enough for a title game.", leagueCore.userTeam);
     }
 
     private void showStaffSummary() {

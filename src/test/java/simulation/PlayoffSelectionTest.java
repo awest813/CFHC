@@ -78,9 +78,11 @@ public class PlayoffSelectionTest {
         league.currentWeek = 6;
         assertFalse(league.hasScheduledBowls);
 
-        String preview = league.getBowlGameWatchStr();
+        java.util.List<GameBoard.Section> preview = GameBoard.bowlsAndPlayoff(league);
 
-        assertTrue(preview, preview.startsWith("Projected College Football Playoff field"));
+        assertEquals("If the season ended today", preview.get(0).title());
+        assertEquals("the first round", 4, preview.get(0).games().size());
+        assertTrue(preview.get(0).note(), preview.get(0).note().startsWith("Byes: 1 "));
         assertFalse("preview must not schedule bowls", league.hasScheduledBowls);
         for (Game g : league.bowlGames) assertNull("no bowl game created by a preview", g);
         assertTrue("preview must not set the real field", league.playoffTeams.isEmpty());
@@ -118,10 +120,11 @@ public class PlayoffSelectionTest {
         for (Team t : league.getTeamList()) t.wins = 7;
         league.scheduleExpPlayoff();
         assertTrue(league.hasScheduledBowls);
-        String watch = league.getBowlGameWatchStr();
-        assertTrue(watch, watch.contains("First Round:"));
-        assertTrue(watch, watch.contains("(5 v 12)"));
-        assertTrue(watch, watch.contains("First-round byes: #1 seed"));
-        assertTrue(watch, watch.contains("BOWL GAMES"));
+        java.util.List<GameBoard.Section> watch = GameBoard.bowlsAndPlayoff(league);
+        assertEquals("First round", watch.get(0).title());
+        assertEquals("No. 12 seed v No. 5 seed", watch.get(0).games().get(0).label());
+        assertTrue(watch.get(0).note(), watch.get(0).note().startsWith("Byes: 1 "));
+        assertEquals("Bowls", watch.get(1).title());
+        assertEquals(league.bowlNames[0], watch.get(1).games().get(0).label());
     }
 }

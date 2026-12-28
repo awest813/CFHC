@@ -118,6 +118,8 @@ public class GameNewsService {
                         game.awayTeam.getName() + " plays " + AwardText.withArticle(game.awayTeam.getPlaybookOffense().getStratName()) + " offense, which is averaging " + (game.awayTeam.getTeamYards() / Math.max(1, game.awayTeam.numGames())) + " yards per game. " + game.homeTeam.getName() + " plays " +
                         AwardText.withArticle(game.homeTeam.getPlaybookOffense().getStratName()) + " offense, averaging " + (game.homeTeam.getTeamYards() / Math.max(1, game.homeTeam.numGames())) + " yards per game.");
             }
+        }
+        if (listsGame(name)) {
             if (game.awayTeam.league.currentWeek + 2 < game.awayTeam.league.regSeasonWeeks + 5)
                 game.awayTeam.league.addWeeklyScore(game.homeTeam.league.currentWeek + 2, game.gameName + ">" + game.awayTeam.strRankTeamRecord() + "\n" + game.homeTeam.strRankTeamRecord());
         }
@@ -138,7 +140,15 @@ public class GameNewsService {
                         AwardText.withArticle(game.homeTeam.getPlaybookOffense().getStratName()) + " offense.");
             }
         }
-        game.awayTeam.league.addWeeklyScore(1, game.gameName + ">" + game.awayTeam.strRankTeamRecord() + "\n" + game.homeTeam.strRankTeamRecord());
+        if (listsGame(name)) {
+            // Once per game, on the page its final will replace (see GameBoard.FIRST_PAGE).
+            game.awayTeam.league.addWeeklyScore(GameBoard.FIRST_PAGE, game.gameName + ">" + game.awayTeam.strRankTeamRecord() + "\n" + game.homeTeam.strRankTeamRecord());
+        }
+    }
 
+    /** Both teams report their game; one of them lists it. A lower-division visitor never reports. */
+    private boolean listsGame(Team team) {
+        return team == game.awayTeam
+                || game.awayTeam.league.findTeam(game.awayTeam.getName()) != game.awayTeam;
     }
 }

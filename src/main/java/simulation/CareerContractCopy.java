@@ -1,7 +1,7 @@
 package simulation;
 
 /**
- * Shared player-facing career/contract copy used by season summaries and
+ * Shared player-facing career/contract copy used by the
  * contract dialogs on both Android and desktop.
  */
 public final class CareerContractCopy {
@@ -23,13 +23,5 @@ public final class CareerContractCopy {
     public static String yearsRemaining(int yearsLeft, int prestige, int baseline, String status) {
         return yearsLeft + " years left on your contract. Prestige "
                 + prestige + " (baseline " + baseline + "). Status: " + status + ".";
-    }
-
-    public static String seasonSummaryExtension(int years) {
-        return "\n\nContract extension awarded: " + years + " years.";
-    }
-
-    public static String seasonSummaryFired() {
-        return "\n\nFired: prestige goals were not met during your contract. The program may take an additional prestige hit.";
     }
 }

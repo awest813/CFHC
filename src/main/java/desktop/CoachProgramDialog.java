@@ -12,12 +12,10 @@ import javax.swing.Box;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
-import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
@@ -43,59 +41,23 @@ public final class CoachProgramDialog {
             return;
         }
 
-        JDialog d = new JDialog(owner, CoachSkills.PROGRAM_DIALOG_TITLE, true);
-        d.setLayout(new BorderLayout());
-        DesktopTheme.styleDialogContentPane(d.getContentPane());
-        DesktopTheme.applyWindowIcon(d);
-
-        JScrollPane scroll = new JScrollPane(buildContent(userTeam, changed),
-                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        scroll.setBorder(null);
-        scroll.getViewport().setBackground(DesktopTheme.windowBackground());
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
-        d.add(scroll, BorderLayout.CENTER);
-
-        JButton close = new JButton("Close");
-        DesktopTheme.styleSecondaryButton(close);
-        close.addActionListener(e -> d.dispose());
-        JPanel footer = new JPanel(new BorderLayout());
-        footer.setOpaque(false);
-        footer.setBorder(BorderFactory.createEmptyBorder(8, 16, 12, 16));
-        footer.add(close, BorderLayout.EAST);
-        d.add(footer, BorderLayout.SOUTH);
-
-        DesktopTheme.installDialogKeys(d, null);
-        d.setSize(620, 760);
-        d.setLocationRelativeTo(owner);
-        d.setVisible(true);
+        Hud.showPage(owner, CoachSkills.PROGRAM_DIALOG_TITLE, buildContent(userTeam, changed), 620, 800);
     }
 
     /** Everything above the Close button. */
     static JPanel buildContent(Team team, Runnable changed) {
-        JPanel page = Hud.stack(0);
-        page.setOpaque(true);
-        page.setBackground(DesktopTheme.windowBackground());
-        page.setBorder(BorderFactory.createEmptyBorder(16, 16, 8, 16));
+        JPanel page = Hud.page();
         page.add(skillsCard(team.getHeadCoach(), changed));
-        page.add(Box.createVerticalStrut(12));
         page.add(budgetPlanCard(team, changed));
-        page.add(Box.createVerticalStrut(12));
         page.add(nilCard(team));
-        page.add(Box.createVerticalStrut(12));
         page.add(departmentCard(team));
         return page;
-    }
-
-    private static CustomCardPanel card(String title, JPanel body) {
-        CustomCardPanel card = new CustomCardPanel(title);
-        card.getContentArea().add(body, BorderLayout.CENTER);
-        return card;
     }
 
     /** One line per skill, each with its own upgrade button. */
     private static CustomCardPanel skillsCard(Staff coach, Runnable changed) {
         JPanel body = Hud.body(0);
-        CustomCardPanel card = card("Coach skills", body);
+        CustomCardPanel card = Hud.card("Coach skills", body);
         JLabel xp = Hud.figure("", DesktopTheme.warningText());
         card.getHeaderBar().add(xp, BorderLayout.EAST);
         Runnable[] fill = new Runnable[1];
@@ -176,7 +138,7 @@ public final class CoachProgramDialog {
         body.add(pick);
         body.add(about);
         body.add(outlook);
-        return card("Budget plan", body);
+        return Hud.card("Budget plan", body);
     }
 
     /** The collective's tier, what it does in the sim, and the way to the next tier. */
@@ -191,7 +153,7 @@ public final class CoachProgramDialog {
         JLabel next = Hud.muted("");
         next.setText(wrap(nil.nextTierLine()));
         body.add(next);
-        CustomCardPanel card = card("NIL collective", body);
+        CustomCardPanel card = Hud.card("NIL collective", body);
         card.getHeaderBar().add(Hud.figure(nil.tierLabel(), DesktopTheme.warningText()), BorderLayout.EAST);
         return card;
     }
@@ -200,7 +162,7 @@ public final class CoachProgramDialog {
         JPanel body = Hud.body(8);
         body.add(Hud.stat("Training facilities", Hud.figure("Level " + team.getTeamFacilities(), DesktopTheme.textPrimary())));
         body.add(Hud.stat("Stadium", Hud.figure(AthleticDepartment.stadiumLabel(team), DesktopTheme.textPrimary())));
-        return card("Athletic department", body);
+        return Hud.card("Athletic department", body);
     }
 
     /** Labels only wrap as HTML; the fixed width keeps them inside the card. */
