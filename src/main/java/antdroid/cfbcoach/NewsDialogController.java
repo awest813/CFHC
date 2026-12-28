@@ -29,7 +29,7 @@ final class NewsDialogController {
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         PlatformUiHelper.showImmersive(dialog);
-        PlatformUiHelper.bindRankingsDialogShell(dialog, "League News Feed", "Review preseason updates, weekly headlines, coaching movement, and offseason storylines from one clean archive.");
+        PlatformUiHelper.bindRankingsDialogShell(dialog, "News", "");
 
         ArrayList<String> rankings = new ArrayList<>();
         String[] weekSelection = new String[simLeague.currentWeek + 1];

@@ -205,6 +205,14 @@ public class DialogGalleryTest {
             GameDialogController.show(activity, next, user);
             captureAndDismiss(tag + "_scout", seen, 6);
         }
+        for (String position : new String[]{"QB", "WR", "LB", "K"}) {
+            PlayerProfileDialogController.showProfile(activity, user.getPositionList(position).get(0), user);
+            captureAndDismiss(tag + "_player_" + position.toLowerCase(Locale.US), seen, 6);
+        }
+        for (int id : new int[]{R.id.nav_my_coach, R.id.nav_coach_program, R.id.nav_scores}) {
+            openFromNav(activity, activity.findViewById(R.id.nav_view), id);
+            captureAndDismiss(tag + "_midseason_" + activity.getResources().getResourceEntryName(id), seen, 6);
+        }
     }
 
     private static void openFromNav(MainActivity activity, NavigationView nav, int id) {
@@ -234,7 +242,7 @@ public class DialogGalleryTest {
 
     private static String titleOf(View root) {
         int[] ids = {androidx.appcompat.R.id.alertTitle, R.id.digestTitle, R.id.textSimpleDialogShellTitle,
-                R.id.textSimpleDialogShellLabel};
+                R.id.textDialogShellTitle, R.id.textArchiveShellTitle};
         for (int id : ids) {
             View v = root.findViewById(id);
             if (v instanceof TextView && v.getVisibility() == View.VISIBLE) {

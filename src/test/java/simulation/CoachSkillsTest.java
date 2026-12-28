@@ -167,49 +167,22 @@ public class CoachSkillsTest {
     }
 
     @Test
-    public void buildProgramSummary_containsAllBranches() {
-        Team t = newTeam();
-        t.teamFacilities = 3;
-        t.nilCollectiveLevel = 2;
-        staff.HeadCoach hc = new staff.HeadCoach("Test Coach", t);
+    public void skills_listEveryBranchWithItsRankAndNextCost() {
+        staff.HeadCoach hc = new staff.HeadCoach("Test Coach", newTeam());
         hc.coachSkillRanksBits = CoachSkills.withRank(0, CoachSkills.RECRUITING, 3);
-        hc.coachSkillRanksBits = CoachSkills.withRank(hc.coachSkillRanksBits, CoachSkills.NIL_MARKETING, 1);
+        java.util.List<CoachSkills.Skill> skills = CoachSkills.skills(hc);
+        assertEquals(CoachSkills.BRANCH_COUNT, skills.size());
 
-        String summary = CoachSkills.buildProgramSummary(t, hc);
-        assertTrue(summary.contains("Training facilities: Level 3"));
-        assertTrue(summary.contains("Tier 2"));
-        assertTrue(summary.contains("Recruiting pitch"));
-        assertTrue(summary.contains("Player development"));
-        assertTrue(summary.contains("Game prep"));
-        assertTrue(summary.contains("Discipline & culture"));
-        assertTrue(summary.contains("NIL & boosters"));
-        assertTrue(summary.contains("rank 3/3"));
-        assertTrue(summary.contains("rank 1/3"));
-    }
+        CoachSkills.Skill top = skills.get(CoachSkills.RECRUITING);
+        assertTrue(top.maxed());
+        assertFalse("nothing left to buy", top.affordable(10_000));
 
-    @Test
-    public void branchPickerLabel_containsTitleAndRank() {
-        int packed = CoachSkills.withRank(0, CoachSkills.GAME_PREP, 2);
-        String label = CoachSkills.branchPickerLabel(packed, CoachSkills.GAME_PREP);
-        assertTrue(label.contains("Game prep"));
-        assertTrue(label.contains("Rank 2/3"));
-    }
-
-    @Test
-    public void branchPickerLabel_showsMaxForMaxRank() {
-        int packed = CoachSkills.withRank(0, CoachSkills.DISCIPLINE_CULTURE, 3);
-        String label = CoachSkills.branchPickerLabel(packed, CoachSkills.DISCIPLINE_CULTURE);
-        assertTrue(label.contains("Rank 3/3"));
-    }
-
-    @Test
-    public void buildProgramSummary_includesXpCost() {
-        Team t = newTeam();
-        staff.HeadCoach hc = new staff.HeadCoach("Test Coach", t);
-        hc.coachSkillRanksBits = 0;
-
-        String summary = CoachSkills.buildProgramSummary(t, hc);
-        assertTrue(summary.contains("next: 40 XP"));
+        CoachSkills.Skill fresh = skills.get(CoachSkills.GAME_PREP);
+        assertEquals("Game prep", fresh.title());
+        assertEquals(0, fresh.rank());
+        assertEquals(40, fresh.cost());
+        assertFalse(fresh.affordable(39));
+        assertTrue(fresh.affordable(40));
     }
 
     private Team newTeam() {

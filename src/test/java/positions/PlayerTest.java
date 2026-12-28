@@ -180,14 +180,11 @@ public class PlayerTest {
     }
 
     @Test
-    public void getPlayerFeaturedStats_usesStringBuilderForAwards() {
+    public void honors_countRepeatsAndSayNone() {
+        assertEquals("None", player.getHonors());
         player.recordHeismans(1);
-        player.recordAllAmericans(1);
-        var stats = player.getPlayerFeaturedStats();
-        assertNotNull(stats);
-        assertFalse(stats.isEmpty());
-        boolean foundAwards = stats.stream().anyMatch(s -> s.contains("Awards") || s.contains("POTY"));
-        assertTrue("Awards section should appear in featured stats", foundAwards);
+        player.recordAllAmericans(2);
+        assertEquals("Player of the Year, 2x All-American", player.getHonors());
     }
 
     @Test

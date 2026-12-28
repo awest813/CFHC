@@ -47,6 +47,8 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
 - Home pages (both platforms): `simulation.CoachAgenda` is the "This week" to-do list; each item names the screen that
   handles it (`LeagueHomeView.openAgendaItem`, `MainActivity.openAgendaItem`). `WinChance` is fitted to simulated results:
   refit it after changing game balance. `RosterOutlook` counts returning players; `TeamHomeView` holds Android's wording.
+- Player and coach stats: `simulation.StatTable` (`Player.getStatTables()` / `getRateTable()`, `Staff.getPostseasonTable()`) is
+  the only source; Android draws it with `ui.components.StatTableView`, desktop with `PlayerDetailView.buildStatTable`.
 - Desktop look: colours, fonts and buttons come from `DesktopTheme`, card building blocks from `Hud`, home cards from
   `HomeCards`. Use `DesktopTheme.font()` / `mono()`, never `new Font(...)`; the bundled Inter lacks some symbols (arrows,
   check marks), so check a new glyph on screen. Android's bottom tabs reuse the drawer's ids (`menu/main_tabs.xml`).

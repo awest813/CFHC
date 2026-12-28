@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Coach profile shell: header (role pill, team, age) with an emerald rating tile,
-     then record / contract / coaching ratings / featured cards. cp* ids are bound by
+     then the job, ratings and postseason cards. cp* ids are bound by
      CoachProfileDialogController. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_dialog_surface"
     android:fillViewport="true">
 
     <LinearLayout
@@ -36,17 +36,10 @@
                 android:orientation="horizontal">
 
                 <TextView
-                    style="@style/Widget.Cfhc.Pill.Emerald"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/dlg_pill_staff" />
-
-                <TextView
                     android:id="@+id/cpPosition"
                     style="@style/Widget.Cfhc.Pill.Gold"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/cf_space_sm"
                     tools:text="HC" />
 
                 <TextView
@@ -117,61 +110,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Record + contract, side by side -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/cf_space_sm"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginEnd="@dimen/cf_space_xs"
-                android:layout_weight="1"
-                android:background="@drawable/bg_dialog_section"
-                android:orientation="vertical"
-                android:paddingStart="@dimen/cf_card_padding_h"
-                android:paddingTop="@dimen/cf_card_padding_v"
-                android:paddingEnd="@dimen/cf_card_padding_h"
-                android:paddingBottom="@dimen/cf_card_padding_v">
-
-                <TextView style="@style/Widget.Cfhc.CardTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/dlg_coach_record" />
-
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/cf_space_sm" android:gravity="center_vertical" android:orientation="horizontal">
-                    <TextView android:id="@+id/cpWinsName" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption" android:text="@string/coach_profile_wins" />
-                    <TextView android:id="@+id/cpWins" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="end" android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatBold" android:textColor="@color/cf_win" tools:text="60" />
-                </LinearLayout>
-
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/cf_space_sm" android:gravity="center_vertical" android:orientation="horizontal">
-                    <TextView android:id="@+id/cpLossesName" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption" android:text="@string/coach_profile_losses" />
-                    <TextView android:id="@+id/cpLosses" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="end" android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatBold" android:textColor="@color/cf_loss" tools:text="24" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="@dimen/cf_space_xs"
-                android:layout_weight="1"
-                android:background="@drawable/bg_dialog_section"
-                android:orientation="vertical"
-                android:paddingStart="@dimen/cf_card_padding_h"
-                android:paddingTop="@dimen/cf_card_padding_v"
-                android:paddingEnd="@dimen/cf_card_padding_h"
-                android:paddingBottom="@dimen/cf_card_padding_v">
-
-                <TextView style="@style/Widget.Cfhc.CardTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/dlg_coach_contract" />
-
-                <TextView android:id="@+id/cpContractName" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/cf_space_sm" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption" android:text="@string/coach_profile_contract" />
-                <TextView android:id="@+id/cpContract" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/cf_space_xxs" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" tools:text="3 of 7 years left" />
-
-                <TextView android:id="@+id/cpStatusName" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/cf_space_sm" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption" android:text="@string/coach_profile_status" />
-                <TextView android:id="@+id/cpStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/cf_space_xxs" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" android:textStyle="bold" tools:text="Hot Seat" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Coaching ratings grid -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -183,32 +121,22 @@
             android:paddingEnd="@dimen/cf_card_padding_h"
             android:paddingBottom="@dimen/cf_card_padding_v">
 
-            <TextView style="@style/Widget.Cfhc.CardTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/dlg_coach_ratings" />
+            <ui.components.StatGridView
+                android:id="@+id/cpJob"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:columns="3" />
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/cf_space_sm" android:orientation="horizontal">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="@dimen/cf_space_xs" android:layout_weight="1" android:background="@drawable/bg_cf_card_canvas" android:orientation="vertical" android:padding="@dimen/cf_space_sm">
-                    <TextView android:id="@+id/cpAttr1Name" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Micro" tools:text="Offense" />
-                    <TextView android:id="@+id/cpAttr1" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end" android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatBold" android:textSize="@dimen/cf_text_title" tools:text="60" />
-                </LinearLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="@dimen/cf_space_xs" android:layout_weight="1" android:background="@drawable/bg_cf_card_canvas" android:orientation="vertical" android:padding="@dimen/cf_space_sm">
-                    <TextView android:id="@+id/cpAttr2Name" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Micro" tools:text="Talent" />
-                    <TextView android:id="@+id/cpAttr2" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end" android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatBold" android:textSize="@dimen/cf_text_title" tools:text="77" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/cf_space_sm" android:orientation="horizontal">
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginEnd="@dimen/cf_space_xs" android:layout_weight="1" android:background="@drawable/bg_cf_card_canvas" android:orientation="vertical" android:padding="@dimen/cf_space_sm">
-                    <TextView android:id="@+id/cpAttr3Name" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Micro" tools:text="Defense" />
-                    <TextView android:id="@+id/cpAttr3" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end" android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatBold" android:textSize="@dimen/cf_text_title" tools:text="76" />
-                </LinearLayout>
-                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="@dimen/cf_space_xs" android:layout_weight="1" android:background="@drawable/bg_cf_card_canvas" android:orientation="vertical" android:padding="@dimen/cf_space_sm">
-                    <TextView android:id="@+id/cpAttr4Name" android:layout_width="match_parent" android:layout_height="wrap_content" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Micro" tools:text="Discipline" />
-                    <TextView android:id="@+id/cpAttr4" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end" android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatBold" android:textSize="@dimen/cf_text_title" tools:text="93" />
-                </LinearLayout>
-            </LinearLayout>
+            <TextView
+                android:id="@+id/cpPrestige"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/cf_space_sm"
+                android:lineSpacingExtra="@dimen/cf_line_extra"
+                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption"
+                tools:text="Prestige 58, up 3 since he was hired" />
         </LinearLayout>
 
-        <!-- Featured numbers -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -220,24 +148,53 @@
             android:paddingEnd="@dimen/cf_card_padding_h"
             android:paddingBottom="@dimen/cf_card_padding_v">
 
-            <TextView style="@style/Widget.Cfhc.CardTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/dlg_profile_featured" />
+            <TextView
+                style="@style/Widget.Cfhc.CardTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/cf_space_sm"
+                android:text="@string/dlg_coach_ratings" />
 
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/cf_space_sm" android:gravity="center_vertical" android:minHeight="@dimen/cf_chip_height" android:orientation="horizontal">
-                <TextView android:id="@+id/cpFeatStat1Name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption" tools:text="Points per game" />
-                <TextView android:id="@+id/cpFeatStat1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="end" android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatBold" tools:text="15.2 YPP" />
-            </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="@dimen/cf_chip_height" android:orientation="horizontal">
-                <TextView android:id="@+id/cpFeatStat2Name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption" tools:text="Passing yards per game" />
-                <TextView android:id="@+id/cpFeatStat2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="end" android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatBold" tools:text="377 PYPG" />
-            </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="@dimen/cf_chip_height" android:orientation="horizontal">
-                <TextView android:id="@+id/cpFeatStat3Name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption" tools:text="Rushing yards per game" />
-                <TextView android:id="@+id/cpFeatStat3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="end" android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatBold" tools:text="76 YPG" />
-            </LinearLayout>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="@dimen/cf_chip_height" android:orientation="horizontal">
-                <TextView android:id="@+id/cpFeatStat4Name" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption" tools:text="Yards per carry" />
-                <TextView android:id="@+id/cpFeatStat4" android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="end" android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatBold" tools:text="5.6 YPC" />
-            </LinearLayout>
+            <ui.components.StatGridView
+                android:id="@+id/cpRatings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:columns="2" />
+
+            <TextView
+                android:id="@+id/cpSchemes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/cf_space_sm"
+                android:lineSpacingExtra="@dimen/cf_line_extra"
+                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption"
+                tools:text="Runs Air Raid and Cover 3" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cf_space_sm"
+            android:background="@drawable/bg_dialog_section"
+            android:orientation="vertical"
+            android:paddingStart="@dimen/cf_card_padding_h"
+            android:paddingTop="@dimen/cf_card_padding_v"
+            android:paddingEnd="@dimen/cf_card_padding_h"
+            android:paddingBottom="@dimen/cf_card_padding_v">
+
+            <ui.components.StatTableView
+                android:id="@+id/cpPostseason"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/cpHonors"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/cf_space_sm"
+                android:lineSpacingExtra="@dimen/cf_line_extra"
+                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption"
+                tools:text="Honors: None" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

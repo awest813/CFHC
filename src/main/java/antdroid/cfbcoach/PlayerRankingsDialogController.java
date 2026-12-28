@@ -30,7 +30,7 @@ final class PlayerRankingsDialogController {
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         PlatformUiHelper.showImmersive(dialog);
-        PlatformUiHelper.bindRankingsDialogShell(dialog, "Player Statistical Rankings", "Review national leaderboards for passing, rushing, receiving, kicking, and defensive statistics.");
+        PlatformUiHelper.bindRankingsDialogShell(dialog, "Player Stat Leaders", "");
 
         ArrayList<String> rankings = new ArrayList<>();
         String[] rankingsSelection =

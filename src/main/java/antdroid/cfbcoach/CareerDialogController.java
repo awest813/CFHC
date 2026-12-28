@@ -180,7 +180,7 @@ public final class CareerDialogController {
                 choices.add(jobChoice(team));
             }
         }
-        showChoiceList(activity, activity.getString(R.string.dlg_pill_carousel), title, message,
+        showChoiceList(activity, title, message,
                 null, null, choices, onSelect);
     }
 
@@ -203,7 +203,7 @@ public final class CareerDialogController {
                 choices.add(jobChoice(team));
             }
         }
-        showChoiceList(activity, activity.getString(R.string.dlg_pill_carousel), title, message,
+        showChoiceList(activity, title, message,
                 activity.getString(R.string.dlg_carousel_decline), onDecline, choices, onSelect);
     }
 
@@ -215,8 +215,7 @@ public final class CareerDialogController {
                 choices.add(teamListChoice(team));
             }
         }
-        showChoiceList(activity, activity.getString(R.string.dlg_pill_carousel),
-                "Choose Your New Team",
+        showChoiceList(activity, "Choose Your New Team",
                 "Every program is open. Prestige is the number on the right.",
                 null, null, choices, onSelect);
     }
@@ -287,7 +286,7 @@ public final class CareerDialogController {
         for (String item : items) {
             choices.add(coordinatorChoice(item, isOffense, activity.getString(R.string.dlg_carousel_current)));
         }
-        showChoiceList(activity, activity.getString(R.string.dlg_pill_carousel), title,
+        showChoiceList(activity, title,
                 "Age, side rating, recruiting talent, and scheme. The current coach can be renewed.",
                 null, null, choices, item -> {
             if (isOffense) {
@@ -343,16 +342,12 @@ public final class CareerDialogController {
     }
 
     /** Broadcast card list for carousel openings. A tap selects that row. */
-    private static void showChoiceList(MainActivity activity, String pill, String title, String subtitle,
+    private static void showChoiceList(MainActivity activity, String title, String subtitle,
                                         String negative, Runnable onNegative,
                                         java.util.List<ChoiceCardDialog.Choice> choices,
                                         Consumer<Integer> onSelect) {
         android.view.View content = activity.getLayoutInflater()
                 .inflate(R.layout.simple_list_dialog, null, false);
-        TextView pillView = content.findViewById(R.id.textSimpleDialogShellLabel);
-        if (pillView != null && pill != null && !pill.isEmpty()) {
-            pillView.setText(pill);
-        }
         AlertDialog.Builder builder = Dialogs.builder(activity)
                 .setView(content)
                 .setCancelable(false);

@@ -6,7 +6,6 @@
     android:id="@+id/scrollerGameDialog"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_dialog_surface"
     android:fillViewport="true"
     android:scrollbars="vertical">
 
@@ -19,31 +18,10 @@
         android:paddingEnd="@dimen/cf_space_lg"
         android:paddingBottom="@dimen/cf_space_lg">
 
-        <!-- Shell header: pill + view selector -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                style="@style/Widget.Cfhc.Pill.Emerald"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/dlg_pill_live" />
-
-            <TextView
-                style="@style/Widget.Cfhc.CardTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/cf_space_md"
-                android:layout_weight="1"
-                android:gravity="end"
-                android:text="@string/dlg_box_view" />
-        </LinearLayout>
 
         <Spinner
             android:id="@+id/boxscoreMenu"
+            android:contentDescription="@string/dlg_box_view"
             style="@style/Widget.Cfhc.Spinner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

@@ -31,7 +31,7 @@ final class WeeklyScoresDialogController {
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         PlatformUiHelper.showImmersive(dialog);
-        PlatformUiHelper.bindRankingsDialogShell(dialog, "Weekly Scoreboard", "Flip across regular season and postseason weeks. Tap a final score for its box score.");
+        PlatformUiHelper.bindRankingsDialogShell(dialog, "Scores", "Tap a final score for its box score.");
 
         ArrayList<String> rankings = new ArrayList<>();
         int dbSize;

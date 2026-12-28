@@ -36,7 +36,7 @@ final class LeagueHistoryDialogController {
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         PlatformUiHelper.showImmersive(dialog);
-        PlatformUiHelper.bindRankingsDialogShell(dialog, "League Archive", "Move between history, records, hall of fame entries, and coach data without leaving the same league center.");
+        PlatformUiHelper.bindRankingsDialogShell(dialog, "League History", "");
 
         String[] historySelection = {"League History", "League Records", "League Stats", "Hall of Fame", "Head Coach Database"};
         Spinner leagueHistorySpinner = dialog.findViewById(R.id.spinnerTeamRankings);
@@ -93,7 +93,7 @@ final class LeagueHistoryDialogController {
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         PlatformUiHelper.showImmersive(dialog);
-        PlatformUiHelper.bindRankingsDialogShell(dialog, "League Stat Leaders", "Compare long-term program achievements across titles, bowls, wins, and hall-of-fame production.");
+        PlatformUiHelper.bindRankingsDialogShell(dialog, "League Stat Leaders", "");
 
         ArrayList<String> rankings = new ArrayList<>();
         String[] rankingsSelection =
@@ -155,7 +155,7 @@ final class LeagueHistoryDialogController {
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         PlatformUiHelper.showImmersive(dialog);
-        PlatformUiHelper.bindRankingsDialogShell(dialog, "Head Coach Database", "Track the best careers in the universe by wins, trophies, awards, and accumulated prestige.");
+        PlatformUiHelper.bindRankingsDialogShell(dialog, "Head Coach Database", "");
 
         ArrayList<String> rankings = new ArrayList<>();
         String[] rankingsSelection =

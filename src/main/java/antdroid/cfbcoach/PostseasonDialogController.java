@@ -28,7 +28,7 @@ final class PostseasonDialogController {
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         PlatformUiHelper.showImmersive(dialog);
-        PlatformUiHelper.bindArchiveDialogShell(dialog, "Postseason Archive", "Switch between conference title games and the bowls and playoff.");
+        PlatformUiHelper.bindArchiveDialogShell(dialog, "Postseason", "");
 
         String[] selection = {"Conference Championships", "Bowls & Playoff"};
         Spinner bowlCCGSpinner = dialog.findViewById(R.id.spinnerBowlCCG);

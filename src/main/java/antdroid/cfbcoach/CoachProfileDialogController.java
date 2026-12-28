@@ -1,16 +1,17 @@
 package antdroid.cfbcoach;
 
-import androidx.appcompat.app.AlertDialog;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
+
 import staff.Staff;
+import ui.components.StatGridView;
+import ui.components.StatTableView;
 
 public final class CoachProfileDialogController {
     private CoachProfileDialogController() {}
 
     public static void showProfile(MainActivity activity, Staff p, Runnable onHistoryClick) {
-        CoachProfileSnapshot snapshot = CoachProfileSnapshot.fromStaff(p);
-
         AlertDialog.Builder builder = Dialogs.builder(activity);
         builder.setTitle(p.getName())
                 .setView(activity.getLayoutInflater().inflate(R.layout.coach_profile, null, false))
@@ -20,71 +21,51 @@ public final class CoachProfileDialogController {
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         activity.showImmersive(dialog);
-        bindProfile(dialog, snapshot);
+        bindProfile(activity, dialog, p);
     }
 
-    static void bindProfile(AlertDialog dialog, CoachProfileSnapshot snapshot) {
-        final TextView cpPosition = dialog.findViewById(R.id.cpPosition);
-        final TextView cpClass = dialog.findViewById(R.id.cpClass);
-        final TextView cpTeam = dialog.findViewById(R.id.cpTeam);
-        final TextView cpOverall = dialog.findViewById(R.id.cpOverall);
+    private static void bindProfile(MainActivity activity, AlertDialog dialog, Staff p) {
+        boolean employed = p.team != null && !p.retired;
+        text(dialog, R.id.cpPosition, p.position);
+        text(dialog, R.id.cpClass, activity.getString(R.string.coach_profile_age, p.age));
+        text(dialog, R.id.cpTeam, employed ? p.team.getName() : p.getCoachStatus());
+        text(dialog, R.id.cpOverall, String.valueOf(p.ratOvr));
 
-        final TextView cpWins = dialog.findViewById(R.id.cpWins);
-        final TextView cpLosses = dialog.findViewById(R.id.cpLosses);
-        final TextView cpContract = dialog.findViewById(R.id.cpContract);
-        final TextView cpStatus = dialog.findViewById(R.id.cpStatus);
+        StatGridView job = dialog.findViewById(R.id.cpJob);
+        job.clear();
+        job.addCell(activity.getString(R.string.dlg_coach_record), p.getWins() + "-" + p.getLosses());
+        if (employed) {
+            job.addCell(activity.getString(R.string.coach_profile_contract), activity.getString(
+                    R.string.coach_profile_contract_year, p.contractYear + 1, p.contractLength));
+            job.addCell(activity.getString(R.string.coach_profile_status), p.coachStatus());
+        }
 
-        final TextView cpAttr1Name = dialog.findViewById(R.id.cpAttr1Name);
-        final TextView cpAttr1 = dialog.findViewById(R.id.cpAttr1);
-        final TextView cpAttr2Name = dialog.findViewById(R.id.cpAttr2Name);
-        final TextView cpAttr2 = dialog.findViewById(R.id.cpAttr2);
-        final TextView cpAttr3Name = dialog.findViewById(R.id.cpAttr3Name);
-        final TextView cpAttr3 = dialog.findViewById(R.id.cpAttr3);
-        final TextView cpAttr4Name = dialog.findViewById(R.id.cpAttr4Name);
-        final TextView cpAttr4 = dialog.findViewById(R.id.cpAttr4);
+        // Coordinators carry no prestige of their own: only a head coach answers for the program's.
+        boolean head = employed && p.team.getHeadCoach() == p;
+        TextView prestige = dialog.findViewById(R.id.cpPrestige);
+        prestige.setVisibility(head ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (head) {
+            int now = p.team.getTeamPrestige();
+            int change = now - p.baselinePrestige;
+            prestige.setText(change == 0 ? activity.getString(R.string.coach_profile_prestige_same, now)
+                    : activity.getString(R.string.coach_profile_prestige, now, change));
+        }
 
-        final TextView cpFeatStat1Name = dialog.findViewById(R.id.cpFeatStat1Name);
-        final TextView cpFeatStat1 = dialog.findViewById(R.id.cpFeatStat1);
-        final TextView cpFeatStat2Name = dialog.findViewById(R.id.cpFeatStat2Name);
-        final TextView cpFeatStat2 = dialog.findViewById(R.id.cpFeatStat2);
-        final TextView cpFeatStat3Name = dialog.findViewById(R.id.cpFeatStat3Name);
-        final TextView cpFeatStat3 = dialog.findViewById(R.id.cpFeatStat3);
-        final TextView cpFeatStat4Name = dialog.findViewById(R.id.cpFeatStat4Name);
-        final TextView cpFeatStat4 = dialog.findViewById(R.id.cpFeatStat4);
+        StatGridView ratings = dialog.findViewById(R.id.cpRatings);
+        ratings.clear();
+        ratings.addCell(activity.getString(R.string.coach_profile_offense), String.valueOf(p.ratOff));
+        ratings.addCell(activity.getString(R.string.coach_profile_defense), String.valueOf(p.ratDef));
+        ratings.addCell(activity.getString(R.string.coach_profile_recruiting), String.valueOf(p.ratTalent));
+        ratings.addCell(activity.getString(R.string.coach_profile_discipline), String.valueOf(p.ratDiscipline));
+        text(dialog, R.id.cpSchemes, activity.getString(R.string.coach_profile_schemes,
+                p.offPlaybook[p.offStrat], p.defPlaybook[p.defStrat]));
 
-        String[] a = snapshot.basics;
-        cpPosition.setText(PlatformUiHelper.valueAt(a, 0));
-        cpClass.setText(PlatformUiHelper.valueAt(a, 1));
-        cpTeam.setText(PlatformUiHelper.valueAt(a, 2));
-        cpOverall.setText(PlatformUiHelper.valueAt(a, 3));
-        cpWins.setText(PlatformUiHelper.valueAt(a, 4));
-        cpLosses.setText(PlatformUiHelper.valueAt(a, 5));
-        cpStatus.setText(PlatformUiHelper.valueAt(a, 6));
-        cpContract.setText(PlatformUiHelper.valueAt(a, 7));
-
-        String[] b = snapshot.ratings;
-        cpAttr1Name.setText(PlatformUiHelper.valueAt(b, 0));
-        cpAttr1.setText(PlatformUiHelper.valueAt(b, 1));
-        cpAttr2Name.setText(PlatformUiHelper.valueAt(b, 2));
-        cpAttr2.setText(PlatformUiHelper.valueAt(b, 3));
-        cpAttr3Name.setText(PlatformUiHelper.valueAt(b, 4));
-        cpAttr3.setText(PlatformUiHelper.valueAt(b, 5));
-        cpAttr4Name.setText(PlatformUiHelper.valueAt(b, 6));
-        cpAttr4.setText(PlatformUiHelper.valueAt(b, 7));
-
-        String[] c = snapshot.featuredStats;
-        cpFeatStat1Name.setText(PlatformUiHelper.valueAt(c, 0));
-        cpFeatStat1.setText(featured(PlatformUiHelper.valueAt(c, 1)));
-        cpFeatStat2Name.setText(PlatformUiHelper.valueAt(c, 2));
-        cpFeatStat2.setText(featured(PlatformUiHelper.valueAt(c, 3)));
-        cpFeatStat3Name.setText(PlatformUiHelper.valueAt(c, 4));
-        cpFeatStat3.setText(featured(PlatformUiHelper.valueAt(c, 5)));
-        cpFeatStat4Name.setText(PlatformUiHelper.valueAt(c, 6));
-        cpFeatStat4.setText(featured(PlatformUiHelper.valueAt(c, 7)));
+        ((StatTableView) dialog.findViewById(R.id.cpPostseason)).show(p.getPostseasonTable());
+        text(dialog, R.id.cpHonors, activity.getString(R.string.coach_profile_honors,
+                p.getCoachHonors(), p.getPlayerHonors()));
     }
 
-    /** The engine writes an empty list as lower-case "none"; show it as "None". */
-    private static String featured(String value) {
-        return "none".equals(value) ? "None" : value;
+    private static void text(AlertDialog dialog, int id, String value) {
+        ((TextView) dialog.findViewById(id)).setText(value);
     }
 }

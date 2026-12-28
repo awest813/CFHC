@@ -1,5 +1,8 @@
 package simulation;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import staff.Staff;
 
 /**
@@ -10,15 +13,12 @@ import staff.Staff;
 public final class CoachSkills {
 
     /** Shared coach-program dialog title (desktop + Android). */
-    public static final String PROGRAM_DIALOG_TITLE = "Coach Program, NIL & Facilities";
-    /** Upgrade button label (desktop + Android). */
-    public static final String UPGRADE_BRANCH_BUTTON_LABEL = "Upgrade selected branch";
+    public static final String PROGRAM_DIALOG_TITLE = "Coach Program";
     /**
-     * Footer hint under branch picker (desktop + Android).
+     * Hint under the skills (desktop + Android).
      */
     public static final String PROGRAM_DIALOG_FOOTER_HINT =
-            "XP is earned weekly while you advance the season. "
-                    + "Your athletic budget is spent each offseason on the plan you pick above.";
+            "You earn XP every week you play.";
 
     public static final int RECRUITING = 0;
     public static final int DEVELOPMENT = 1;
@@ -83,40 +83,23 @@ public final class CoachSkills {
         };
     }
 
-    /**
-     * Full coach-program summary for desktop/Android dialogs (single source of truth).
-     */
-    public static String buildProgramSummary(Team t, Staff hc) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("Training facilities: Level ").append(t.getTeamFacilities())
-                .append("  (drives base player development in the sim)\n");
-        sb.append("Stadium: ").append(AthleticDepartment.stadiumLabel(t)).append("\n");
-        // Effects and next-tier cost are shown on the dedicated NIL card in both
-        // shells (NilCollectiveStatus); the summary keeps a one-line reference.
-        sb.append("NIL / booster collective: ").append(NilCollectiveStatus.of(t).tierLabel()).append("\n\n");
-        TeamMoraleSnapshot morale = t.getTeamMoraleSnapshot();
-        sb.append("Team morale: Chemistry ").append(morale.chemistry())
-                .append(", Leadership ").append(morale.leadership())
-                .append(", Buy-In ").append(morale.buyIn())
-                .append("  (overall ").append(morale.overall()).append("/100)\n\n");
-        sb.append("Coach skills:\n");
-        for (int b = 0; b < BRANCH_COUNT; b++) {
-            int r = getRank(hc.coachSkillRanksBits, b);
-            int next = costForNextRank(r);
-            sb.append("- ").append(branchTitle(b)).append(" - rank ").append(r).append("/3");
-            if (r < 3) {
-                sb.append("  (next: ").append(next).append(" XP)\n");
-            } else {
-                sb.append("  (max)\n");
-            }
-            sb.append("  ").append(branchBlurb(b)).append("\n");
+    /** One skill as both programs show it. {@code cost} is 0 at the top rank. */
+    public record Skill(int branch, String title, String effect, int rank, int cost) {
+        public boolean maxed() {
+            return rank >= MAX_RANK;
         }
-        return sb.toString();
+
+        public boolean affordable(int xp) {
+            return !maxed() && xp >= cost;
+        }
     }
 
-    /** Branch picker row label; matches desktop combo renderer. */
-    public static String branchPickerLabel(int packedRanks, int branch) {
-        int r = getRank(packedRanks, branch);
-        return branchTitle(branch) + "  [Rank " + r + "/3]";
+    public static List<Skill> skills(Staff coach) {
+        List<Skill> skills = new ArrayList<>();
+        for (int b = 0; b < BRANCH_COUNT; b++) {
+            int rank = getRank(coach.coachSkillRanksBits, b);
+            skills.add(new Skill(b, branchTitle(b), branchBlurb(b), rank, rank >= MAX_RANK ? 0 : costForNextRank(rank)));
+        }
+        return skills;
     }
 }

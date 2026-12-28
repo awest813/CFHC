@@ -2276,7 +2276,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
                 .setView(getLayoutInflater().inflate(R.layout.simple_list_dialog, null, false));
         AlertDialog dialog = builder.create(); dialog.setCancelable(false);
         showImmersive(dialog);
-        PlatformUiHelper.bindSimpleListDialogShell(dialog, "Budget Landscape", "Compare which programs are operating with the strongest financial footing this cycle.");
+        PlatformUiHelper.bindSimpleListDialogShell(dialog, "Athletic Budgets", "");
 
         final androidx.recyclerview.widget.RecyclerView teamRankingsList = dialog.findViewById(R.id.listViewDialog);
         final TeamRankingsList teamRankingsAdapter =
@@ -2577,7 +2577,6 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         if (bulkQueueDialog(() -> transferPlayer(p))) return;
         // A bulk run shows this late: the request lapses once recruiting starts.
         if (!simulation.TransferPortal.isWaiting(simLeague, p)) return;
-        PlayerProfileSnapshot snapshot = PlayerProfileSnapshot.fromPlayer(p);
 
         AlertDialog.Builder builder = Dialogs.builder(this);
         builder.setTitle("Transfer Request  \u00b7  " + simulation.TransferPortal.roleLabel(simLeague, p))
@@ -2594,7 +2593,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
         AlertDialog dialog = builder.create(); dialog.setCancelable(false);
         showImmersive(dialog);
-        PlayerProfileDialogController.bindProfile(dialog, p.getName(), snapshot);
+        PlayerProfileDialogController.bindProfile(dialog, p);
     }
 
     @Override

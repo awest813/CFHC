@@ -6,7 +6,6 @@
     android:id="@+id/scrollerGameScoutDialog"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_dialog_surface"
     android:fillViewport="true"
     android:scrollbars="vertical">
 
@@ -28,28 +27,6 @@
             android:paddingTop="@dimen/cf_card_padding_v"
             android:paddingEnd="@dimen/cf_card_padding_h"
             android:paddingBottom="@dimen/cf_card_padding_v">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <TextView
-                    style="@style/Widget.Cfhc.Pill.Crimson"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/dlg_pill_scout" />
-
-                <TextView
-                    style="@style/Widget.Cfhc.CardTitle"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/cf_space_md"
-                    android:layout_weight="1"
-                    android:gravity="end"
-                    android:text="@string/dlg_scout_matchup" />
-            </LinearLayout>
 
             <TextView
                 android:id="@+id/gameScoutDialogLeft"

@@ -6,24 +6,11 @@
     <string name="dlg_close">Close</string>
     <string name="dlg_cancel">Cancel</string>
     <string name="dlg_score_separator">–</string>
-    <string name="dlg_pill_live">Box Score</string>
-    <string name="dlg_pill_profile">Player File</string>
-    <string name="dlg_pill_staff">Staff File</string>
-    <string name="dlg_pill_front_office">Front Office</string>
-    <string name="dlg_pill_medical">Medical</string>
-    <string name="dlg_pill_portal">Portal</string>
-    <string name="dlg_pill_carousel">Carousel</string>
     <string name="dlg_coach_retired">Retired</string>
     <string name="dlg_coach_unemployed">Unemployed</string>
     <string name="dlg_carousel_current">Current</string>
     <string name="dlg_carousel_decline">Decline offers</string>
     <string name="dlg_portal_count">%d in the portal</string>
-    <string name="dlg_pill_scout">Scouting</string>
-    <string name="dlg_pill_depth">Depth Chart</string>
-    <string name="dlg_pill_program">Program</string>
-    <string name="dlg_pill_search">League Wide</string>
-    <string name="dlg_pill_editor">Beta</string>
-    <string name="dlg_pill_plan">Development</string>
 
     <!-- Box score -->
     <string name="dlg_box_view">View</string>
@@ -40,16 +27,13 @@
     <!-- Player / coach profile -->
     <string name="dlg_cd_player_avatar">Player sprite</string>
     <string name="dlg_cd_coach_avatar">Head coach sprite</string>
-    <string name="dlg_cd_trophy">Championship trophy</string>
     <string name="dlg_profile_overall">Overall</string>
     <string name="dlg_profile_intangibles">Intangibles</string>
     <string name="dlg_profile_status">Status</string>
     <string name="dlg_profile_ratings">Position ratings</string>
     <string name="dlg_profile_career">Career statistics</string>
-    <string name="dlg_profile_featured">Featured numbers</string>
     <string name="dlg_profile_development">Development plan</string>
     <string name="dlg_coach_record">Career record</string>
-    <string name="dlg_coach_contract">Contract &amp; status</string>
     <string name="dlg_coach_ratings">Coaching ratings</string>
     <string name="dlg_coach_overall">Overall</string>
 
@@ -66,8 +50,6 @@
     <string name="dlg_settings_resign">Resign from Job</string>
 
     <!-- Team strategy -->
-    <string name="dlg_strategy_identity">Program identity</string>
-    <string name="dlg_strategy_identity_body">Set the foundation for how your team wants to attack and defend. These schemes shape your weekly gameplan.</string>
     <string name="dlg_strategy_offense">Offensive identity</string>
     <string name="dlg_strategy_defense">Defensive identity</string>
 
@@ -83,7 +65,6 @@
 
     <!-- Rankings / list shells -->
     <string name="dlg_rankings_view">View</string>
-    <string name="dlg_rankings_weekly_subtitle">Review weekly performance across all major team statistical categories.</string>
     <string name="dlg_recruit_class_subtitle">Class score and the headline freshman. Your program is marked in emerald.</string>
     <string name="dlg_recruit_launch_subtitle">Check who is leaving your roster, then open the pro draft board before recruiting.</string>
     <string name="dlg_draft_players_leaving">Players Leaving</string>
@@ -106,20 +87,17 @@
     <string name="dlg_lineup_save">Save Depth Chart</string>
 
     <!-- Scouting -->
-    <string name="dlg_scout_matchup">Matchup</string>
     <string name="dlg_scout_gameplan">Gameplan</string>
     <string name="dlg_scout_report">Scouting report</string>
 
     <!-- Coach program -->
-    <string name="dlg_program_overview">Program overview</string>
-    <string name="dlg_program_upgrades">Coaching upgrades</string>
-    <string name="dlg_program_branch">Upgrade branch</string>
+    <string name="dlg_program_department">Athletic department</string>
+    <string name="dlg_program_upgrades">Coach skills</string>
 
     <!-- Editor -->
     <string name="dlg_editor_target">Target program</string>
     <string name="dlg_editor_identity">School identity</string>
-    <string name="settings_lead_season">%1$d Season Settings</string>
-    <string name="settings_sublead_season">Adjust league options, sound and your program\'s practice plan. Some league rules lock once the season is underway.</string>
+    <string name="settings_sublead_season">Some league rules lock once the season is underway.</string>
     <string name="dlg_scores_empty">No games>Nothing has been played this week yet.</string>
     <string name="dlg_history_empty">League History\nNo seasons completed yet.\nChampions and award winners appear here after the first season.</string>
 </resources>

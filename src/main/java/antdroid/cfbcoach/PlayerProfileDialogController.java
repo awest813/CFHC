@@ -1,6 +1,7 @@
 package antdroid.cfbcoach;
 
 import androidx.appcompat.app.AlertDialog;
+import android.view.View;
 import android.widget.TextView;
 
 import positions.Player;
@@ -10,11 +11,8 @@ public final class PlayerProfileDialogController {
     private PlayerProfileDialogController() {}
 
     public static void showProfile(MainActivity activity, Player p, Team userTeam) {
-        PlayerProfileSnapshot snapshot = PlayerProfileSnapshot.fromPlayer(p);
-
         AlertDialog.Builder builder = Dialogs.builder(activity);
-        builder.setTitle(R.string.profile_title)
-                .setView(activity.getLayoutInflater().inflate(R.layout.player_profile, null, false))
+        builder.setView(activity.getLayoutInflater().inflate(R.layout.player_profile, null, false))
                 .setPositiveButton(R.string.action_close, (dialog, which) -> {});
 
         if (p.team == userTeam) {
@@ -25,7 +23,7 @@ public final class PlayerProfileDialogController {
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         activity.showImmersive(dialog);
-        bindProfile(dialog, p.getName(), snapshot);
+        bindProfile(dialog, p);
     }
 
     static void showCutDialog(MainActivity activity, Player p, Team userTeam) {
@@ -42,7 +40,7 @@ public final class PlayerProfileDialogController {
         activity.showImmersive(dialog);
     }
 
-    static void bindProfile(AlertDialog dialog, String playerName, PlayerProfileSnapshot snapshot) {
+    static void bindProfile(AlertDialog dialog, Player p) {
         final TextView ppPlayerName = dialog.findViewById(R.id.ppPlayerName);
         final TextView ppPosition = dialog.findViewById(R.id.ppPosition);
         final TextView ppClass = dialog.findViewById(R.id.ppClass);
@@ -71,29 +69,10 @@ public final class PlayerProfileDialogController {
         final TextView ppAttr4Name = dialog.findViewById(R.id.ppAttr4Name);
         final TextView ppAttr4 = dialog.findViewById(R.id.ppAttr4);
 
-        final TextView ppYear = dialog.findViewById(R.id.ppYear);
-        final TextView ppStat0 = dialog.findViewById(R.id.ppStat0);
-        final TextView ppStat1 = dialog.findViewById(R.id.ppStat1);
-        final TextView ppStat2 = dialog.findViewById(R.id.ppStat2);
-        final TextView ppStat3 = dialog.findViewById(R.id.ppStat3);
-        final TextView ppStat4 = dialog.findViewById(R.id.ppStat4);
-        final TextView ppStat5 = dialog.findViewById(R.id.ppStat5);
-        final TextView ppStat6 = dialog.findViewById(R.id.ppStat6);
-        final TextView ppStat7 = dialog.findViewById(R.id.ppStat7);
-
-        final TextView ppFeatStat1Name = dialog.findViewById(R.id.ppFeatStat1Name);
-        final TextView ppFeatStat1 = dialog.findViewById(R.id.ppFeatStat1);
-        final TextView ppFeatStat2Name = dialog.findViewById(R.id.ppFeatStat2Name);
-        final TextView ppFeatStat2 = dialog.findViewById(R.id.ppFeatStat2);
-        final TextView ppFeatStat3Name = dialog.findViewById(R.id.ppFeatStat3Name);
-        final TextView ppFeatStat3 = dialog.findViewById(R.id.ppFeatStat3);
-        final TextView ppFeatStat4Name = dialog.findViewById(R.id.ppFeatStat4Name);
-        final TextView ppFeatStat4 = dialog.findViewById(R.id.ppFeatStat4);
-
         final TextView ppDevPlan = dialog.findViewById(R.id.ppDevPlan);
 
-        ppPlayerName.setText(playerName);
-        String[] a = snapshot.basics;
+        ppPlayerName.setText(p.getName());
+        String[] a = p.getProfileBasics().split(",", -1);
         ppPosition.setText(PlatformUiHelper.valueAt(a, 0));
         final android.widget.ImageView ppAvatar = dialog.findViewById(R.id.ppAvatar);
         if (ppAvatar != null) {
@@ -112,7 +91,7 @@ public final class PlayerProfileDialogController {
         ppDurability.setText(PlatformUiHelper.valueAt(a, 11));
         ppDevPlan.setText(PlatformUiHelper.valueAt(a, 12));
 
-        String[] b = snapshot.ratings;
+        String[] b = p.getPlayerRatings().split(",", -1);
         ppAttr1Name.setText(PlatformUiHelper.valueAt(b, 0));
         ppAttr1.setText(PlatformUiHelper.valueAt(b, 1));
         ppAttr2Name.setText(PlatformUiHelper.valueAt(b, 2));
@@ -122,26 +101,21 @@ public final class PlayerProfileDialogController {
         ppAttr4Name.setText(PlatformUiHelper.valueAt(b, 6));
         ppAttr4.setText(PlatformUiHelper.valueAt(b, 7));
 
-        String[] teamStat = snapshot.statColumns;
-        ppYear.setText(PlatformUiHelper.valueAt(teamStat, 0));
-        ppStat0.setText(PlatformUiHelper.valueAt(teamStat, 1));
-        ppStat1.setText(PlatformUiHelper.valueAt(teamStat, 2));
-        ppStat2.setText(PlatformUiHelper.valueAt(teamStat, 3));
-        ppStat3.setText(PlatformUiHelper.valueAt(teamStat, 4));
-        ppStat4.setText(PlatformUiHelper.valueAt(teamStat, 5));
-        ppStat5.setText(PlatformUiHelper.valueAt(teamStat, 6));
-        ppStat6.setText(PlatformUiHelper.valueAt(teamStat, 7));
-        ppStat7.setText(PlatformUiHelper.valueAt(teamStat, 8));
-
-        String[] c = snapshot.featuredStats;
-        ppFeatStat1Name.setText(PlatformUiHelper.valueAt(c, 0));
-        ppFeatStat1.setText(PlatformUiHelper.valueAt(c, 1));
-        ppFeatStat2Name.setText(PlatformUiHelper.valueAt(c, 2));
-        ppFeatStat2.setText(PlatformUiHelper.valueAt(c, 3));
-        ppFeatStat3Name.setText(PlatformUiHelper.valueAt(c, 4));
-        ppFeatStat3.setText(PlatformUiHelper.valueAt(c, 5));
-        ppFeatStat4Name.setText(PlatformUiHelper.valueAt(c, 6));
-        ppFeatStat4.setText(PlatformUiHelper.valueAt(c, 7));
+        android.widget.LinearLayout tables = dialog.findViewById(R.id.ppStatTables);
+        tables.removeAllViews();
+        java.util.List<simulation.StatTable> stats = p.getStatTables();
+        dialog.findViewById(R.id.ppCareerCard).setVisibility(stats.isEmpty() ? View.GONE : View.VISIBLE);
+        for (simulation.StatTable table : stats) {
+            ui.components.StatTableView view = new ui.components.StatTableView(tables.getContext());
+            view.show(table);
+            android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT, android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.topMargin = tables.getResources().getDimensionPixelSize(R.dimen.cf_space_sm);
+            tables.addView(view, lp);
+        }
+        ((ui.components.StatTableView) dialog.findViewById(R.id.ppRates)).show(p.getRateTable());
+        ((TextView) dialog.findViewById(R.id.ppHonors)).setText(
+                dialog.getContext().getString(R.string.profile_honors, p.getHonors()));
     }
 
     public static int checkAward(Team currentTeam, String player) {

@@ -4,9 +4,11 @@ import staff.Staff;
 import simulation.AthleticDepartment;
 import simulation.BudgetPlan;
 import simulation.CoachSkills;
+import simulation.NilCollectiveStatus;
 import simulation.Team;
 
 import javax.swing.BorderFactory;
+import javax.swing.Box;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -16,15 +18,11 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.JTextArea;
 import java.awt.BorderLayout;
 import java.awt.Component;
-import java.awt.FlowLayout;
-import java.awt.Font;
+import java.awt.Dimension;
 
-/**
- * User head coach skill tree, budget plan, NIL collective tier, and training facility summary.
- */
+/** The coach's skills, the budget plan, and what the athletic department has built. */
 public final class CoachProgramDialog {
 
     private CoachProgramDialog() {
@@ -44,134 +42,106 @@ public final class CoachProgramDialog {
                     JOptionPane.WARNING_MESSAGE);
             return;
         }
-        final Staff hc = userTeam.getHeadCoach();
 
         JDialog d = new JDialog(owner, CoachSkills.PROGRAM_DIALOG_TITLE, true);
-        d.setSize(640, 760);
-        d.setLocationRelativeTo(owner);
-        d.setLayout(new BorderLayout(0, 8));
+        d.setLayout(new BorderLayout());
         DesktopTheme.styleDialogContentPane(d.getContentPane());
         DesktopTheme.applyWindowIcon(d);
 
-        JTextArea area = new JTextArea(CoachSkills.buildProgramSummary(userTeam, hc));
-        area.setEditable(false);
-        area.setLineWrap(true);
-        area.setWrapStyleWord(true);
-        area.setFont(DesktopTheme.font(Font.PLAIN, 13));
-        DesktopTheme.styleTextContent(area);
-        area.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-
-        JPanel cards = new JPanel();
-        cards.setOpaque(false);
-        cards.setLayout(new javax.swing.BoxLayout(cards, javax.swing.BoxLayout.Y_AXIS));
-        cards.add(buildBudgetPlanCard(userTeam, changed));
-        cards.add(buildNilCard(userTeam));
-        d.add(cards, BorderLayout.NORTH);
-
-        JScrollPane scroll = new JScrollPane(area);
-        scroll.setBorder(BorderFactory.createLineBorder(DesktopTheme.borderSubtle(), 1));
-        scroll.getViewport().setBackground(DesktopTheme.textAreaEditorBackground());
+        JScrollPane scroll = new JScrollPane(buildContent(userTeam, changed),
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(null);
+        scroll.getViewport().setBackground(DesktopTheme.windowBackground());
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
         d.add(scroll, BorderLayout.CENTER);
-
-        JLabel xpLabel = new JLabel();
-        xpLabel.setFont(DesktopTheme.font(Font.BOLD, 13));
-        xpLabel.setForeground(DesktopTheme.textPrimary());
-        Runnable refreshXp = () -> xpLabel.setText("Skill XP: " + hc.coachSkillXp);
-        refreshXp.run();
-
-        JComboBox<Integer> branchBox = new JComboBox<>();
-        for (int b = 0; b < CoachSkills.BRANCH_COUNT; b++) {
-            branchBox.addItem(b);
-        }
-        branchBox.setRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(javax.swing.JList<?> list, Object value, int index,
-                                                          boolean isSelected, boolean cellHasFocus) {
-                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                if (value instanceof Integer bi) {
-                    int r = CoachSkills.getRank(hc.coachSkillRanksBits, bi);
-                    setText(CoachSkills.branchPickerLabel(hc.coachSkillRanksBits, bi));
-                }
-                return this;
-            }
-        });
-
-        JButton upgrade = new JButton(CoachSkills.UPGRADE_BRANCH_BUTTON_LABEL);
-        DesktopTheme.stylePrimaryButton(upgrade);
-        upgrade.addActionListener(e -> {
-            int b = (Integer) branchBox.getSelectedItem();
-            int cur = CoachSkills.getRank(hc.coachSkillRanksBits, b);
-            int cost = CoachSkills.costForNextRank(cur);
-            if (cur >= 3) {
-                JOptionPane.showMessageDialog(d,
-                        DesktopTheme.messageForDialog("This branch is maxed."),
-                        "Coach Program",
-                        JOptionPane.INFORMATION_MESSAGE);
-                return;
-            }
-            if (hc.coachSkillXp < cost) {
-                JOptionPane.showMessageDialog(d,
-                        DesktopTheme.messageForDialog(
-                                "Need " + cost + " XP (you have " + hc.coachSkillXp + ").\n"
-                                        + "XP builds each week you sim."),
-                        "Coach Program",
-                        JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            if (hc.tryPurchaseCoachSkillRank(b)) {
-                area.setText(CoachSkills.buildProgramSummary(userTeam, hc));
-                branchBox.repaint();
-                refreshXp.run();
-                changed.run();
-            }
-        });
-
-        JPanel south = new JPanel(new BorderLayout(0, 8));
-        south.setOpaque(false);
-        south.setBorder(BorderFactory.createEmptyBorder(0, 12, 12, 12));
-        south.add(xpLabel, BorderLayout.NORTH);
-
-        JLabel hint = new JLabel("<html><i>" + CoachSkills.PROGRAM_DIALOG_FOOTER_HINT + "</i></html>");
-        hint.setFont(DesktopTheme.font(Font.PLAIN, 11));
-        hint.setForeground(DesktopTheme.textSecondary());
-        JPanel footer = new JPanel(new BorderLayout(12, 0));
-        footer.setOpaque(false);
-        footer.add(hint, BorderLayout.CENTER);
-        south.add(footer, BorderLayout.SOUTH);
-
-        // BorderLayout, not FlowLayout: in a 560px dialog the flow row wrapped
-        // the upgrade button onto a clipped second line with no visible label.
-        JPanel row = new JPanel(new BorderLayout(8, 0));
-        row.setOpaque(false);
-        JLabel branchLabel = new JLabel("Branch:");
-        branchLabel.setForeground(DesktopTheme.textPrimary());
-        row.add(branchLabel, BorderLayout.WEST);
-        row.add(branchBox, BorderLayout.CENTER);
-        row.add(upgrade, BorderLayout.EAST);
-        south.add(row, BorderLayout.CENTER);
-
-        d.add(south, BorderLayout.SOUTH);
 
         JButton close = new JButton("Close");
         DesktopTheme.styleSecondaryButton(close);
         close.addActionListener(e -> d.dispose());
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setOpaque(false);
+        footer.setBorder(BorderFactory.createEmptyBorder(8, 16, 12, 16));
         footer.add(close, BorderLayout.EAST);
-        DesktopTheme.installDialogKeys(d, null);
+        d.add(footer, BorderLayout.SOUTH);
 
+        DesktopTheme.installDialogKeys(d, null);
+        d.setSize(620, 760);
+        d.setLocationRelativeTo(owner);
         d.setVisible(true);
     }
 
-    /** Budget plan picker: what the athletic department saves for, and how close it is. */
-    private static JPanel buildBudgetPlanCard(Team team, Runnable changed) {
-        JPanel card = new JPanel(new BorderLayout(12, 6));
-        card.setOpaque(true);
-        card.setBackground(DesktopTheme.tableBase());
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(DesktopTheme.borderSubtle(), 1),
-                BorderFactory.createEmptyBorder(10, 12, 10, 12)));
+    /** Everything above the Close button. */
+    static JPanel buildContent(Team team, Runnable changed) {
+        JPanel page = Hud.stack(0);
+        page.setOpaque(true);
+        page.setBackground(DesktopTheme.windowBackground());
+        page.setBorder(BorderFactory.createEmptyBorder(16, 16, 8, 16));
+        page.add(skillsCard(team.getHeadCoach(), changed));
+        page.add(Box.createVerticalStrut(12));
+        page.add(budgetPlanCard(team, changed));
+        page.add(Box.createVerticalStrut(12));
+        page.add(nilCard(team));
+        page.add(Box.createVerticalStrut(12));
+        page.add(departmentCard(team));
+        return page;
+    }
 
+    private static CustomCardPanel card(String title, JPanel body) {
+        CustomCardPanel card = new CustomCardPanel(title);
+        card.getContentArea().add(body, BorderLayout.CENTER);
+        return card;
+    }
+
+    /** One line per skill, each with its own upgrade button. */
+    private static CustomCardPanel skillsCard(Staff coach, Runnable changed) {
+        JPanel body = Hud.body(0);
+        CustomCardPanel card = card("Coach skills", body);
+        JLabel xp = Hud.figure("", DesktopTheme.warningText());
+        card.getHeaderBar().add(xp, BorderLayout.EAST);
+        Runnable[] fill = new Runnable[1];
+        fill[0] = () -> {
+            xp.setText(coach.coachSkillXp + " XP");
+            body.removeAll();
+            for (CoachSkills.Skill skill : CoachSkills.skills(coach)) {
+                JPanel text = Hud.stack(2);
+                text.add(Hud.row(skill.title()));
+                text.add(Hud.muted(skill.effect()));
+
+                JButton buy = new JButton(skill.maxed() ? "Max" : skill.cost() + " XP");
+                if (skill.affordable(coach.coachSkillXp)) DesktopTheme.stylePrimaryButton(buy);
+                else DesktopTheme.styleSecondaryButton(buy);
+                buy.setEnabled(skill.affordable(coach.coachSkillXp));
+                buy.setPreferredSize(new Dimension(84, 30));
+                buy.getAccessibleContext().setAccessibleName("Upgrade " + skill.title() + " for " + skill.cost() + " XP");
+                buy.addActionListener(e -> {
+                    if (!coach.tryPurchaseCoachSkillRank(skill.branch())) return;
+                    fill[0].run();
+                    changed.run();
+                });
+                JPanel east = new JPanel(new BorderLayout(14, 0));
+                east.setOpaque(false);
+                east.add(Hud.figure(skill.rank() + "/" + CoachSkills.MAX_RANK,
+                        skill.rank() > 0 ? DesktopTheme.successGreen() : DesktopTheme.textSecondary()), BorderLayout.WEST);
+                east.add(buy, BorderLayout.EAST);
+
+                JPanel line = Hud.line(null, text, east);
+                line.setBorder(BorderFactory.createEmptyBorder(7, 0, 7, 0));
+                body.add(line);
+            }
+            body.add(Box.createVerticalStrut(6));
+            body.add(Hud.muted(CoachSkills.PROGRAM_DIALOG_FOOTER_HINT));
+            body.revalidate();
+            body.repaint();
+        };
+        fill[0].run();
+        return card;
+    }
+
+    /** What the athletic department saves for, and how close it is. */
+    private static CustomCardPanel budgetPlanCard(Team team, Runnable changed) {
         JComboBox<BudgetPlan> picker = new JComboBox<>(BudgetPlan.values());
         picker.setSelectedItem(team.getBudgetPlan());
+        picker.getAccessibleContext().setAccessibleName("Budget plan");
         DesktopTheme.styleFormControl(picker);
         picker.setRenderer(new DefaultListCellRenderer() {
             @Override
@@ -183,21 +153,13 @@ public final class CoachProgramDialog {
             }
         });
 
-        JLabel title = new JLabel("BUDGET PLAN");
-        title.setFont(DesktopTheme.font(Font.BOLD, 11));
-        title.setForeground(DesktopTheme.textSecondary());
-        title.setLabelFor(picker);
-        card.add(title, BorderLayout.WEST);
-        card.add(picker, BorderLayout.CENTER);
-
-        JLabel text = new JLabel();
-        text.setFont(DesktopTheme.font(Font.PLAIN, 12));
-        text.setForeground(DesktopTheme.textPrimary());
-        Runnable refresh = () -> text.setText("<html>" + escape(team.getBudgetPlan().shortDescription())
-                + "<br><span style='font-size:9pt;'>" + escape(AthleticDepartment.outlook(team)) + "</span></html>");
+        JLabel about = Hud.row("");
+        JLabel outlook = Hud.muted("");
+        Runnable refresh = () -> {
+            about.setText(wrap(team.getBudgetPlan().shortDescription()));
+            outlook.setText(wrap(AthleticDepartment.outlook(team)));
+        };
         refresh.run();
-        card.add(text, BorderLayout.SOUTH);
-
         picker.addActionListener(e -> {
             BudgetPlan plan = (BudgetPlan) picker.getSelectedItem();
             if (plan != null && plan != team.getBudgetPlan()) {
@@ -206,64 +168,44 @@ public final class CoachProgramDialog {
                 changed.run();
             }
         });
-        return withGutter(card);
+
+        JPanel body = Hud.body(8);
+        JPanel pick = new JPanel(new BorderLayout());
+        pick.setOpaque(false);
+        pick.add(picker, BorderLayout.CENTER);
+        body.add(pick);
+        body.add(about);
+        body.add(outlook);
+        return card("Budget plan", body);
     }
 
-    /**
-     * NIL collective card: gold tier label, progress toward the next tier's
-     * cost, the effects the sim actually applies, and the offseason rule.
-     */
-    private static JPanel buildNilCard(simulation.Team team) {
-        simulation.NilCollectiveStatus nil = simulation.NilCollectiveStatus.of(team);
-        JPanel card = new JPanel(new BorderLayout(0, 6));
-        card.setOpaque(true);
-        card.setBackground(DesktopTheme.tableBase());
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(DesktopTheme.borderSubtle(), 1),
-                BorderFactory.createEmptyBorder(10, 12, 10, 12)));
-
-        JPanel top = new JPanel(new BorderLayout());
-        top.setOpaque(false);
-        JLabel title = new JLabel("NIL COLLECTIVE");
-        title.setFont(DesktopTheme.font(Font.BOLD, 11));
-        title.setForeground(DesktopTheme.textSecondary());
-        JLabel tier = new JLabel(nil.tierLabel());
-        tier.setFont(DesktopTheme.mono(Font.BOLD, 14));
-        tier.setForeground(DesktopTheme.warningText());
-        top.add(title, BorderLayout.WEST);
-        top.add(tier, BorderLayout.EAST);
-        card.add(top, BorderLayout.NORTH);
-
-        javax.swing.JProgressBar bar = new javax.swing.JProgressBar(0, 100);
-        bar.setValue(nil.progressPercent());
-        bar.setStringPainted(false);
-        bar.setPreferredSize(new java.awt.Dimension(10, 8));
-        bar.setForeground(nil.canAffordNextTier() || nil.isMaxed()
-                ? DesktopTheme.successGreen() : DesktopTheme.warningText());
-        bar.setBackground(DesktopTheme.windowBackground());
-        bar.setBorderPainted(false);
-        bar.getAccessibleContext().setAccessibleName("Budget progress toward the next NIL tier");
-        card.add(bar, BorderLayout.CENTER);
-
-        JLabel text = new JLabel("<html>" + escape(nil.effectsLine()) + "<br><span style='font-size:9pt;'>"
-                + escape(nil.nextTierLine()) + "</span></html>");
-        text.setFont(DesktopTheme.font(Font.PLAIN, 12));
-        text.setForeground(DesktopTheme.textPrimary());
-        card.add(text, BorderLayout.SOUTH);
-
-        return withGutter(card);
+    /** The collective's tier, what it does in the sim, and the way to the next tier. */
+    private static CustomCardPanel nilCard(Team team) {
+        NilCollectiveStatus nil = NilCollectiveStatus.of(team);
+        JPanel body = Hud.body(8);
+        body.add(Hud.meter(nil.progressPercent(), nil.canAffordNextTier() || nil.isMaxed()
+                ? DesktopTheme.successGreen() : DesktopTheme.warningText()));
+        JLabel effects = Hud.row("");
+        effects.setText(wrap(nil.effectsLine()));
+        body.add(effects);
+        JLabel next = Hud.muted("");
+        next.setText(wrap(nil.nextTierLine()));
+        body.add(next);
+        CustomCardPanel card = card("NIL collective", body);
+        card.getHeaderBar().add(Hud.figure(nil.tierLabel(), DesktopTheme.warningText()), BorderLayout.EAST);
+        return card;
     }
 
-    /** Transparent margin wrapper so a card's fill doesn't bleed into the gutter. */
-    private static JPanel withGutter(JPanel card) {
-        JPanel wrap = new JPanel(new BorderLayout());
-        wrap.setOpaque(false);
-        wrap.setBorder(BorderFactory.createEmptyBorder(12, 12, 0, 12));
-        wrap.add(card, BorderLayout.CENTER);
-        return wrap;
+    private static CustomCardPanel departmentCard(Team team) {
+        JPanel body = Hud.body(8);
+        body.add(Hud.stat("Training facilities", Hud.figure("Level " + team.getTeamFacilities(), DesktopTheme.textPrimary())));
+        body.add(Hud.stat("Stadium", Hud.figure(AthleticDepartment.stadiumLabel(team), DesktopTheme.textPrimary())));
+        return card("Athletic department", body);
     }
 
-    private static String escape(String s) {
-        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+    /** Labels only wrap as HTML; the fixed width keeps them inside the card. */
+    private static String wrap(String s) {
+        return "<html><div style='width:400px'>"
+                + s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</div></html>";
     }
 }

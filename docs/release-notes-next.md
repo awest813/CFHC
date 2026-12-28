@@ -15,6 +15,11 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   computer, and readable colours in all four themes.
 - **Real numbers on every card.** The desktop recruiting card showed made-up regions, and both Home pages counted current
   freshmen as commits. They now show who returns and what the roster needs.
+- **Phone pop-ups cleaned up.** Titles appear once, filler lines and labels are gone, and lists get the space.
+- **Coach Program** (phone and desktop) lists each skill with its rank and its own upgrade button, instead of a page of text.
+- **Player and coach cards.** Stats are proper tables with season and career rows. Fixed: a kicker's awards showed in the
+  wrong place, tackles per game carried a percent sign, defenders' career stats vanished in the preseason, and redshirt
+  seasons were missing.
 - **Fixed:** News could open the wrong story when headlines repeated, the coach's job status differed between screens, and
   the phone Home page was scrambled for Texas A&M.
 

@@ -350,70 +350,36 @@ public class Staff {
     }
 
     //@Override
-    public String getHCProfileBasics() {
-        String status = getCoachStatus();
-        String tm = "none";
-        if(getCoachStatus().contains("Active")) {
-            status = coachStatus();
-            tm = team.getName();
-        }
-
-        return position + ",Age: " + age + "," + tm + "," + ratOvr + "," + getWins() + "," + getLosses() + "," + status + ",Year " + (contractYear+1) + " of " + contractLength;
-    }
-
-    public String getHCRatings() {
-        String off = Integer.toString(ratOff);
-        String def = Integer.toString(ratDef);
-
-        if(getCoachStatus().contains("Active")) {
-            off = offPlaybook[offStrat] + "\n" + ratOff;
-            def = defPlaybook[defStrat] + "\n" + ratDef;
-        }
-
-        return "Offense," + off + ",Recruiting," + ratTalent + ",Defense," + def + ",Discipline," + ratDiscipline;
-    }
-
     public int getStaffOverall(int[] wt) {
         return (wt[0] * ratOff + wt[1] * ratDef + wt[2] * ratTalent + wt[3] * ratDiscipline) / Arrays.stream(wt).sum();
     }
 
 
-    //@Override
-    public ArrayList<String> getHCFeaturedStats() {
-        ArrayList<String> pStats = new ArrayList<>();
+    /** Wins and losses in the games that end a season. */
+    public simulation.StatTable getPostseasonTable() {
+        return new simulation.StatTable("Postseason", java.util.List.of("Won", "Lost"), java.util.List.of(
+                java.util.List.of("National titles", "" + getNCWins(), "" + getNCLosses()),
+                java.util.List.of("Conference titles", "" + getConfWins(), "" + getConfLosses()),
+                java.util.List.of("Bowls", "" + getBowlWins(), "" + getBowlLosses())));
+    }
 
-        pStats.add("Prestige Change");
-        StringBuilder sb = new StringBuilder();
+    /** His own awards, or "None". */
+    public String getCoachHonors() {
+        java.util.List<String> honors = new ArrayList<>();
+        positions.Player.honor(honors, getCOTY(), "Coach of the Year");
+        positions.Player.honor(honors, getConfCOTY(), "Conference Coach of the Year");
+        return honors.isEmpty() ? "None" : String.join(", ", honors);
+    }
 
-        if(team != null && position.equals("HC")) sb.append(" Current: " + (team.getTeamPrestige() - baselinePrestige) + " (" + (baselinePrestige) + ")");
-        else if(team != null && position.equals("OC")) sb.append(" Current: " + baselinePrestige);
-        else if(team != null && position.equals("DC")) sb.append(" Current: " + baselinePrestige);
-
-        pStats.add(" HC Total: " + getCumulativePrestige() +"\n" + " Coord Total: " + getCumulativeCoord() + "\n" + sb.toString());
-
-        pStats.add("Coach Awards");
-        sb = new StringBuilder();
-        if (getCOTY() > 0) sb.append(getCOTY() + " COTY\n");
-        if (getConfCOTY() > 0) sb.append(getConfCOTY() + " All-Conf\n");
-        if (sb.toString().length() == 0) sb.append("none");
-        pStats.add(sb.toString());
-
-
-        pStats.add("Post-Season");
-        pStats.add("Nat Titles: " + getNCWins() + " - " + getNCLosses() + "\nConf Titles: " + getConfWins() + " - " + getConfLosses() + "\nBowls: " + getBowlWins() + " - " + getBowlLosses());
-
-        //AWARDS
-        pStats.add("Player Awards");
-        sb = new StringBuilder();
-        if (getHeismans() > 0) sb.append(getHeismans() + " POTY\n");
-        if (getAllAmericans() > 0) sb.append(getAllAmericans() + " All-Amer\n");
-        if (getAllConference()> 0) sb.append(getAllConference() + " All-Conf\n");
-        if (getTopFreshman() > 0) sb.append(getTopFreshman() + " Top Fresh\n");
-        if (getAllFreshman() > 0) sb.append(getAllFreshman() + " All-Fresh\n");
-        if (sb.toString().length() == 0) sb.append("none");
-        pStats.add(sb.toString());
-
-        return pStats;
+    /** What his players have won, or "None". */
+    public String getPlayerHonors() {
+        java.util.List<String> honors = new ArrayList<>();
+        positions.Player.honor(honors, getHeismans(), "Player of the Year");
+        positions.Player.honor(honors, getAllAmericans(), "All-American");
+        positions.Player.honor(honors, getAllConference(), "All-Conference");
+        positions.Player.honor(honors, getTopFreshman(), "Top Freshman");
+        positions.Player.honor(honors, getAllFreshman(), "All-Freshman");
+        return honors.isEmpty() ? "None" : String.join(", ", honors);
     }
 
 

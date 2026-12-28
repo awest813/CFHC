@@ -40,7 +40,7 @@ final class AwardsDialogController {
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         PlatformUiHelper.showImmersive(dialog);
-        PlatformUiHelper.bindRankingsDialogShell(dialog, "Player of the Year Watch", "Browse preseason award watch lists for every position group.");
+        PlatformUiHelper.bindRankingsDialogShell(dialog, "Award Watch", "");
         ArrayList<String> rankings = new ArrayList<>();
         String[] rankingsSelection =
                 {"Head Coach - Overall", "QB - Overall", "RB - Overall", "WR - Overall", "TE - Overall", "OL - Overall", "K - Overall", "DL - Overall", "LB - Overall", "CB - Overall", "S - Overall"};
@@ -86,7 +86,7 @@ final class AwardsDialogController {
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         PlatformUiHelper.showImmersive(dialog);
-        PlatformUiHelper.bindRankingsDialogShell(dialog, "Postseason Awards", "Review the complete awards slate — Heisman, All-American, player of the year, and all-conference teams.");
+        PlatformUiHelper.bindRankingsDialogShell(dialog, "Postseason Awards", "");
 
         String[] selection;
         int confNum = 0;

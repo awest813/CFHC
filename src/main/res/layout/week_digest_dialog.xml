@@ -4,7 +4,6 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_dialog_surface"
     android:fillViewport="true">
 
     <LinearLayout
@@ -14,17 +13,10 @@
         android:padding="@dimen/cf_space_lg">
 
         <TextView
-            style="@style/Widget.Cfhc.Pill.Emerald"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/digest_pill" />
-
-        <TextView
             android:id="@+id/digestTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/cf_space_sm"
-            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Display"
+            android:textAppearance="@style/TextAppearance.Cfhc.DialogTitle"
             tools:text="Week 4 In Review" />
 
         <LinearLayout

@@ -26,7 +26,7 @@ public final class HistoryDialogController {
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         activity.showImmersive(dialog);
-        PlatformUiHelper.bindArchiveDialogShell(dialog, "AP Poll Archive", "Step through each completed season to review how the national rankings evolved over time.");
+        PlatformUiHelper.bindArchiveDialogShell(dialog, "AP Poll History", "");
 
         if (simLeague.getYear() == seasonStart) {
             String[] selection = {"No History to Display"};
@@ -70,8 +70,8 @@ public final class HistoryDialogController {
         final AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         activity.showImmersive(dialog);
-        PlatformUiHelper.bindRankingsDialogShell(dialog, currentTeam.getName() + " Archive",
-                "Review your program history, records, and hall-of-fame legacy from one unified team archive.");
+        PlatformUiHelper.bindRankingsDialogShell(dialog, currentTeam.getName() + " History",
+                "");
 
         String[] selection = {"Team History", "Team Records", "Hall of Fame", "Graph View: Prestige", "Graph View: Rankings"};
         Spinner teamHistSpinner = dialog.findViewById(R.id.spinnerTeamRankings);
@@ -119,7 +119,7 @@ public final class HistoryDialogController {
         dialog.setCancelable(false);
         activity.showImmersive(dialog);
         PlatformUiHelper.bindRankingsDialogShell(dialog, "Head Coach History",
-                "Review one coach's stops and jump into prestige or ranking trend views from the same archive flow.");
+                "");
 
         String[] selection = {"Team History", "Graph View: Prestige", "Graph View: Rankings"};
         Spinner teamHistSpinner = dialog.findViewById(R.id.spinnerTeamRankings);

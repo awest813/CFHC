@@ -1,13 +1,14 @@
 package antdroid.cfbcoach;
 
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.Spinner;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import staff.Staff;
 import simulation.AthleticDepartment;
@@ -16,7 +17,7 @@ import simulation.CoachSkills;
 import simulation.Team;
 
 /**
- * Android UI for coach skill trees and NIL / facility summary.
+ * The coach's skills, the budget plan, and what the athletic department has built.
  */
 public final class CoachProgramDialogController {
 
@@ -35,47 +36,21 @@ public final class CoachProgramDialogController {
         final AlertDialog dialog = builder.create();
         PlatformUiHelper.showImmersive(dialog);
 
-        TextView titleInView = dialog.findViewById(R.id.textCoachProgramTitle);
-        if (titleInView != null) {
-            titleInView.setText(CoachSkills.PROGRAM_DIALOG_TITLE);
-        }
-        TextView summary = dialog.findViewById(R.id.textCoachProgramSummary);
-        TextView xpView = dialog.findViewById(R.id.textCoachSkillXp);
-        Spinner branchSpinner = dialog.findViewById(R.id.spinnerCoachSkillBranch);
-        Button upgrade = dialog.findViewById(R.id.buttonCoachSkillUpgrade);
-        Button close = dialog.findViewById(R.id.buttonCoachProgramClose);
-        TextView hintView = dialog.findViewById(R.id.textCoachProgramHint);
+        ((TextView) dialog.findViewById(R.id.textCoachProgramTitle)).setText(CoachSkills.PROGRAM_DIALOG_TITLE);
+        ((TextView) dialog.findViewById(R.id.textCoachProgramHint)).setText(CoachSkills.PROGRAM_DIALOG_FOOTER_HINT);
+        showSkills(activity, dialog, hc);
 
-        if (hintView != null) {
-            hintView.setText(CoachSkills.PROGRAM_DIALOG_FOOTER_HINT);
-        }
-        if (upgrade != null) {
-            upgrade.setText(CoachSkills.UPGRADE_BRANCH_BUTTON_LABEL);
-        }
+        simulation.NilCollectiveStatus nil = simulation.NilCollectiveStatus.of(userTeam);
+        ((TextView) dialog.findViewById(R.id.textNilTier)).setText(nil.tierLabel());
+        ((android.widget.ProgressBar) dialog.findViewById(R.id.progressNilNextTier)).setProgress(nil.progressPercent());
+        ((TextView) dialog.findViewById(R.id.textNilEffects)).setText(nil.effectsLine());
+        ((TextView) dialog.findViewById(R.id.textNilNext)).setText(nil.nextTierLine());
 
-        TextView nilTier = dialog.findViewById(R.id.textNilTier);
-        android.widget.ProgressBar nilProgress = dialog.findViewById(R.id.progressNilNextTier);
-        TextView nilEffects = dialog.findViewById(R.id.textNilEffects);
-        TextView nilNext = dialog.findViewById(R.id.textNilNext);
-
-        Runnable refresh = () -> {
-            if (summary != null) {
-                // "Training facilities: L3" reads as a code; spell the level out.
-                summary.setText(CoachSkills.buildProgramSummary(userTeam, hc)
-                        .replaceAll("facilities: L(\\d+)", "facilities: Level $1"));
-            }
-            simulation.NilCollectiveStatus nil = simulation.NilCollectiveStatus.of(userTeam);
-            if (nilTier != null) nilTier.setText(nil.tierLabel());
-            if (nilProgress != null) nilProgress.setProgress(nil.progressPercent());
-            if (nilEffects != null) nilEffects.setText(nil.effectsLine());
-            if (nilNext != null) nilNext.setText(nil.nextTierLine());
-            if (xpView != null) {
-                xpView.setText(activity.getString(R.string.program_skill_xp_format, hc.coachSkillXp));
-            }
-            if (branchSpinner != null) {
-                branchSpinner.invalidate();
-            }
-        };
+        ui.components.StatGridView department = dialog.findViewById(R.id.gridDepartment);
+        department.clear();
+        department.addCell(activity.getString(R.string.program_facilities),
+                activity.getString(R.string.program_facilities_level, userTeam.getTeamFacilities()));
+        department.addCell(activity.getString(R.string.program_stadium), AthleticDepartment.stadiumLabel(userTeam));
 
         Spinner planSpinner = dialog.findViewById(R.id.spinnerBudgetPlan);
         TextView planText = dialog.findViewById(R.id.textBudgetPlan);
@@ -106,49 +81,35 @@ public final class CoachProgramDialogController {
             });
         }
 
-        String[] branchLabels = new String[CoachSkills.BRANCH_COUNT];
-        for (int b = 0; b < CoachSkills.BRANCH_COUNT; b++) {
-            branchLabels[b] = CoachSkills.branchPickerLabel(hc.coachSkillRanksBits, b);
-        }
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(activity,
-                android.R.layout.simple_spinner_item, branchLabels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        if (branchSpinner != null) {
-            branchSpinner.setAdapter(adapter);
-        }
+        dialog.findViewById(R.id.buttonCoachProgramClose).setOnClickListener(v -> dialog.dismiss());
+    }
 
-        refresh.run();
+    /** One row per skill. Buying a rank redraws them all, since it spends the shared XP. */
+    private static void showSkills(MainActivity activity, AlertDialog dialog, Staff coach) {
+        ((TextView) dialog.findViewById(R.id.textCoachSkillXp))
+                .setText(activity.getString(R.string.program_skill_xp_format, coach.coachSkillXp));
+        ViewGroup list = dialog.findViewById(R.id.listCoachSkills);
+        list.removeAllViews();
+        for (CoachSkills.Skill skill : CoachSkills.skills(coach)) {
+            View row = activity.getLayoutInflater().inflate(R.layout.coach_skill_row, list, false);
+            ((TextView) row.findViewById(R.id.skillTitle)).setText(skill.title());
+            ((TextView) row.findViewById(R.id.skillEffect)).setText(skill.effect());
+            TextView rank = row.findViewById(R.id.skillRank);
+            rank.setText(activity.getString(R.string.program_skill_rank, skill.rank(), CoachSkills.MAX_RANK));
+            rank.setTextColor(ContextCompat.getColor(activity,
+                    skill.rank() > 0 ? R.color.cf_emerald : R.color.cf_text_secondary));
 
-        if (upgrade != null) {
-            upgrade.setOnClickListener(v -> {
-                int b = branchSpinner != null ? branchSpinner.getSelectedItemPosition() : 0;
-                int cur = CoachSkills.getRank(hc.coachSkillRanksBits, b);
-                int cost = CoachSkills.costForNextRank(cur);
-                if (cur >= 3) {
-                    Toast.makeText(activity, R.string.program_branch_maxed, Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                if (hc.coachSkillXp < cost) {
-                    Toast.makeText(activity,
-                            activity.getString(R.string.program_need_xp_format, cost, hc.coachSkillXp),
-                            Toast.LENGTH_LONG).show();
-                    return;
-                }
-                if (hc.tryPurchaseCoachSkillRank(b)) {
-                    Toast.makeText(activity, activity.getString(R.string.program_upgraded_format, CoachSkills.branchTitle(b)), Toast.LENGTH_SHORT).show();
-                    refresh.run();
-                    if (branchSpinner != null) {
-                        for (int i = 0; i < CoachSkills.BRANCH_COUNT; i++) {
-                            branchLabels[i] = CoachSkills.branchPickerLabel(hc.coachSkillRanksBits, i);
-                        }
-                        adapter.notifyDataSetChanged();
-                    }
-                }
+            Button buy = row.findViewById(R.id.skillUpgrade);
+            boolean affordable = skill.affordable(coach.coachSkillXp);
+            buy.setText(skill.maxed() ? activity.getString(R.string.program_skill_max)
+                    : activity.getString(R.string.program_skill_xp_format, skill.cost()));
+            buy.setEnabled(affordable);
+            buy.setTextColor(ContextCompat.getColor(activity, affordable ? R.color.cf_emerald : R.color.cf_text_muted));
+            buy.setContentDescription(activity.getString(R.string.program_skill_upgrade_desc, skill.title(), buy.getText()));
+            buy.setOnClickListener(v -> {
+                if (coach.tryPurchaseCoachSkillRank(skill.branch())) showSkills(activity, dialog, coach);
             });
-        }
-
-        if (close != null) {
-            close.setOnClickListener(v -> dialog.dismiss());
+            list.addView(row);
         }
     }
 }

@@ -90,11 +90,8 @@ public class DesktopNewCoachSystemsTest {
         assertEquals("Android-style payload parsing should preserve NIL and coach budget effects",
                 boostedSession.recruitingBudget, androidStyleRecruitingBudget());
 
-        String programSummary = CoachSkills.buildProgramSummary(userTeam, headCoach);
-        assertTrue(programSummary.contains("NIL / booster collective: Tier 3"));
-        assertTrue(programSummary.contains("Recruiting pitch"));
-        assertTrue(programSummary.contains("rank 1/3"));
-        assertTrue(programSummary.contains("NIL & boosters"));
+        assertEquals("Tier 3 / 12", simulation.NilCollectiveStatus.of(userTeam).tierLabel());
+        assertEquals(1, CoachSkills.skills(headCoach).get(CoachSkills.RECRUITING).rank());
     }
 
     private void exerciseRecruitingOptions() {

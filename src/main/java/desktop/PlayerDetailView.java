@@ -273,8 +273,8 @@ public class PlayerDetailView extends JDialog {
         panel.setBackground(DesktopTheme.windowBackground());
         panel.setBorder(new EmptyBorder(10, 10, 10, 10));
 
-        ArrayList<String> statLines = player.getPlayerStats();
-        if (statLines == null || statLines.isEmpty()) {
+        List<simulation.StatTable> tables = new ArrayList<>(player.getStatTables());
+        if (tables.isEmpty()) {
             JLabel empty = new JLabel("No career stats recorded for this player yet.", SwingConstants.CENTER);
             empty.setFont(LABEL_FONT);
             empty.setForeground(DesktopTheme.textSecondary());
@@ -287,21 +287,12 @@ public class PlayerDetailView extends JDialog {
         tablesPanel.setBackground(DesktopTheme.windowBackground());
         tablesPanel.setLayout(new javax.swing.BoxLayout(tablesPanel, javax.swing.BoxLayout.Y_AXIS));
 
-        List<String> currentBlock = new ArrayList<>();
-        for (String line : statLines) {
-            if (line.trim().replace(",", "").replace(" ", "").isEmpty()) {
-                if (!currentBlock.isEmpty()) {
-                    tablesPanel.add(buildStatTable(currentBlock));
-                    tablesPanel.add(javax.swing.Box.createVerticalStrut(10));
-                    currentBlock = new ArrayList<>();
-                }
-            } else {
-                currentBlock.add(line);
-            }
+        tables.add(0, player.getRateTable());
+        for (simulation.StatTable table : tables) {
+            tablesPanel.add(buildStatTable(table));
+            tablesPanel.add(javax.swing.Box.createVerticalStrut(14));
         }
-        if (!currentBlock.isEmpty()) {
-            tablesPanel.add(buildStatTable(currentBlock));
-        }
+        tablesPanel.add(Hud.text("Honors: " + player.getHonors(), Hud.ROW, false, DesktopTheme.textPrimary()));
 
         JScrollPane tablesScroll = new JScrollPane(tablesPanel);
         tablesScroll.getViewport().setBackground(DesktopTheme.windowBackground());
@@ -331,18 +322,17 @@ public class PlayerDetailView extends JDialog {
         return panel;
     }
 
-    private JPanel buildStatTable(List<String> lines) {
-        if (lines.isEmpty()) return new JPanel();
-
-        String[] headers = lines.get(0).split(",", -1);
-        DefaultTableModel model = new DefaultTableModel(headers, 0) {
+    private JPanel buildStatTable(simulation.StatTable stats) {
+        List<String> headers = new ArrayList<>(stats.columns());
+        headers.add(0, stats.title());
+        DefaultTableModel model = new DefaultTableModel(headers.toArray(), 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
-        for (int i = 1; i < lines.size(); i++) {
-            model.addRow(lines.get(i).split(",", -1));
+        for (List<String> row : stats.rows()) {
+            model.addRow(row.toArray());
         }
 
         JTable table = new JTable(model);
@@ -355,7 +345,13 @@ public class PlayerDetailView extends JDialog {
         JScrollPane tableScroll = new JScrollPane(table);
         DesktopTheme.styleDataTableInScroll(tableScroll, table, "Player season stats");
         wrapper.add(tableScroll, BorderLayout.CENTER);
-        wrapper.setPreferredSize(new Dimension(600, 30 + lines.size() * 24));
+        table.getColumnModel().getColumn(0).setPreferredWidth(160);
+        java.awt.Insets edge = tableScroll.getInsets();
+        int height = table.getTableHeader().getPreferredSize().height
+                + table.getRowHeight() * table.getRowCount() + edge.top + edge.bottom + 2;
+        wrapper.setAlignmentX(LEFT_ALIGNMENT);
+        wrapper.setPreferredSize(new Dimension(600, height));
+        wrapper.setMaximumSize(new Dimension(Integer.MAX_VALUE, height));
         return wrapper;
     }
 

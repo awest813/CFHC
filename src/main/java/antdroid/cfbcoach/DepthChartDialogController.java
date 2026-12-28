@@ -97,9 +97,7 @@ final class DepthChartDialogController {
         dialog.setCancelable(false);
         PlatformUiHelper.showImmersive(dialog);
 
-        // The shell is shared with the depth chart: relabel its pill and footer hint.
-        TextView pill = dialog.findViewById(R.id.textLineupPill);
-        if (pill != null) pill.setText(R.string.redshirt_pill);
+        // The shell is shared with the depth chart: only the hint differs.
         TextView hint = dialog.findViewById(R.id.textLineupHint);
         if (hint != null) hint.setText(R.string.redshirt_hint);
 

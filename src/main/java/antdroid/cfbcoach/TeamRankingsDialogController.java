@@ -30,8 +30,7 @@ final class TeamRankingsDialogController {
         AlertDialog dialog = builder.create();
         dialog.setCancelable(false);
         PlatformUiHelper.showImmersive(dialog);
-        PlatformUiHelper.bindRankingsDialogShell(dialog, "Team Statistical Rankings",
-                activity.getString(R.string.dlg_rankings_weekly_subtitle));
+        PlatformUiHelper.bindRankingsDialogShell(dialog, "Team Stat Rankings", "");
         final android.widget.TextView rankingsSubtitle = dialog.findViewById(R.id.textDialogShellSubtitle);
 
         ArrayList<String> rankings = new ArrayList<>();
@@ -59,9 +58,9 @@ final class TeamRankingsDialogController {
 
                         teamRankingsAdapter.setUserTeamStrRep(userTeam.getName());
                         if (rankingsSubtitle != null) {
-                            rankingsSubtitle.setText(position == 17
-                                    ? R.string.dlg_recruit_class_subtitle
-                                    : R.string.dlg_rankings_weekly_subtitle);
+                            // Only the recruiting class needs explaining.
+                            rankingsSubtitle.setText(R.string.dlg_recruit_class_subtitle);
+                            rankingsSubtitle.setVisibility(position == 17 ? View.VISIBLE : View.GONE);
                         }
 
                         teamRankingsAdapter.clear();

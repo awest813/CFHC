@@ -120,6 +120,26 @@ public class HomeNavigationTest {
         });
     }
 
+    @Test
+    public void coachProgram_buysASkillFromItsRow_andOnlyWhenAffordable() throws Exception {
+        run(activity -> {
+            staff.Staff coach = activity.userTeam.getHeadCoach();
+            coach.coachSkillRanksBits = 0;
+            coach.coachSkillXp = 100; // one first rank (40) leaves 60: enough for another first rank, not a second (78)
+            CoachProgramDialogController.show(activity, activity.userTeam);
+            ShadowLooper.idleMainLooper();
+            ViewGroup skills = ShadowDialog.getLatestDialog().findViewById(R.id.listCoachSkills);
+            assertEquals(simulation.CoachSkills.BRANCH_COUNT, skills.getChildCount());
+
+            skills.getChildAt(1).findViewById(R.id.skillUpgrade).performClick();
+            assertEquals(1, simulation.CoachSkills.getRank(coach.coachSkillRanksBits, 1));
+            assertEquals(60, coach.coachSkillXp);
+            assertEquals("1/3", ((TextView) skills.getChildAt(1).findViewById(R.id.skillRank)).getText().toString());
+            assertFalse(skills.getChildAt(1).findViewById(R.id.skillUpgrade).isEnabled());
+            assertTrue(skills.getChildAt(0).findViewById(R.id.skillUpgrade).isEnabled());
+        });
+    }
+
     private static String title(MainActivity activity) {
         return ((TextView) activity.findViewById(R.id.mainPageTitle)).getText().toString();
     }

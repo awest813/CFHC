@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="picker_pill">New Dynasty</string>
     <string name="picker_title">Choose Your Program</string>
     <string name="picker_subtitle">Pick a conference, then the school you want to lead. Prestige sets expectations and recruiting pull.</string>
     <string name="picker_conference_label">Conference</string>

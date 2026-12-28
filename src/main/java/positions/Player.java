@@ -5,6 +5,7 @@ import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
@@ -1538,215 +1539,188 @@ public class Player {
 
 
 
-    public ArrayList<String> getPlayerStats() {
+    /** Season by season and career numbers, one table per kind of play he has a record in. */
+    public List<simulation.StatTable> getStatTables() {
+        List<simulation.StatTable> tables = new ArrayList<>();
+        List<List<String>> rows = null;
+        for (String line : statLines()) {
+            List<String> cells = List.of(line.split(","));
+            if (line.startsWith("#")) {
+                rows = new ArrayList<>();
+                tables.add(new simulation.StatTable(cells.get(0).substring(1), cells.subList(1, cells.size()), rows));
+            } else {
+                rows.add(cells);
+            }
+        }
+        return tables;
+    }
+
+    /** "#Title,columns" starts a table; the lines under it are its rows. */
+    private List<String> statLines() {
         ArrayList<String> pStats = new ArrayList<>();
+        // The row at the current class year holds a redshirt season.
+        int seasons = Math.min(year + 1, careerStats.size());
 
         if (offensePos.contains(position)) {
             if (getCareerPassAtt() > 0) {
-                pStats.add("Passing,G,GS,Cmp%,Yrds,TD,INT,SCK,QBR");
-                for (int i = 0; i < year; i++) {
+                pStats.add("#Passing,G,GS,Cmp%,Yds,TD,Int,Sck,QBR");
+                for (int i = 0; i < seasons; i++) {
                     if (getXPassAtt(i) > 0)
                         pStats.add(getXSeason(i) + "," + getXGames(i) + "," + getXGamesStarted(i) + "," + df2.format(getXPassCompPCT(i)) + "," + getXPassYards(i) + "," + getXPassTD(i) + "," + getXPassInt(i) + "," + getXSacked(i) + "," + df2.format(getXQBR(i)));
                 }
-                pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + df2.format(getPassPCT()) + "," + getPassYards() + "," + getPassTD() + "," + getPassInt() + "," + getSacked() + "," + df2.format(getPasserRating()));
+                if (getGames() > 0) pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + df2.format(getPassPCT()) + "," + getPassYards() + "," + getPassTD() + "," + getPassInt() + "," + getSacked() + "," + df2.format(getPasserRating()));
                 pStats.add("Career," + getCareerGames() + "," + getCareerGamesStarted() + "," + df2.format(getCareerPassPCT()) + "," + getCareerPassYards() + "," + getCareerPassTD() + "," + getCareerPassInt() + "," + getCareerSacked() + "," + df2.format(getCareerPasserRating()));
-                pStats.add(" , , , , , , , , ");
             }
 
 
             if (getCareerRushAtt() > 0) {
-                pStats.add("Rushing,G,GS,Att,Yrds,TD,Fum,YPC,YPG");
-                for (int i = 0; i < year; i++) {
+                pStats.add("#Rushing,G,GS,Att,Yds,TD,Fum,YPC,YPG");
+                for (int i = 0; i < seasons; i++) {
                     if (getXRushAtt(i) > 0)
                         pStats.add(getXSeason(i) + "," + getXGames(i) + "," + getXGamesStarted(i) + "," + getXRushAtt(i) + "," + getXRushYards(i) + "," + getXRushTDs(i) + "," + getXFumbles(i) + "," + df2.format(getXYardsperCarry(i)) + "," + df2.format(getXYardsperGame(i)));
                 }
-                pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + getRushAtt() + "," + getRushYards() + "," + getRushTDs() + "," + getFumbles() + "," + df2.format(getYardsperCarry()) + "," + df2.format(getRushYardsPerGame()));
+                if (getGames() > 0) pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + getRushAtt() + "," + getRushYards() + "," + getRushTDs() + "," + getFumbles() + "," + df2.format(getYardsperCarry()) + "," + df2.format(getRushYardsPerGame()));
                 pStats.add("Career," + getCareerGames() + "," + getCareerGamesStarted() + "," + getCareerRushAtt() + "," + getCareerRushYards() + "," + getCareerRushTDs() + "," + getCareerFumbles() + "," + df2.format(getCareerYardsperCarry()) + "," + df2.format(getCareerRushYardsPerGame()));
-                pStats.add(" , , , , , , , , ");
             }
 
             if (getCareerReceptions() > 0) {
-                pStats.add("Receiving,G,GS,Rec,Yrds,TD,Drp,Cat%,YPC");
-                for (int i = 0; i < year; i++) {
+                pStats.add("#Receiving,G,GS,Rec,Yds,TD,Drp,Cat%,YPC");
+                for (int i = 0; i < seasons; i++) {
                     if (getXTargets(i) > 0)
                         pStats.add(getXSeason(i) + "," + getXGames(i) + "," + getXGamesStarted(i) + "," + getXReceptions(i) + "," + getXRecYards(i) + "," + getXRecTDs(i) + "," + getXDrops(i) + "," + df2.format(getXCatchPCT(i)) + "," + df2.format(getXYPR(i)));
                 }
-                pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + getReceptions() + "," + getRecYards() + "," + getRecTDs() + "," + getDrops() + "," + df2.format(getCatchPCT()) + "," + df2.format(getYPR()));
+                if (getGames() > 0) pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + getReceptions() + "," + getRecYards() + "," + getRecTDs() + "," + getDrops() + "," + df2.format(getCatchPCT()) + "," + df2.format(getYPR()));
                 pStats.add("Career," + getCareerGames() + "," + getCareerGamesStarted() + "," + getCareerReceptions() + "," + getCareerRecYards() + "," + getCareerRecTDs() + "," + getCareerDrops() + "," + df2.format(getCareerCatchPCT()) + "," + df2.format(getCareerYPR()));
-                pStats.add(" , , , , , , , , ");
             }
 
 
             if (getCareerKORets() > 0 || getCareerPuntRets() > 0) {
-                pStats.add("ST Return,G,GS,KO,KOYrds,KOTD,PtRet,PtYrd,PtTD");
-                for (int i = 0; i < year; i++) {
+                pStats.add("#Returns,G,GS,KR,Yds,TD,PR,Yds,TD");
+                for (int i = 0; i < seasons; i++) {
                     if (getXKORets(i) > 0 || getXPuntRets(i) > 0)
                         pStats.add(getXSeason(i) + "," + getXGames(i) + "," + getXGamesStarted(i) + "," + getXKORets(i) + "," + getXKOYards(i) + "," + getXKOTDs(i) + "," + getXPuntRets(i) + "," + getXPuntYards(i) + "," + getXPuntTDs(i));
                 }
-                pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + getKORets() + "," + getKOYards() + "," + getKOTDs() + "," + getPuntRets() + "," + getPuntYards() + "," + getPuntTDs());
+                if (getGames() > 0) pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + getKORets() + "," + getKOYards() + "," + getKOTDs() + "," + getPuntRets() + "," + getPuntYards() + "," + getPuntTDs());
                 pStats.add("Career," + getCareerGames() + "," + getCareerGamesStarted() + "," + getCareerKORets() + "," + getCareerKOYards() + "," + getCareerKOTDs() + "," + getCareerPuntRets() + "," + getCareerPuntYards() + "," + getCareerPuntTDs());
-                pStats.add(" , , , , , , , , ");
             }
 
 
         } else if (defensePos.contains(position)) {
 
-            if (getGames() > 0) {
-                pStats.add("Defense,G,GS,Tckl,Sacks,Int,Fum,Def, ");
-                for (int i = 0; i < year; i++) {
+            if (getCareerGames() > 0) {
+                pStats.add("#Defense,G,GS,Tkl,Sck,Int,FR,PD");
+                for (int i = 0; i < seasons; i++) {
                     if (getXGames(i) > 0) {
-                        pStats.add(getXSeason(i) + "," + getXGames(i) + "," + getXGamesStarted(i) + "," + getXTackles(i) + "," + getXSacks(i) + "," + getXInterceptions(i) + "," + getXFumblesRec(i) + "," + getXDefended(i) + ", ");
+                        pStats.add(getXSeason(i) + "," + getXGames(i) + "," + getXGamesStarted(i) + "," + getXTackles(i) + "," + getXSacks(i) + "," + getXInterceptions(i) + "," + getXFumblesRec(i) + "," + getXDefended(i));
                     }
                 }
-                pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + getTackles() + "," + getSacks() + "," + getInterceptions() + "," + getFumblesRec() + "," + getDefended() + ", ");
-                pStats.add("Career," + getCareerGames() + "," + getCareerGamesStarted() + "," + getCareerTackles() + "," + getCareerSacks() + "," + getCareerInterceptions() + "," + getCareerFumblesRec() + "," + getCareerDefended() + ", ");
-                pStats.add(" , , , , , , , , ");
+                if (getGames() > 0) pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + getTackles() + "," + getSacks() + "," + getInterceptions() + "," + getFumblesRec() + "," + getDefended());
+                pStats.add("Career," + getCareerGames() + "," + getCareerGamesStarted() + "," + getCareerTackles() + "," + getCareerSacks() + "," + getCareerInterceptions() + "," + getCareerFumblesRec() + "," + getCareerDefended());
             }
 
             if (getCareerKORets() > 0 || getCareerPuntRets() > 0) {
-                pStats.add("ST,G,GS,KO,KOYrds,KOTD,PtRet,PtYrd,PtTD");
-                for (int i = 0; i < year; i++) {
+                pStats.add("#Returns,G,GS,KR,Yds,TD,PR,Yds,TD");
+                for (int i = 0; i < seasons; i++) {
                     if (getXKORets(i) > 0 || getXPuntRets(i) > 0)
                         pStats.add(getXSeason(i) + "," + getXGames(i) + "," + getXGamesStarted(i) + "," + getXKORets(i) + "," + getXKOYards(i) + "," + getXKOTDs(i) + "," + getXPuntRets(i) + "," + getXPuntYards(i) + "," + getXPuntTDs(i));
                 }
-                pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + getKORets() + "," + getKOYards() + "," + getKOTDs() + "," + getPuntRets() + "," + getPuntYards() + "," + getPuntTDs());
-                pStats.add(" , , , , , , , , ");
+                if (getGames() > 0) pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + getKORets() + "," + getKOYards() + "," + getKOTDs() + "," + getPuntRets() + "," + getPuntYards() + "," + getPuntTDs());
                 pStats.add("Career," + getCareerGames() + "," + getCareerGamesStarted() + "," + getCareerKORets() + "," + getCareerKOYards() + "," + getCareerKOTDs() + "," + getCareerPuntRets() + "," + getCareerPuntYards() + "," + getCareerPuntTDs());
-                pStats.add(" , , , , , , , , ");
             }
 
 
         } else if (olPos.contains(position)) {
             if (getCareerRunSnaps() > 0 || getCareerPassSnaps() > 0) {
-                pStats.add("OL,G,GS,RSnaps,RYPG,PSnaps,PYPG,Sacks, ");
-                for (int i = 0; i < year; i++) {
+                pStats.add("#Blocking,G,GS,Run,Yds/R,Pass,Yds/P,Sck");
+                for (int i = 0; i < seasons; i++) {
                     if (getXRunSnaps(i) > 0 || getXPassSnaps(i) > 0)
-                        pStats.add(getXSeason(i) + "," + getXGames(i) + "," + getXGamesStarted(i) + "," + getXRunSnaps(i) + "," + df2.format(getXOLRYPG(i)) + "," + getXPassSnaps(i) + "," + df2.format(getXOLPYPG(i)) + "," + getXOLSacksAllowed(i) + ", ");
+                        pStats.add(getXSeason(i) + "," + getXGames(i) + "," + getXGamesStarted(i) + "," + getXRunSnaps(i) + "," + df2.format(getXOLRYPG(i)) + "," + getXPassSnaps(i) + "," + df2.format(getXOLPYPG(i)) + "," + getXOLSacksAllowed(i));
                 }
-                pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + getRunSnaps() + "," + df2.format(getOLYardsPerRush()) + "," + getPassSnaps() + "," + df2.format(getOLYardsPerPass()) + "," + getOLSacksAllowed() + ", ");
-                pStats.add("Career," + getCareerGames() + "," + getCareerGamesStarted() + "," + getCareerRunSnaps() + "," + df2.format(getCareerOLYardsPerRush()) + "," + getCareerPassSnaps() + "," + df2.format(getCareerOLYardsPerPass()) + "," + getCareerOLSacksAllowed() + ", ");
-                pStats.add(" , , , , , , , , ");
+                if (getGames() > 0) pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + getRunSnaps() + "," + df2.format(getOLYardsPerRush()) + "," + getPassSnaps() + "," + df2.format(getOLYardsPerPass()) + "," + getOLSacksAllowed());
+                pStats.add("Career," + getCareerGames() + "," + getCareerGamesStarted() + "," + getCareerRunSnaps() + "," + df2.format(getCareerOLYardsPerRush()) + "," + getCareerPassSnaps() + "," + df2.format(getCareerOLYardsPerPass()) + "," + getCareerOLSacksAllowed());
             }
 
 
         } else if (Arrays.asList(kickPos).contains(position)) {
 
             if (getCareerFGAtt() > 0 || getCareerXPAtt() > 0) {
-                pStats.add("Kicking,G,GS,XP,Att,XP%,FG,Att,FG%");
-                for (int i = 0; i < year; i++) {
+                pStats.add("#Kicking,G,GS,XP,Att,XP%,FG,Att,FG%");
+                for (int i = 0; i < seasons; i++) {
                     if (getXXPAtt(i) > 0 || getXFGAtt(i) > 0)
                         pStats.add(getXSeason(i) + "," + getXGames(i) + "," + getXGamesStarted(i) + "," + getXXPMade(i) + "," + getXXPAtt(i) + "," + df2.format(getXPATpct(i)) + "," + getXFGMade(i) + "," + getXFGAtt(i) + "," + df2.format(getXFGpct(i)));
                 }
-                pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + getXPMade() + "," + getXPAtt() + "," + df2.format(getPATpct()) + "," + getFGMade() + "," + getFGAtt() + "," + df2.format(getFGpct()));
+                if (getGames() > 0) pStats.add(getSeason() + "," + getGames() + "," + getGamesStarted() + "," + getXPMade() + "," + getXPAtt() + "," + df2.format(getPATpct()) + "," + getFGMade() + "," + getFGAtt() + "," + df2.format(getFGpct()));
                 pStats.add("Career," + getCareerGames() + "," + getCareerGamesStarted() + "," + getCareerXPMade() + "," + getCareerXPAtt() + "," + df2.format(getCareerXPpct()) + "," + getCareerFGMade() + "," + getCareerFGAtt() + "," + df2.format(getCareerFGpct()));
-                pStats.add(" , , , , , , , , ");
             }
 
-        } else {
-            //HEAD COACH IN FUTURE
         }
 
         return pStats;
     }
 
-    public ArrayList<String> getPlayerFeaturedStats() {
-        ArrayList<String> pStats = new ArrayList<>();
-
-        if (position.equals("QB")) {
-            pStats.add("Pass Yds/Game");
-            pStats.add("Season: " + df2.format(getPassYardsPerGame()) + "\nCareer: " + df2.format(getCareerPassYardsPerGame()));
-
-            pStats.add("Comp PCT");
-            pStats.add("Season: " + df2.format(getPassPCT()) + "%" + "\nCareer: " + df2.format(getCareerPassPCT()) + "%");
-
-            pStats.add("Yards per Pass");
-            pStats.add("Season: " + df2.format(getYardsPerAttempt()) + "\nCareer: " + df2.format(getCareerYardsPerAttempt()));
+    /** The rates that sum up a player at his position, this season beside his career. */
+    public simulation.StatTable getRateTable() {
+        List<List<String>> rows = new ArrayList<>();
+        switch (position) {
+            case "QB" -> {
+                rate(rows, "Pass yards/game", getPassYardsPerGame(), getCareerPassYardsPerGame(), "");
+                rate(rows, "Completions", getPassPCT(), getCareerPassPCT(), "%");
+                rate(rows, "Yards/pass", getYardsPerAttempt(), getCareerYardsPerAttempt(), "");
+            }
+            case "RB" -> {
+                rate(rows, "Rush yards/game", getRushYardsPerGame(), getCareerRushYardsPerGame(), "");
+                rate(rows, "Yards/carry", getYardsperCarry(), getCareerYardsperCarry(), "");
+                rate(rows, "Yards/catch", getYPR(), getCareerYPR(), "");
+            }
+            case "WR", "TE" -> {
+                rate(rows, "Yards/catch", getYPR(), getCareerYPR(), "");
+                rate(rows, "Yards/target", getYardsperTGT(), getCareerYardsperTGT(), "");
+                rate(rows, "QB rating when targeted", getWRPassRating(), getWRPassRatingCareer(), "");
+            }
+            case "OL" -> {
+                rate(rows, "Sacks allowed", getOLSacksAllowed(), getCareerOLSacksAllowed(), "");
+                rate(rows, "Rush yards/snap", getOLYardsPerRush(), getCareerOLYardsPerRush(), "");
+                rate(rows, "Pass yards/snap", getOLYardsPerPass(), getCareerOLYardsPerPass(), "");
+            }
+            case "K" -> {
+                rate(rows, "Field goals", getFGpct(), getCareerFGpct(), "%");
+                rate(rows, "Extra points", getPATpct(), getCareerXPpct(), "%");
+            }
+            case "DL", "S" -> {
+                rate(rows, "Tackles/game", getTacklesPerGame(), getCareerTacklesPerGame(), "");
+                rate(rows, "Sacks", getSacks(), getCareerSacks(), "");
+                rate(rows, "Turnovers", getTotalTurnovers(), getCareerTotalTurnovers(), "");
+            }
+            case "CB", "LB" -> {
+                rate(rows, "Tackles/game", getTacklesPerGame(), getCareerTacklesPerGame(), "");
+                rate(rows, "Targets stopped", getShutdownPCT(), getCareerShutdownPCT(), "%");
+                rate(rows, "Turnovers", getTotalTurnovers(), getCareerTotalTurnovers(), "");
+            }
+            default -> { }
         }
-
-        if (position.equals("RB")) {
-            pStats.add("Rush Yds/Game");
-            pStats.add("Season: " + df2.format(getRushYardsPerGame()) + "\nCareer: " + df2.format(getCareerRushYardsPerGame()));
-
-            pStats.add("Yards/Carry");
-            pStats.add("Season: " + df2.format(getYardsperCarry()) + "\nCareer: " + df2.format(getCareerYardsperCarry()));
-
-            pStats.add("Yards/Catch");
-            pStats.add("Season: " + df2.format(getYPR()) + "\nCareer: " + df2.format(getCareerYPR()));
-        }
-
-        if (position.equals("WR") || position.equals("TE")) {
-            pStats.add("Yards/Catch");
-            pStats.add("Season: " + df2.format(getYPR()) + "\nCareer: " + df2.format(getCareerYPR()));
-
-            pStats.add("Yards/Target");
-            pStats.add("Season: " + df2.format(getYardsperTGT()) + "\nCareer: " + df2.format(getCareerYardsperTGT()));
-
-            pStats.add("QB-WR Rating");
-            pStats.add("Season: " + df2.format(getWRPassRating()) + "\nCareer: " + df2.format(getWRPassRatingCareer()));
-        }
-
-        if (position.equals("OL")) {
-            pStats.add("Sacks Allowed");
-            pStats.add("Season: " + df2.format(getOLSacksAllowed()) + "\nCareer: " + df2.format(getCareerOLSacksAllowed()));
-
-            pStats.add("Rush Yards/Snap");
-            pStats.add("Season: " + df2.format(getOLYardsPerRush()) + "\nCareer: " + df2.format(getCareerOLYardsPerRush()));
-
-            pStats.add("Pass Yards/Snap");
-            pStats.add("Season: " + df2.format(getOLYardsPerPass()) + "\nCareer: " + df2.format(getCareerOLYardsPerPass()));
-        }
-
-        if (position.equals("K")) {
-            pStats.add("FG PCT");
-            pStats.add("Season: " + df2.format(getFGpct()) + "\nCareer: " + df2.format(getCareerFGpct()) + "%");
-
-            pStats.add("PAT PCT");
-            pStats.add("Season: " + df2.format(getPATpct()) + "\nCareer: " + df2.format(getCareerXPpct()) + "%");
-
-            pStats.add("FG Long");
-            pStats.add("Season: N/A");
-            pStats.add("Career: N/A");
-        }
-
-        if (position.equals("DL") || position.equals("S")) {
-            pStats.add("Tackles/Game");
-            pStats.add("Season: " + df2.format(getTacklesPerGame()) + "\nCareer: " + df2.format(getCareerTacklesPerGame()));
-
-            pStats.add("Sacks");
-            pStats.add("Season: " + getSacks() + "\nCareer: " + getCareerSacks());
-
-            pStats.add("Turnovers");
-            pStats.add("Season: " + getTotalTurnovers() + "\nCareer: " + getCareerTotalTurnovers());
-        }
-
-        if (position.equals("CB") || position.equals("LB")) {
-            pStats.add("Tackles/Game");
-            pStats.add("Season: " + df2.format(getTacklesPerGame()) + "\nCareer: " + df2.format(getCareerTacklesPerGame()) + "%");
-
-            pStats.add("Shutdown PCT");
-            pStats.add("Season: " + df2.format(getShutdownPCT()) + "\nCareer: " + df2.format(getCareerShutdownPCT()) + "%");
-
-            pStats.add("Turnovers");
-            pStats.add("Season: " + getTotalTurnovers() + "\nCareer: " + getCareerTotalTurnovers());
-        }
-
-
-        //AWARDS
-        pStats.add("Awards");
-        StringBuilder sb = new StringBuilder();
-        if (getHeismans() > 0) sb.append(getHeismans() + " POTY\n");
-        if (getAllAmericans() > 0) sb.append(getAllAmericans() + " All-Amer\n");
-        if (getAllConference() > 0) sb.append(getAllConference() + " All-Conf\n");
-        if (getTopFreshman() > 0) sb.append(getTopFreshman() + " Top Fresh\n");
-        if (getAllFreshman() > 0) sb.append(getAllFreshman() + " All-Fresh\n");
-        if (sb.toString().length() == 0) sb.append("none");
-        pStats.add(sb.toString());
-
-        return pStats;
+        return new simulation.StatTable("Key numbers", List.of("Season", "Career"), rows);
     }
 
+    private void rate(List<List<String>> rows, String name, double season, double career, String unit) {
+        rows.add(List.of(name, getGames() > 0 ? df2.format(season) + unit : "-",
+                getCareerGames() > 0 ? df2.format(career) + unit : "-"));
+    }
 
+    /** Career honors, or "None". */
+    public String getHonors() {
+        List<String> honors = new ArrayList<>();
+        honor(honors, getHeismans(), "Player of the Year");
+        honor(honors, getAllAmericans(), "All-American");
+        honor(honors, getAllConference(), "All-Conference");
+        honor(honors, getTopFreshman(), "Top Freshman");
+        honor(honors, getAllFreshman(), "All-Freshman");
+        return honors.isEmpty() ? "None" : String.join(", ", honors);
+    }
 
+    /** "All-American", or "2x All-American" for more than one. */
+    public static void honor(List<String> honors, int times, String name) {
+        if (times > 0) honors.add(times > 1 ? times + "x " + name : name);
+    }
 
     ///////////////////////////////////////////////////////////////////
 
