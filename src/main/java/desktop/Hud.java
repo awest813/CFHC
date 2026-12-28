@@ -103,7 +103,7 @@ final class Hud {
     static <T extends JComponent> T divided(T c) {
         c.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createMatteBorder(1, 0, 0, 0, DesktopTheme.borderSubtle()),
-                BorderFactory.createEmptyBorder(6, 0, 0, 0)));
+                BorderFactory.createCompoundBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0), c.getBorder())));
         return c;
     }
 
@@ -254,6 +254,17 @@ final class Hud {
     /** A fixed-width rank, so the names after it line up. */
     static JLabel rank(int rank) {
         return fixed(figure(rank > 0 ? String.valueOf(rank) : "", DesktopTheme.textSecondary()), 28);
+    }
+
+    /** A button that keeps its place in a row, and its height, even while it is hidden. */
+    static JPanel steady(JComponent button) {
+        JPanel p = new JPanel(new java.awt.GridBagLayout());
+        p.setOpaque(false);
+        if (button != null) {
+            p.add(button);
+            p.setPreferredSize(button.getPreferredSize());
+        }
+        return p;
     }
 
     /** Shows {@link #page} in a dialog that scrolls, with a Close button. */

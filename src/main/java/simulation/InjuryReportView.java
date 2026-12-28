@@ -95,7 +95,7 @@ public final class InjuryReportView {
         return (int) Math.round(100 * Injuries.aggravationRisk(p));
     }
 
-    private static String timeLeft(Player p) {
+    static String timeLeft(Player p) {
         return p.injury.isSeasonEnding() ? "out for the season"
                 : AwardText.count(p.injury.getDuration(), "week").toLowerCase(Locale.ROOT) + " left";
     }

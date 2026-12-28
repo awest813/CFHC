@@ -839,6 +839,7 @@ public class Team {
             out.put("discipline", refs.players(playersDis));
         }
         out.put("redshirts", new ArrayList<>(redshirtList));
+        out.put("depth", refs.players(DepthChart.placed(this)));
         out.put("campFocus", new ArrayList<>(trainingCampFocusNames));
         out.put("suspensionNews", SaveStateCodec.optional(suspensionNews));
         java.util.List<String> hist = new ArrayList<>();
@@ -909,6 +910,7 @@ public class Team {
             redshirtList.clear();
             redshirtList.addAll(v);
         }
+        if ((v = lists.get("depth")) != null) DepthChart.place(refs.resolvePlayers(v));
         if ((v = lists.get("campFocus")) != null) {
             trainingCampFocusNames.clear();
             trainingCampFocusNames.addAll(v);
@@ -1182,8 +1184,6 @@ public class Team {
         teamStartDefTal = getDefTalent();
 
         projectedPollScore = getPreseasonBiasScore();
-
-        setRosterDepth3();
     }
 
     //Future Implementation?
@@ -1423,122 +1423,8 @@ public class Team {
 
 
     public void redshirtCPUPlayers() {
-        int redshirts = 0;
-        int redshirtMax = HC.ratTalent / 9;
         sortPlayers();
-
-        ArrayList<Player> teamFRs = getAllPlayers();
-        for(int i = 0; i < teamFRs.size() ; i++) {
-            if(teamFRs.get(i).year != 1 || teamFRs.get(i).wasRedshirt) {
-                teamFRs.remove(i);
-                i--;
-            }
-        }
-        Collections.sort(teamFRs, new CompPlayer());
-
-        for (Player p : teamFRs) {
-            if (p instanceof PlayerQB) {
-                for (int i = 0; i < teamQBs.size(); ++i) {
-                    if (teamQBs.get(i) == p) {
-                        if (i > startersQB && redshirts < redshirtMax && !p.wasRedshirt) {
-                            p.isRedshirt = true;
-                            redshirts++;
-                        }
-                    }
-                }
-            }
-            if (p instanceof PlayerRB) {
-                for (int i = 0; i < teamRBs.size(); ++i) {
-                    if (teamRBs.get(i) == p) {
-                        if (i > 1.5 * startersRB && redshirts < redshirtMax && !p.wasRedshirt) {
-                            p.isRedshirt = true;
-                            redshirts++;
-                        }
-                    }
-                }
-            }
-            if (p instanceof PlayerWR) {
-                for (int i = 0; i < teamWRs.size(); ++i) {
-                    if (teamWRs.get(i) == p) {
-                        if (i > 1.5 * startersWR && redshirts < redshirtMax && !p.wasRedshirt) {
-                            p.isRedshirt = true;
-                            redshirts++;
-                        }
-                    }
-                }
-            }
-            if (p instanceof PlayerTE) {
-                for (int i = 0; i < teamTEs.size(); ++i) {
-                    if (teamTEs.get(i) == p) {
-                        if (i > 1.5 * startersTE && redshirts < redshirtMax && !p.wasRedshirt) {
-                            p.isRedshirt = true;
-                            redshirts++;
-                        }
-                    }
-                }
-            }
-            if (p instanceof PlayerOL) {
-                for (int i = 0; i < teamOLs.size(); ++i) {
-                    if (teamOLs.get(i) == p) {
-                        if (i > 1.5 * startersOL && redshirts < redshirtMax && !p.wasRedshirt) {
-                            p.isRedshirt = true;
-                            redshirts++;
-                        }
-                    }
-                }
-            }
-            if (p instanceof PlayerK) {
-                for (int i = 0; i < teamKs.size(); ++i) {
-                    if (teamKs.get(i) == p) {
-                        if (i > 1.5 * startersK && redshirts < redshirtMax && !p.wasRedshirt) {
-                            p.isRedshirt = true;
-                            redshirts++;
-                        }
-                    }
-                }
-            }
-            if (p instanceof PlayerDL) {
-                for (int i = 0; i < teamDLs.size(); ++i) {
-                    if (teamDLs.get(i) == p) {
-                        if (i > 1.5 * startersDL && redshirts < redshirtMax && !p.wasRedshirt) {
-                            p.isRedshirt = true;
-                            redshirts++;
-                        }
-                    }
-                }
-            }
-            if (p instanceof PlayerLB) {
-                for (int i = 0; i < teamLBs.size(); ++i) {
-                    if (teamLBs.get(i) == p) {
-                        if (i > 1.5 * startersLB && redshirts < redshirtMax && !p.wasRedshirt) {
-                            p.isRedshirt = true;
-                            redshirts++;
-                        }
-                    }
-                }
-            }
-            if (p instanceof PlayerCB) {
-                for (int i = 0; i < teamCBs.size(); ++i) {
-                    if (teamCBs.get(i) == p) {
-                        if (i > 1.5 * startersCB && redshirts < redshirtMax && !p.wasRedshirt) {
-                            p.isRedshirt = true;
-                            redshirts++;
-                        }
-                    }
-                }
-            }
-            if (p instanceof PlayerS) {
-                for (int i = 0; i < teamSs.size(); ++i) {
-                    if (teamSs.get(i) == p) {
-                        if (i > 1.5 * startersS && redshirts < redshirtMax && !p.wasRedshirt) {
-                            p.isRedshirt = true;
-                            redshirts++;
-                        }
-                    }
-                }
-            }
-        }
-
+        Redshirts.chooseCpu(this);
         recruitWalkOns();
     }
 
@@ -1816,9 +1702,7 @@ public class Team {
     //Calculates Prestige Change at end of season
     public int[] calcSeasonPrestige() {
 
-        int goal = projectedPollRank;
-        if (goal > league.getTeamList().size()*.875) goal = (int)(league.getTeamList().size()*.875);
-        if (goal <= league.getTeamList().size()*.125) goal = (int)(league.getTeamList().size()*.125);
+        int goal = SeasonOutlook.goalRank(this);
         int diffExpected = goal - rankTeamPollScore;
 
         int newPrestige = teamPrestige;
@@ -2104,6 +1988,8 @@ public class Team {
      * Advance season for players. Removes seniors and develops underclassmen.
      */
     public void advanceSeasonPlayers() {
+        DepthChart.resetAll(this); // a new season is a new competition
+        redshirtList.clear();
 
         ArrayList<Player> players = getAllPlayers();
         PracticeFocus pf = practiceFocus != null ? practiceFocus : PracticeFocus.BALANCED;
@@ -3222,114 +3108,7 @@ public class Team {
 
 
     //Set Redshirts
-    public void setRedshirts(ArrayList<Player> redshirts, ArrayList<Player> unredshirt, int position) {
-        switch (position) {
-            case 0:
-                for (Player p : redshirts) {
-                    p.isRedshirt = true;
-                }
-                for (Player p : unredshirt) {
-                    p.isRedshirt = false;
-                }
-                Collections.sort(teamQBs, new CompPlayer());
-                break;
-            case 1:
-                for (Player p : redshirts) {
-                    p.isRedshirt = true;
-                }
-                for (Player p : unredshirt) {
-                    p.isRedshirt = false;
-                }
-                Collections.sort(teamRBs, new CompPlayer());
-                break;
-            case 2:
-                for (Player p : redshirts) {
-                    p.isRedshirt = true;
-                }
-                for (Player p : unredshirt) {
-                    p.isRedshirt = false;
-                }
-                Collections.sort(teamWRs, new CompPlayer());
-                break;
-            case 3:
-                for (Player p : redshirts) {
-                    p.isRedshirt = true;
-                }
-                for (Player p : unredshirt) {
-                    p.isRedshirt = false;
-                }
-                Collections.sort(teamTEs, new CompPlayer());
-                break;
-            case 4:
-                for (Player p : redshirts) {
-                    p.isRedshirt = true;
-                }
-                for (Player p : unredshirt) {
-                    p.isRedshirt = false;
-                }
-                Collections.sort(teamOLs, new CompPlayer());
-                break;
-            case 5:
-                for (Player p : redshirts) {
-                    p.isRedshirt = true;
-                }
-                for (Player p : unredshirt) {
-                    p.isRedshirt = false;
-                }
-                Collections.sort(teamKs, new CompPlayer());
-                break;
-            case 6:
-                for (Player p : redshirts) {
-                    p.isRedshirt = true;
-                }
-                for (Player p : unredshirt) {
-                    p.isRedshirt = false;
-                }
-                Collections.sort(teamDLs, new CompPlayer());
-                break;
-            case 7:
-                for (Player p : redshirts) {
-                    p.isRedshirt = true;
-                }
-                for (Player p : unredshirt) {
-                    p.isRedshirt = false;
-                }
-                Collections.sort(teamLBs, new CompPlayer());
-                break;
-            case 8:
-                for (Player p : redshirts) {
-                    p.isRedshirt = true;
-                }
-                for (Player p : unredshirt) {
-                    p.isRedshirt = false;
-                }
-                Collections.sort(teamCBs, new CompPlayer());
-                break;
-            case 9:
-                for (Player p : redshirts) {
-                    p.isRedshirt = true;
-                }
-                for (Player p : unredshirt) {
-                    p.isRedshirt = false;
-                }
-                Collections.sort(teamSs, new CompPlayer());
-                break;
-        }
-
-        // Set ranks so that Off/Def Talent rankings are updated
-        if (league.currentWeek < league.regSeasonWeeks+2) league.setTeamRanks();
-    }
-
-    public int countRedshirts() {
-        return rosterManager.countRedshirts();
-    }
-
     //Set Redshirts
-    public int getActivePlayers(int position) {
-        return rosterManager.getActivePlayers(position);
-    }
-
-
     /**
      * Updates team history.
      */
@@ -3629,10 +3408,6 @@ public class Team {
      */
     public java.util.List<? extends Player> getPositionList(String pos) {
         return depthChartManager.getPositionList(pos);
-    }
-
-    public boolean swapDepthChartOrder(String pos, int idxA, int idxB) {
-        return depthChartManager.swapDepthChartOrder(pos, idxA, idxB);
     }
 
     public HeadCoach getHC() {
@@ -4226,21 +4001,7 @@ public class Team {
      * @return string of the ranking with correct ending
      */
     public String getRankStr(int num) {
-        if (num == 11) {
-            return "11th";
-        } else if (num == 12) {
-            return "12th";
-        } else if (num == 13) {
-            return "13th";
-        } else if (num % 10 == 1) {
-            return num + "st";
-        } else if (num % 10 == 2) {
-            return num + "nd";
-        } else if (num % 10 == 3) {
-            return num + "rd";
-        } else {
-            return num + "th";
-        }
+        return AwardText.ordinal(num);
     }
 
 
@@ -4464,15 +4225,6 @@ public class Team {
     }
 
     //Set Starters
-    public void setStarters(ArrayList<Player> starters, int position) {
-        depthChartManager.setStarters(starters, position);
-        if (league.currentWeek < league.regSeasonWeeks+2) league.setTeamRanks();
-    }
-
-    public void setRosterDepth3 () {
-        depthChartManager.setRosterDepth3();
-    }
-
     //Adds a Game Start to each Starter
     public void addGamePlayedPlayers() {
         depthChartManager.addGamePlayedPlayers();
@@ -5034,6 +4786,7 @@ public class Team {
      * awards and anything still holding him have to follow him.
      */
     void adoptPlayer(Player p) {
+        p.depthRank = 0;
         switch (p.position) {
             case "QB": addPlayerQB((PlayerQB) p); break;
             case "RB": addPlayerRB((PlayerRB) p); break;

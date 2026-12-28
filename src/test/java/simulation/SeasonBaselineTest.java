@@ -80,7 +80,7 @@ public class SeasonBaselineTest {
     public void loadingSaveWithoutBaselines_recomputesThemWithoutReorderingDepthCharts() throws Exception {
         Team user = league.userTeam;
         assertTrue("need two QBs to swap", user.getTeamQBs().size() >= 2);
-        assertTrue(user.swapDepthChartOrder("QB", 0, 1));
+        assertTrue(DepthChart.moveUp(user, user.getTeamQBs().get(1)));
         List<String> depth = qbNames(user);
 
         File save = save(league);

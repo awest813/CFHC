@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="lineup_title">Depth Chart</string>
-    <string name="lineup_starters_needed">Starters needed: %1$d</string>
-    <string name="lineup_saved">%1$s lineup saved.</string>
+    <string name="lineup_hint">Your order holds through injuries and lasts the season.</string>
+    <string name="lineup_up">Move up</string>
+    <string name="lineup_sort">Sort by rating</string>
     <string name="redshirt_title">Redshirts</string>
-    <string name="redshirt_apply">Apply Redshirts</string>
-    <string name="redshirt_active_count">Active: %1$d (minimum %2$d)</string>
-    <string name="redshirt_saved">%1$s redshirts saved. %2$d of 10 used.</string>
-    <string name="redshirt_over_limit">Only 10 redshirts are allowed per season. You already have %1$d.</string>
+    <string name="redshirt_hint">A redshirted player sits out the season, still develops and keeps his year of eligibility.</string>
+    <string name="redshirt_now">Sitting out this season</string>
+    <string name="redshirt_kept">Kept a year last season</string>
+    <string name="redshirt_could">Could redshirt</string>
+    <string name="redshirt_do">Redshirt</string>
+    <string name="redshirt_undo">Take back</string>
 </resources>

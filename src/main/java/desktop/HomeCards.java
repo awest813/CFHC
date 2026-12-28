@@ -329,6 +329,18 @@ final class HomeCards {
         return card("Head Coach", "Profile", open, body);
     }
 
+    /** What is expected, while the season has not started. */
+    static CustomCardPanel outlook(League l) {
+        simulation.SeasonOutlook o = simulation.SeasonOutlook.of(l);
+        JPanel body = Hud.body(8);
+        body.add(Hud.text(o.goal(), Hud.LEAD, true, DesktopTheme.textPrimary()));
+        body.add(Hud.stat("Projected rank", Hud.figure("#" + o.rank(), DesktopTheme.textPrimary())));
+        body.add(Hud.stat("Projected record", Hud.figure(o.record(), DesktopTheme.textPrimary())));
+        body.add(Hud.stat("Conference finish", Hud.figure(o.conference(), DesktopTheme.textPrimary())));
+        for (String note : o.notes()) body.add(Hud.muted(note));
+        return card(o.year() + " Outlook", body);
+    }
+
     static Color jobColor(JobSecurity job) {
         return switch (job) {
             case SECURE, STABLE -> DesktopTheme.successGreen();

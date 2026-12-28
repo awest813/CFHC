@@ -20,6 +20,15 @@ Changes since v1.5.0. Version numbers are not bumped yet.
 - **Player and coach cards.** Stats are proper tables with season and career rows. Fixed: a kicker's awards showed in the
   wrong place, tackles per game carried a percent sign, defenders' career stats vanished in the preseason, and redshirt
   seasons were missing.
+- **A depth chart that listens.** Move players up from their row, on desktop and phone. Your order now holds through
+  injuries, suspensions and midseason growth, is saved, and lasts until the season ends. Before, one injury at a position
+  put it back in rating order.
+- **Redshirts made clear.** One page shows who sits out, who would be a good candidate and who kept a year. The limit of 10
+  and the preseason deadline hold on desktop too, and you can no longer redshirt a position empty.
+- **Season outlook.** Projected rank, record and conference finish, and the finish you are measured against, on desktop
+  Home, on the phone and in the preseason news.
+- **Fixed:** Season Goals could promise first place in the conference to the worst team in it. The list of redshirts
+  grew every year and the phone's was always empty.
 - **History worth keeping.** Champions, final polls, records, the Hall of Fame, all-time leaders among schools and coaches,
   and every season of a school or coach have readable pages on desktop and phone, and most lines open the player, coach or
   poll behind them.

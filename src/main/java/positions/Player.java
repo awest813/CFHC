@@ -244,7 +244,8 @@ public class Player {
     public int gameSnaps;
     public int gameFatigue;
     public double gameSim; //will be used for game sim calculations
-    public int posDepth;
+    /** His place in the order his coach set, from 1; 0 when his rating decides ({@link simulation.DepthChart}). */
+    public int depthRank;
     public int gamePassAtempts;
     public int gamePassComplete;
     public int gamePassYards;
@@ -1389,26 +1390,6 @@ public class Player {
         }
     }
 
-    public String getInfoForLineup() {
-        return null;
-    }
-
-    public String getInfoLineupInjury() {
-        if (injury != null) {
-            return getInitialName() + " [" + getYrStr() + "] " + injury.toString();
-        }
-        String info = getInitialName() + " [" + getYrStr() + "] " + "Ovr: " + ratOvr;
-        return potentialShown() ? info + ", Pot: " + getPotRating(headCoachTalent()) : info;
-    }
-
-    /**
-     * "OVR/projected" for lineup rows, or just OVR when the league hides
-     * potential (rows used to read "75/0").
-     */
-    protected String ovrAndPotential() {
-        return potentialShown() ? ratOvr + "/" + getPotRating(headCoachTalent()) : Integer.toString(ratOvr);
-    }
-
     private boolean potentialShown() {
         return team != null && team.league != null && team.league.showPotential;
     }
@@ -1417,13 +1398,9 @@ public class Player {
         return team != null && team.getHeadCoach() != null ? team.getHeadCoach().ratTalent : 0;
     }
 
-    public String getInfoLineupTransfer() {
-        return getInitialName() + " [" + getYrStr() + "] " + "Ovr: " + ratOvr + "  Transfer";
-    }
-
-    public String getInfoLineupSuspended() {
-        return getInitialName() + " [" + getYrStr() + "] " + "Ovr: " + ratOvr + "  Suspended";
-
+    /** "potential 88" as his coach sees it, or "" when the league hides it. */
+    public String potentialText() {
+        return potentialShown() ? "potential " + getPotRating(headCoachTalent()) : "";
     }
 
     public String getPosNameYrOvrPotTra_Str() {
@@ -3138,7 +3115,6 @@ public class Player {
         gameSnaps = 0;
         gameFatigue = 100;
         gameSim = 0;
-        posDepth = 0;
         gamePassAtempts = 0;
         gamePassComplete = 0;
         gamePassYards = 0;

@@ -168,14 +168,4 @@ public class PlayerCB extends Player {
         }
         return pStats;
     }
-
-
-    @Override
-    public String getInfoForLineup() {
-        if (injury != null)
-            return getInitialName() + " [" + getYrStr() + "] " + ovrAndPotential() + " " + injury.toString();
-        return getInitialName() + " [" + getYrStr() + "] " + ovrAndPotential() + " (" +
-                getRatCoverage() + ", " + getRatSpeed() + ", " + getRatTackle() + ", " + getRatJump() + ")";
-    }
-    
 }

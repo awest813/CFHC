@@ -45,11 +45,12 @@ public class TeamDetailView extends JDialog {
 
     private static final String[] ROSTER_COLUMNS   = {"Pos", "Name", "Yr", "OVR", "Pot", "IQ"};
     private static final String[] SCHEDULE_COLUMNS = {"Wk", "Opponent", "Site", "Result"};
-    private static final String[] DEPTH_COLUMNS    = {"Depth", "Pos", "Name", "Yr", "OVR"};
+    static final String DEPTH_CHART = "DEPTH CHART";
 
     private final JFrame ownerFrame;
     private final Team liveTeam;
     private final Runnable onChanged;
+    private final JTabbedPane tabs;
 
     public TeamDetailView(JFrame owner, LeagueRecord.TeamRecord team, Team liveTeam) {
         this(owner, team, liveTeam, null);
@@ -73,7 +74,7 @@ public class TeamDetailView extends JDialog {
         tabs.addTab("ROSTER",  buildRosterTab(team));
         if (liveTeam != null) {
             tabs.addTab("SCHEDULE", buildScheduleTab(liveTeam));
-            tabs.addTab("DEPTH CHART", buildDepthChartTab(liveTeam));
+            tabs.addTab(DEPTH_CHART, DepthChartPanel.build(ownerFrame, liveTeam, this.onChanged));
         }
         tabs.addTab("COACHES", buildCoachesTab(team, liveTeam));
         if (liveTeam != null) {
@@ -91,6 +92,7 @@ public class TeamDetailView extends JDialog {
         add(tabs, BorderLayout.CENTER);
         add(footer, BorderLayout.SOUTH);
         themeTeamDetailShell(tabs, footer);
+        this.tabs = tabs;
     }
 
     private void themeTeamDetailShell(JTabbedPane tabs, JPanel footer) {
@@ -331,131 +333,6 @@ public class TeamDetailView extends JDialog {
     }
 
     // -------------------------------------------------------------------------
-    // Depth Chart tab (editable for user-controlled teams)
-    // -------------------------------------------------------------------------
-
-    /** All position groups in display order. */
-    private static final String[] POSITION_ORDER = {"QB", "RB", "WR", "TE", "OL", "DL", "LB", "CB", "S", "K"};
-
-    private JPanel buildDepthChartTab(Team team) {
-        JPanel wrapper = new JPanel(new BorderLayout());
-        DefaultTableModel model = new DefaultTableModel(DEPTH_COLUMNS, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
-        };
-
-        Runnable reloadDepthChart = () -> {
-            model.setRowCount(0);
-            for (String pos : POSITION_ORDER) {
-                addDepthRow(model, team.getAllPlayers(), pos);
-            }
-        };
-        reloadDepthChart.run();
-
-        JTable table = new JTable(model);
-        table.setRowHeight(24);
-        StripedRowRenderer.install(table);
-        DesktopTheme.compactColumn(table, 0, 72);
-        DesktopTheme.compactColumn(table, 1, 56);
-        DesktopTheme.compactColumn(table, 3, 56);
-        DesktopTheme.compactColumn(table, 4, 72);
-
-        if (liveTeam != null) {
-            table.addMouseListener(new MouseAdapter() {
-                @Override
-                public void mouseClicked(MouseEvent e) {
-                    if (e.getClickCount() == 2) {
-                        int row = table.rowAtPoint(e.getPoint());
-                        if (row >= 0) {
-                            String name = (String) table.getValueAt(row, 2);
-                            Player p = PlayerSearch.findByName(liveTeam, name);
-                            if (p != null) PlayerDetailView.show(ownerFrame, p);
-                        }
-                    }
-                }
-            });
-        }
-
-        wrapper.add(new JScrollPane(table), BorderLayout.CENTER);
-
-        // Add move-up/move-down buttons only for the user's team
-        if (team.isUserControlled()) {
-            JPanel buttonPanel = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEFT, 6, 4));
-            JButton upBtn = new JButton("\u25B2 Move Up");
-            upBtn.setToolTipText("Promote the selected player one depth-chart slot");
-            upBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            DesktopTheme.styleSecondaryButton(upBtn);
-            JButton downBtn = new JButton("\u25BC Move Down");
-            downBtn.setToolTipText("Demote the selected player one depth-chart slot");
-            downBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            DesktopTheme.styleSecondaryButton(downBtn);
-
-            upBtn.addActionListener(e -> {
-                int row = table.getSelectedRow();
-                if (row < 0) return;
-                String pos = (String) table.getValueAt(row, 1);
-                String name = (String) table.getValueAt(row, 2);
-                moveDepthChart(team, pos, name, -1);
-                reloadDepthChart.run();
-                if (row > 0) table.setRowSelectionInterval(row - 1, row - 1);
-            });
-            downBtn.addActionListener(e -> {
-                int row = table.getSelectedRow();
-                if (row < 0) return;
-                String pos = (String) table.getValueAt(row, 1);
-                String name = (String) table.getValueAt(row, 2);
-                moveDepthChart(team, pos, name, 1);
-                reloadDepthChart.run();
-                if (row < table.getRowCount() - 1) table.setRowSelectionInterval(row + 1, row + 1);
-            });
-
-            buttonPanel.add(upBtn);
-            buttonPanel.add(downBtn);
-            JLabel hint = new JLabel("  Select a player, then promote or demote one depth-chart slot.");
-            hint.setForeground(DesktopTheme.textSecondary());
-            buttonPanel.add(hint);
-            wrapper.add(buttonPanel, BorderLayout.SOUTH);
-        }
-
-        return wrapper;
-    }
-
-    /**
-     * Moves a player up or down one slot in their position's depth chart.
-     *
-     * @param team      the team whose depth chart to modify
-     * @param pos       the position group abbreviation
-     * @param name      the player's name
-     * @param direction -1 for up (promote), +1 for down (demote)
-     */
-    private void moveDepthChart(Team team, String pos, String name, int direction) {
-        java.util.List<? extends Player> posList = team.getPositionList(pos);
-        if (posList == null) return;
-        for (int i = 0; i < posList.size(); i++) {
-            if (posList.get(i).name.equals(name)) {
-                int target = i + direction;
-                if (target >= 0 && target < posList.size()) {
-                    team.swapDepthChartOrder(pos, i, target);
-                    onChanged.run();
-                }
-                return;
-            }
-        }
-    }
-
-    private void addDepthRow(DefaultTableModel model, List<Player> allPlayers, String pos) {
-        int depth = 1;
-        for (Player p : allPlayers) {
-            if (p.position.equals(pos)) {
-                model.addRow(new Object[]{
-                        depth == 1 ? "Starter" : "Backup " + depth,
-                        pos, p.name, DesktopTheme.yearAbbreviation(p.year), p.ratOvr
-                });
-                depth++;
-            }
-        }
-    }
-
-    // -------------------------------------------------------------------------
     // Coaches tab
     // -------------------------------------------------------------------------
 
@@ -626,7 +503,7 @@ public class TeamDetailView extends JDialog {
             if (live.league != null) {
                 JButton redshirtBtn = new JButton("Redshirts");
                 redshirtBtn.setToolTipText("Designate players to preserve eligibility");
-                redshirtBtn.addActionListener(e -> RedshirtDialog.show(ownerFrame, live.league));
+                redshirtBtn.addActionListener(e -> RedshirtDialog.show(ownerFrame, live, onChanged));
                 DesktopTheme.styleHudQuickButton(redshirtBtn, false);
                 actionPanel.add(redshirtBtn);
 
@@ -652,7 +529,14 @@ public class TeamDetailView extends JDialog {
     }
 
     public static void show(JFrame owner, LeagueRecord.TeamRecord team, Team live, Runnable onChanged) {
+        show(owner, team, live, onChanged, null);
+    }
+
+    /** Opens on the tab named {@code tab}, or the roster. */
+    static void show(JFrame owner, LeagueRecord.TeamRecord team, Team live, Runnable onChanged, String tab) {
         TeamDetailView view = new TeamDetailView(owner, team, live, onChanged);
+        int at = tab == null ? -1 : view.tabs.indexOfTab(tab);
+        if (at >= 0) view.tabs.setSelectedIndex(at);
         view.setLocationRelativeTo(owner);
         view.setVisible(true);
     }

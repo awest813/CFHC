@@ -127,7 +127,7 @@ public class SimulationFacadeTest {
         Team userTeam = facade.getLeague().getTeamList().get(0);
         facade.selectUserTeam(userTeam);
         // A hand-edited depth chart: backup QB promoted over the (higher OVR) starter.
-        assertTrue(userTeam.swapDepthChartOrder("QB", 0, 1));
+        assertTrue(DepthChart.moveUp(userTeam, userTeam.getTeamQBs().get(1)));
         java.util.List<positions.PlayerQB> depthBefore = new java.util.ArrayList<>(userTeam.getTeamQBs());
 
         SimRandom.bind(4242L);

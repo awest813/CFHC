@@ -79,7 +79,6 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     Team userTeam;
     private String username;
     private LeagueImportWorkflow.ImportType pendingImportType;
-    private String goals;
     private simulation.SaveLoadService saveLoadService;
 
 
@@ -443,11 +442,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         } else if (id == R.id.nav_gameday_plan) {
             GamedayPlanDialogController.show(this, simLeague);
         } else if (id == R.id.nav_redshirts) {
-            if (simulation.SeasonFlowOrder.isRedshirtWindow(simLeague.currentWeek)) {
-                redshirtDialog();
-            } else {
-                TransferDialogController.showRedshirtList(this, simLeague, userTeam);
-            }
+            redshirtDialog();
         } else if (id == R.id.nav_strategy) {
             currentTeam = userTeam;
             showTeamStrategyDialog();
@@ -710,6 +705,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             if (result.userTeam != null) {
                 userTeam = result.userTeam;
                 userTeamStr = userTeam.getName();
+                userHC = userTeam.getHeadCoach(); // contract and job screens need him from the start
             }
             if (result.currentTeam != null) {
                 currentTeam = result.currentTeam;
@@ -1133,7 +1129,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     @Override
     public void showRedshirtList() {
         if (bulkQueueDialog(this::showRedshirtList)) return;
-        TransferDialogController.showRedshirtList(this, simLeague, userTeam);
+        redshirtDialog();
     }
 
     @Override
@@ -1901,97 +1897,10 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
     }
 
-    //Pre-Season Goals
+    /** What is expected this season, before it starts. */
     private void seasonGoals() {
-        // Read-only: projections come from the engine (season setup, then the
-        // preseason advance in SeasonController). Recomputing them here re-sorted
-        // the team list the season plays in, so merely opening this screen
-        // changed results (and a reload no longer matched an unbroken run).
-
-        goals = "";
-        int confPos = 0;
-
-        for (int i = 0; i < simLeague.getConferences().size(); ++i) {
-            Conference c = simLeague.getConferences().get(i);
-            if (c.confName.equals(userTeam.getConference())) {
-                for (int x = 0; x < c.confTeams.size(); x++) {
-                    if (c.confTeams.get(x).name.equals(userTeam.getName())) {
-                        confPos = x + 1;
-                        break;
-                    }
-                }
-            }
-        }
-
-        HeadCoach coach = ensureUserHeadCoach();
-        String coachName = coach != null ? coach.name : "Coach";
-        goals = "Welcome to the " + simLeague.getYear() + " College Football season, Coach " + coachName + "!\n\n";
-        if (simLeague.isCareerMode() && simLeague.getYear() == seasonStart) {
-            goals += "Your head coaching career begins at " + userTeam.getName() + ". Job security, performance swings, and future opportunities will all respond to the seasons you build here.\n\n";
-        }
-        if (simLeague.expPlayoffs) {
-            goals += "This universe is using the 12-team playoff, so a strong finish can still open a path to the national title even if your team starts outside the top four.\n\n";
-        } else {
-            goals += "This universe is using the classic four-team playoff, so every loss near the top of the rankings carries extra weight.\n\n";
-        }
-        goals += "This season your team is projected to finish ranked #" + userTeam.projectedPollRank + "!\n\n";
-
-        int num = (int)(simLeague.getTeamList().size()*.875);
-        if (userTeam.projectedPollRank > num) {
-            goals += "Despite being projected at #" + userTeam.projectedPollRank + ", your goal is to finish in the Top " + num + ".\n\n";
-        }
-
-        goals += "In conference play, your team is expected to finish " + userTeam.getRankStr(confPos) + " in the " + userTeam.getConference() + " conference.\n\n";
-
-        int games = 0;
-        for(Game g : userTeam.getGameSchedule()) {
-            if (g.gameName.equals("OOC") || g.gameName.equals("Conference") || g.gameName.equals("Division")) {
-                games++;
-            }
-        }
-
-        goals += "Based on your schedule, your team is projected to finish with a record of " + userTeam.projectedWins + "-" + Math.max(0, games - userTeam.projectedWins) + ".\n\n";
-        goalsProjectedRecord = userTeam.projectedWins + "-" + Math.max(0, games - userTeam.projectedWins);
-        goalsConferenceFinish = userTeam.getRankStr(confPos) + " \u00b7 " + userTeam.getConference();
-
-        if (simLeague.isCareerMode() && coach != null) {
-            int yearsLeft = coach.contractLength - coach.contractYear;
-            if (yearsLeft < 0) yearsLeft = 0;
-            goals += "Your contract has " + yearsLeft + (yearsLeft == 1 ? " year" : " years") + " left. Job status: " + coach.coachStatus() + ".\n\n";
-        }
-
-        if (simLeague.getYear() > seasonStart) {
-            if (userTeam.isBowlBan()) {
-                goals += "Your team was penalized heavily for off-season issues by the College Athletic Administration and will lose Prestige and suffer a post-season bowl ban this year.\n\n";
-            }
-            if (userTeam.penalized) {
-                goals += "Your team had a minor infraction over the off-season and lost some Prestige.\n\n";
-            }
-        }
-
-        if (simLeague.getYear() > seasonStart) {
-            if (userTeam.facilityUpgrade) {
-                goals += "Your team upgraded the training facilities this off-season to Level " + userTeam.getTeamFacilities() + " which added an additional " + userTeam.getTeamFacilities() + " prestige points!\n\n";
-            }
-        }
-
-        // Once a year, in the preseason news: this also runs when a loaded game opens the contract screen.
-        if (simLeague.currentWeek == 0
-                && simLeague.getNewsStories().get(0).stream().noneMatch(s -> s.startsWith("Season Goals>"))) {
-            simLeague.addNewsStory(0, "Season Goals>" + goals.trim());
-        }
-        showSeasonGoalsDialog();
-
-    }
-
-    /** Headline projections for the Season Goals tiles (set by seasonGoals()). */
-    private String goalsProjectedRecord = "";
-    private String goalsConferenceFinish = "";
-
-    private void showSeasonGoalsDialog() {
-        CareerDialogController.showSeasonGoalsDialog(this, goals,
-                userTeam != null ? userTeam.projectedPollRank : 0,
-                goalsProjectedRecord, goalsConferenceFinish, this::saveLeague);
+        if (ensureUserHeadCoach() == null) return;
+        CareerDialogController.showSeasonOutlook(this, simLeague);
     }
 
     //Pre-Season Options

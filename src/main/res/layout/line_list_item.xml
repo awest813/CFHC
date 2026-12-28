@@ -53,4 +53,17 @@
         android:textAlignment="viewEnd"
         android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatBold"
         tools:text="4,102" />
+
+    <Button
+        android:id="@+id/lineButton"
+        style="@style/Widget.Cfhc.Button.Secondary"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/cf_touch_target_lg"
+        android:layout_marginStart="@dimen/cf_space_sm"
+        android:minWidth="0dp"
+        android:paddingStart="@dimen/cf_space_md"
+        android:paddingEnd="@dimen/cf_space_md"
+        android:visibility="gone"
+        tools:text="Move up"
+        tools:visibility="visible" />
 </LinearLayout>

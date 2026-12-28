@@ -26,6 +26,7 @@ final class LinesDialog {
     private Runnable neutralAction;
     private int negative;
     private Runnable negativeAction;
+    private Runnable closed = () -> { };
 
     LinesDialog(MainActivity activity, String title) {
         this.activity = activity;
@@ -42,6 +43,20 @@ final class LinesDialog {
         names.add(name);
         pages.add(lines);
         return this;
+    }
+
+    LinesDialog onClose(Runnable action) {
+        closed = action;
+        return this;
+    }
+
+    private void fill(RecyclerView list, int page) {
+        LineList rows = new LineList(activity, pages.get(page).get());
+        rows.afterPress(() -> {
+            rows.clear();
+            rows.addAll(pages.get(page).get());
+        });
+        ui.RecyclerLists.setAdapter(list, rows);
     }
 
     LinesDialog negative(int label, Runnable action) {
@@ -67,6 +82,7 @@ final class LinesDialog {
         if (negative != 0) builder.setNegativeButton(negative, (d, w) -> negativeAction.run());
         if (neutral != 0) builder.setNeutralButton(neutral, (d, w) -> neutralAction.run());
         AlertDialog dialog = builder.create();
+        dialog.setOnDismissListener(d -> closed.run());
         activity.showImmersive(dialog);
         PlatformUiHelper.bindRankingsDialogShell(dialog, title, subtitle);
 
@@ -74,7 +90,7 @@ final class LinesDialog {
         Spinner spinner = dialog.findViewById(R.id.spinnerTeamRankings);
         if (pages.size() == 1) {
             spinner.setVisibility(View.GONE);
-            ui.RecyclerLists.setAdapter(list, new LineList(activity, pages.get(0).get()));
+            fill(list, 0);
             return;
         }
         PlatformUiHelper.avoidSpinnerDropdownFocus(spinner);
@@ -85,7 +101,7 @@ final class LinesDialog {
         spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                ui.RecyclerLists.setAdapter(list, new LineList(activity, pages.get(position).get()));
+                fill(list, position);
             }
 
             @Override

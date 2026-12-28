@@ -77,6 +77,7 @@ public class DashboardPanel implements LeagueScreen {
 
         DashboardCardGrid grid = new DashboardCardGrid();
         grid.add(HomeCards.agenda(league, cb.openAgenda()));
+        if (league.currentWeek == 0) grid.add(HomeCards.outlook(league));
         grid.add(HomeCards.overall(team, roster));
         grid.add(HomeCards.schedule(team, roster, openTeam));
         grid.add(HomeCards.standings(team, screen(ctx, "Standings"), openTeam));

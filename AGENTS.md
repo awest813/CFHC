@@ -45,6 +45,9 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
   only at `SeasonFlowOrder.transferPortalWeek`; screens use `TransferPortalView`. Move players with
   `Team.adoptPlayer` (`Team.addPlayer` makes a copy). Hosts answer `GameUiBridge.transferPlayer` with
   `TransferPortal.accept` / `decline`; unanswered requests lapse in `League.recruitPlayers()`.
+- Lineups: `simulation.DepthChart` orders every position (`Player.depthRank`, 0 = by rating; reset each season) and is what
+  `Team.sortPlayers()` uses; never sort a position list by rating yourself. `Redshirts` holds the redshirt rules,
+  `SeasonOutlook` the preseason projection and `goalRank`.
 - Injuries: `simulation.Injuries` owns who gets hurt and who plays hurt; screens use `InjuryReportView`. `isInjured` means
   out; an `injury` without it means playing hurt. Ratings drop only between `Injuries.beforeGame` and `GameToll.settle`.
 - Home pages (both platforms): `simulation.CoachAgenda` is the "This week" to-do list; each item names the screen that

@@ -354,10 +354,10 @@ public class GameRulesTest {
     @Test
     public void passPlays_leaveDepthChartPositionsAlone() {
         List<Integer> before = new ArrayList<>();
-        for (Player p : homeTeam.getTeamWRs()) before.add(p.posDepth);
+        for (Player p : homeTeam.getTeamWRs()) before.add(p.depthRank);
         new Game(homeTeam, awayTeam, "OOC").playGame();
         List<Integer> after = new ArrayList<>();
-        for (Player p : homeTeam.getTeamWRs()) after.add(p.posDepth);
+        for (Player p : homeTeam.getTeamWRs()) after.add(p.depthRank);
         assertEquals(before, after);
     }
 

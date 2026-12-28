@@ -156,13 +156,4 @@ public class PlayerOL extends Player {
         return  "Run Block," + getRatRunBlock() + ",Pass Block," + getRatPassBlock() + ",Strength," + getRatStrength() + ",Vision," + getRatVision();
 
     }
-
-    @Override
-    public String getInfoForLineup() {
-        if (injury != null)
-            return getInitialName() + " [" + getYrStr() + "] " + ovrAndPotential() + " " + injury.toString();
-        return getInitialName() + " [" + getYrStr() + "] " + ovrAndPotential() + " (" +
-                getRatStrength() + ", " + getRatRunBlock() + ", " + getRatPassBlock() + ", " + getRatVision() + ")";
-    }
-
 }

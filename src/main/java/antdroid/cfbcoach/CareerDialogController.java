@@ -13,6 +13,7 @@ import simulation.CoachMarket;
 import simulation.CoachReview;
 import simulation.ContractView;
 import simulation.League;
+import simulation.SeasonOutlook;
 import simulation.StaffSearch;
 import simulation.StatTable;
 import simulation.Team;
@@ -122,32 +123,16 @@ public final class CareerDialogController {
         });
     }
 
-    public static void showSeasonGoalsDialog(MainActivity activity, String goals, int projectedRank,
-                                             String projectedRecord, String conferenceFinish,
-                                             Runnable onSave) {
-        android.view.View content = android.view.LayoutInflater.from(activity)
-                .inflate(R.layout.season_goals_dialog, null, false);
-        ((android.widget.TextView) content.findViewById(R.id.goalsPill))
-                .setText(activity.getString(R.string.goals_pill, activity.simLeague.getYear()));
-        ((android.widget.TextView) content.findViewById(R.id.goalsRank))
-                .setText(projectedRank > 0 ? "#" + projectedRank : "\u2014");
-        ((android.widget.TextView) content.findViewById(R.id.goalsRecord))
-                .setText(projectedRecord == null || projectedRecord.isEmpty() ? "\u2014" : projectedRecord);
-        ((android.widget.TextView) content.findViewById(R.id.goalsConference))
-                .setText(conferenceFinish == null ? "" : conferenceFinish);
-        ((android.widget.TextView) content.findViewById(R.id.goalsBody))
-                .setText(goals == null ? "" : goals.trim());
-
-        AlertDialog.Builder builder = Dialogs.builder(activity)
-                .setView(content)
-                .setPositiveButton(R.string.goals_continue, (dialog, which) -> {})
-                .setNegativeButton(R.string.goals_save, (dialog, which) -> {
-                    if (onSave != null) onSave.run();
-                });
-        builder.setCancelable(false);
-        AlertDialog dialog = builder.create();
-        dialog.setCancelable(false);
-        activity.showImmersive(dialog);
+    static void showSeasonOutlook(MainActivity activity, League league) {
+        SeasonOutlook outlook = SeasonOutlook.of(league);
+        new FactsDialog(activity, activity.getString(R.string.goals_title, outlook.year()))
+                .lead(activity.getString(R.string.goals_goal, outlook.goal()))
+                .fact(R.string.goals_projected_rank, "#" + outlook.rank())
+                .fact(R.string.goals_projected_record, outlook.record())
+                .fact(R.string.goals_conference_finish, outlook.conference())
+                .note(String.join("\n", outlook.notes()))
+                .positive(R.string.goals_continue, () -> { })
+                .show();
     }
 
     /** One card per choice; a tap picks it. */

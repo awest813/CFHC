@@ -365,7 +365,7 @@ public class DesktopUiBridge implements GameUiBridge {
 
     @Override
     public void showRedshirtList() {
-        runDecisionUi(() -> RedshirtDialog.show(owner, league));
+        runDecisionUi(() -> RedshirtDialog.show(owner, league.userTeam, () -> { }));
     }
 
     @Override

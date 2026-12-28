@@ -2,6 +2,7 @@ package ui;
 
 import android.content.Context;
 import android.view.View;
+import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
@@ -17,8 +18,19 @@ public class LineList extends RowAdapter<LineList.Line> {
     /**
      * @param yours marks the user's own school, player or coach
      * @param open  runs on a tap; null when there is nothing to open
+     * @param button what the row's button says, "" for a row without one
+     * @param press  what the button does; null shows it greyed out
      */
-    public record Line(String lead, String title, String detail, String value, boolean yours, boolean header, Runnable open) {
+    public record Line(String lead, String title, String detail, String value, boolean yours, boolean header, Runnable open,
+                       String button, Runnable press) {
+
+        public Line(String lead, String title, String detail, String value, boolean yours, boolean header, Runnable open) {
+            this(lead, title, detail, value, yours, header, open, "", null);
+        }
+
+        public Line withButton(String label, Runnable action) {
+            return new Line(lead, title, detail, value, yours, header, open, label, action);
+        }
 
         /** A heading over the lines that follow. */
         public static Line header(String title) {
@@ -29,6 +41,13 @@ public class LineList extends RowAdapter<LineList.Line> {
         public static Line note(String text) {
             return new Line("", "", text, "", false, false, null);
         }
+    }
+
+    private Runnable pressed = () -> { };
+
+    /** Runs after any row's button did its work, to show what changed. */
+    public void afterPress(Runnable refresh) {
+        pressed = refresh;
     }
 
     public LineList(Context context, List<Line> lines) {
@@ -42,6 +61,15 @@ public class LineList extends RowAdapter<LineList.Line> {
         text(holder.view(R.id.lineTitle), line.title());
         text(holder.view(R.id.lineDetail), line.detail());
         text(holder.view(R.id.lineValue), line.value());
+
+        Button button = holder.view(R.id.lineButton);
+        text(button, line.button());
+        button.setEnabled(line.press() != null);
+        button.setContentDescription(line.button() + ", " + line.title());
+        button.setOnClickListener(line.press() == null ? null : v -> {
+            line.press().run();
+            pressed.run();
+        });
 
         TextView title = holder.view(R.id.lineTitle);
         title.setTextAppearance(line.header() ? R.style.TextAppearance_Cfhc_Cf_Micro : R.style.TextAppearance_Cfhc_Cf_Title);

@@ -70,8 +70,7 @@ public record SeasonReview(int year, String champion, String team, List<Fact> fa
         } else {
             notes.add("You did about what was expected.");
         }
-        int floor = (int) (t.league.getTeamList().size() * .875);
-        if (t.projectedPollRank > floor) notes.add("Your goal was a Top " + floor + " finish.");
+        notes.add("Your goal was a finish in the top " + SeasonOutlook.goalRank(t) + ".");
         return List.copyOf(notes);
     }
 

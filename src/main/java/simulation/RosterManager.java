@@ -1,9 +1,7 @@
 package simulation;
 
 import java.util.ArrayList;
-import java.util.Collections;
 
-import comparator.CompPlayer;
 import positions.Player;
 import positions.PlayerCB;
 import positions.PlayerDL;
@@ -45,16 +43,7 @@ public class RosterManager {
     }
 
     public void sortPlayers() {
-        Collections.sort(team.teamQBs, new CompPlayer());
-        Collections.sort(team.teamRBs, new CompPlayer());
-        Collections.sort(team.teamWRs, new CompPlayer());
-        Collections.sort(team.teamTEs, new CompPlayer());
-        Collections.sort(team.teamKs, new CompPlayer());
-        Collections.sort(team.teamOLs, new CompPlayer());
-        Collections.sort(team.teamDLs, new CompPlayer());
-        Collections.sort(team.teamLBs, new CompPlayer());
-        Collections.sort(team.teamCBs, new CompPlayer());
-        Collections.sort(team.teamSs, new CompPlayer());
+        for (String position : Team.RECRUIT_POSITIONS) DepthChart.sort(team.getPositionList(position));
     }
 
     public void healInjury(int weeks) {
@@ -113,100 +102,9 @@ public class RosterManager {
         return size;
     }
 
-    public int getActivePlayers(int position) {
-        int numPlayers = 0;
-        switch (position) {
-            case 0:
-                for (Player p : team.teamQBs) {
-                    if (p.isRedshirt) numPlayers++;
-                }
-                return team.teamQBs.size() - numPlayers;
-            case 1:
-                for (Player p : team.teamRBs) {
-                    if (p.isRedshirt) numPlayers++;
-                }
-                return team.teamRBs.size() - numPlayers;
-            case 2:
-                for (Player p : team.teamWRs) {
-                    if (p.isRedshirt) numPlayers++;
-                }
-                return team.teamWRs.size() - numPlayers;
-            case 3:
-                for (Player p : team.teamTEs) {
-                    if (p.isRedshirt) numPlayers++;
-                }
-                return team.teamTEs.size() - numPlayers;
-            case 4:
-                for (Player p : team.teamOLs) {
-                    if (p.isRedshirt) numPlayers++;
-                }
-                return team.teamOLs.size() - numPlayers;
-            case 5:
-                for (Player p : team.teamKs) {
-                    if (p.isRedshirt) numPlayers++;
-                }
-                return team.teamKs.size() - numPlayers;
-            case 6:
-                for (Player p : team.teamDLs) {
-                    if (p.isRedshirt) numPlayers++;
-                }
-                return team.teamDLs.size() - numPlayers;
-            case 7:
-                for (Player p : team.teamLBs) {
-                    if (p.isRedshirt) numPlayers++;
-                }
-                return team.teamLBs.size() - numPlayers;
-            case 8:
-                for (Player p : team.teamCBs) {
-                    if (p.isRedshirt) numPlayers++;
-                }
-                return team.teamCBs.size() - numPlayers;
-            case 9:
-                for (Player p : team.teamSs) {
-                    if (p.isRedshirt) numPlayers++;
-                }
-                return team.teamSs.size() - numPlayers;
-        }
-        return numPlayers;
-    }
-
-    public int countRedshirts() {
-        int count = 0;
-        java.util.List<Player> all = getAllPlayers();
-        for (int i = 0; i < all.size(); ++i) {
-            if (all.get(i).isRedshirt && !all.get(i).isTransfer) count++;
-        }
-        return count;
-    }
-
     public void sortByPosition(Player p) {
-        ArrayList<? extends Player> players;
-
-        if (p.position.equals("QB")) {
-            players = team.teamQBs;
-        } else if (p.position.equals("RB")) {
-            players = team.teamRBs;
-        } else if (p.position.equals("WR")) {
-            players = team.teamWRs;
-        } else if (p.position.equals("TE")) {
-            players = team.teamTEs;
-        } else if (p.position.equals("OL")) {
-            players = team.teamOLs;
-        } else if (p.position.equals("K")) {
-            players = team.teamKs;
-        } else if (p.position.equals("DL")) {
-            players = team.teamDLs;
-        } else if (p.position.equals("LB")) {
-            players = team.teamLBs;
-        } else if (p.position.equals("CB")) {
-            players = team.teamCBs;
-        } else if (p.position.equals("S")) {
-            players = team.teamSs;
-        } else {
-            return;
-        }
-
-        Collections.sort(players, new CompPlayer());
+        java.util.List<? extends Player> players = team.getPositionList(p.position);
+        if (players != null) DepthChart.sort(players);
     }
 
     public void addPlayer(Player p) {

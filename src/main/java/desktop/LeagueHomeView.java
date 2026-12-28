@@ -429,7 +429,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         team.add(injuryItem);
 
         JMenuItem redshirtItem = new JMenuItem("Redshirt Management\u2026");
-        redshirtItem.addActionListener(e -> RedshirtDialog.show(this, leagueCore));
+        redshirtItem.addActionListener(e -> RedshirtDialog.show(this, leagueCore.userTeam, this::markDirty));
         redshirtItem.setEnabled(leagueCore.userTeam != null);
         team.add(redshirtItem);
 
@@ -1100,8 +1100,8 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         switch (target) {
             case INJURIES -> InjuryReportDialog.show(this, leagueCore.userTeam, this::markDirty);
             case PORTAL -> TransferPortalDialog.show(this, leagueCore);
-            case REDSHIRTS -> RedshirtDialog.show(this, leagueCore);
-            case DEPTH_CHART -> openUserTeamDetail();
+            case REDSHIRTS -> RedshirtDialog.show(this, leagueCore.userTeam, this::markDirty);
+            case DEPTH_CHART -> openUserTeamDetail(TeamDetailView.DEPTH_CHART);
             case RECRUITING -> selectRecruitingTab();
             case PRACTICE -> openSettingsDialog();
             case PROGRAM -> CoachProgramDialog.show(this, leagueCore.userTeam, this::markDirty);
@@ -1816,6 +1816,10 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
     }
 
     private void openUserTeamDetail() {
+        openUserTeamDetail(null);
+    }
+
+    private void openUserTeamDetail(String tab) {
         if (leagueCore.userTeam == null) {
             JOptionPane.showMessageDialog(this,
                     DesktopTheme.messageForDialog(
@@ -1827,7 +1831,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         Team live = leagueCore.userTeam;
         LeagueRecord.TeamRecord rec = findTeamRecord(live.getName());
         if (rec != null) {
-            TeamDetailView.show(this, rec, live, this::markDirty);
+            TeamDetailView.show(this, rec, live, this::markDirty, tab);
         }
     }
 

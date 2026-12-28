@@ -7,7 +7,6 @@ import java.util.Collections;
 import java.util.List;
 
 import comparator.CompGamePlayerPicker;
-import comparator.CompPlayerPosDepth;
 import comparator.CompPlayerPosition;
 import comparator.CompPlayerReturners;
 import comparator.CompPlayerSTSpeed;

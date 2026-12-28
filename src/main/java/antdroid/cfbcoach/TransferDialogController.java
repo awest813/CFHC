@@ -203,64 +203,6 @@ public final class TransferDialogController {
         activity.showImmersive(builder.create());
     }
 
-    public static void showRedshirtList(final MainActivity activity, final League simLeague, final Team userTeam) {
-        if (activity == null || userTeam == null) return;
-
-        List<Player> redshirtPlayers = new ArrayList<>();
-        for (Player p : userTeam.getAllPlayers()) {
-            if (p.isRedshirt) {
-                redshirtPlayers.add(p);
-            }
-        }
-
-        AlertDialog.Builder builder = Dialogs.builder(activity);
-        View dialogView = activity.getLayoutInflater().inflate(R.layout.player_search_dialog, null, false);
-        builder.setView(dialogView);
-
-        final AlertDialog dialog = builder.create();
-        dialog.setCancelable(true);
-        activity.showImmersive(dialog);
-
-        // Customize player search shell for redshirt review
-        final TextView titleView = dialogView.findViewById(R.id.editPlayerSearchName);
-        titleView.setVisibility(View.GONE);
-        final View spinnerRow = dialogView.findViewById(R.id.spinnerSearchPos).getRootView();
-        dialogView.findViewById(R.id.spinnerSearchPos).setVisibility(View.GONE);
-        dialogView.findViewById(R.id.spinnerSearchClass).setVisibility(View.GONE);
-        dialogView.findViewById(R.id.spinnerSearchOvr).setVisibility(View.GONE);
-        dialogView.findViewById(R.id.spinnerSearchTeam).setVisibility(View.GONE);
-
-        final TextView textCount = dialogView.findViewById(R.id.textSearchResultCount);
-        final TextView textEmpty = dialogView.findViewById(R.id.textSearchEmpty);
-        final androidx.recyclerview.widget.RecyclerView listResults = dialogView.findViewById(R.id.listSearchResults);
-        final Button buttonClose = dialogView.findViewById(R.id.buttonCloseSearch);
-
-        textCount.setText(String.format(Locale.ROOT, "%d Active Redshirts", redshirtPlayers.size()));
-
-        if (redshirtPlayers.isEmpty()) {
-            textEmpty.setText("No players are currently redshirted for this season.");
-            textEmpty.setVisibility(View.VISIBLE);
-            listResults.setVisibility(View.GONE);
-        } else {
-            textEmpty.setVisibility(View.GONE);
-            listResults.setVisibility(View.VISIBLE);
-            final TransferPlayerAdapter adapter = new TransferPlayerAdapter(activity, redshirtPlayers, p -> "Redshirt");
-            ui.RecyclerLists.setAdapter(listResults, adapter);
-            ui.RecyclerLists.setOnItemClickListener(listResults, (parent, view, position, id) -> {
-                activity.uiSounds().play(AudioEvent.UI_CLICK);
-                if (position >= 0 && position < redshirtPlayers.size()) {
-                    Player p = redshirtPlayers.get(position);
-                    PlayerProfileDialogController.showProfile(activity, p, userTeam);
-                }
-            });
-        }
-
-        buttonClose.setOnClickListener(v -> {
-            activity.uiSounds().play(AudioEvent.UI_BACK);
-            dialog.dismiss();
-        });
-    }
-
     private static void showSummary(MainActivity activity, String raw, String emptyCopy,
                                      Spinner spinnerPos, View layoutStatus, TextView textHint,
                                      View layoutRegistry, ScrollView scrollSummary, androidx.recyclerview.widget.RecyclerView listPlayers,

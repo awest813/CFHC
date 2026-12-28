@@ -83,18 +83,4 @@ public class PlayerRBTest {
         assertTrue(ratings.contains("Power"));
         assertTrue(ratings.contains("Catch"));
     }
-
-    @Test
-    public void getInfoForLineup_returnsFormatted() {
-        PlayerRB rb = new PlayerRB("Test RB", 1, 3, team);
-        rb.ratOvr = 85;
-        rb.ratAttr1 = 80;
-        rb.ratAttr2 = 75;
-        rb.ratAttr3 = 70;
-        rb.ratAttr4 = 65;
-        String info = rb.getInfoForLineup();
-        assertNotNull(info);
-        assertTrue(info.contains("T. RB"));
-        assertTrue(info.contains("85"));
-    }
 }

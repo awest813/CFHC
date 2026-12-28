@@ -76,10 +76,6 @@
     <string name="dlg_plan_available_body">Select a development plan to change how this player trains and performs.</string>
 
     <!-- Depth chart -->
-    <string name="dlg_lineup_position">Position</string>
-    <string name="dlg_lineup_format">Format: [Year] OVR/POT (key position ratings)</string>
-    <string name="dlg_lineup_hint">Players higher on the depth chart get more snaps and development chances.</string>
-    <string name="dlg_lineup_save">Save Depth Chart</string>
 
     <!-- Scouting -->
     <string name="dlg_scout_gameplan">Gameplan</string>

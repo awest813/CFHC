@@ -162,14 +162,4 @@ public class PlayerLB extends Player {
         pStats.addAll(super.getCareerStatsList());
         return pStats;
     }
-
-
-    @Override
-    public String getInfoForLineup() {
-        if (injury != null)
-            return getInitialName() + " [" + getYrStr() + "] " + ovrAndPotential() + " " + injury.toString();
-        return getInitialName() + " [" + getYrStr() + "] " + ovrAndPotential() + " (" +
-                getRatCoverage() + ", " + getRatRunStop() + ", " + getRatTackle() + ", " + getRatSpeed() + ")";
-    }
-    
 }

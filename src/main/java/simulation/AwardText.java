@@ -19,6 +19,12 @@ public final class AwardText {
         return n + " " + (n == 1 ? singular : singular + "s");
     }
 
+    /** "1st", "12th", "22nd". */
+    static String ordinal(int n) {
+        int last = n % 100 >= 11 && n % 100 <= 13 ? 0 : n % 10;
+        return n + (last == 1 ? "st" : last == 2 ? "nd" : last == 3 ? "rd" : "th");
+    }
+
     /** "1 pass", "3 passes" for irregular plurals. */
     public static String count(int n, String singular, String plural) {
         return n + " " + (n == 1 ? singular : plural);

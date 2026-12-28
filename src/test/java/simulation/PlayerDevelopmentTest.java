@@ -257,13 +257,11 @@ public class PlayerDevelopmentTest {
         rb.ratOvr = 77;
 
         league.showPotential = false;
-        assertTrue(rb.getInfoForLineup(), rb.getInfoForLineup().contains("] 77 ("));
-        assertFalse(rb.getInfoLineupInjury().contains("Pot:"));
+        assertEquals("Fr", DepthChart.about(rb));
 
         league.showPotential = true;
         int talent = team.getHeadCoach() != null ? team.getHeadCoach().ratTalent : 0;
-        assertTrue(rb.getInfoForLineup(), rb.getInfoForLineup().contains("] 77/" + rb.getPotRating(talent) + " ("));
-        assertTrue(rb.getInfoLineupInjury().contains("Pot:"));
+        assertEquals("Fr, potential " + rb.getPotRating(talent), DepthChart.about(rb));
     }
 
     @Test

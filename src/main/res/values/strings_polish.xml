@@ -51,10 +51,6 @@
     </plurals>
 
     <!-- Depth chart: wrong number of starters picked -->
-    <plurals name="lineup_wrong_count">
-        <item quantity="one">Pick exactly %1$d starter. You have %2$d selected.</item>
-        <item quantity="other">Pick exactly %1$d starters. You have %2$d selected.</item>
-    </plurals>
 
     <!-- Scouting report scheme pickers (default label before the team abbreviation is known) -->
     <string name="scout_offense_scheme">Offensive scheme</string>
@@ -67,7 +63,6 @@
     </plurals>
 
     <!-- Redshirt dialog (reuses the depth chart shell) -->
-    <string name="redshirt_hint">A redshirted player sits out the season and keeps a year of eligibility. Redshirts can only be set before the first game.</string>
 
     <!-- Box score view picker (order matches GameDialogController's sections) -->
     <string-array name="boxscore_views">

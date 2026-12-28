@@ -2918,6 +2918,7 @@ public class League {
         for (int i = 0; i < conferences.size(); ++i) {
             conferences.get(i).newsNSMatchups();
         }
+        if (userTeam != null) addNewsStory(0, SeasonOutlook.of(this).story(userTeam.getName()));
         newsHeadlines.add("College Football Season Kick-Off");
     }
 
@@ -2933,11 +2934,11 @@ public class League {
         Collections.sort(redshirts, new CompPlayer());
 
         StringBuilder newsFreshman = new StringBuilder();
-        for (int i = 0; i < 25; ++i) {
+        for (int i = 0; i < Math.min(25, freshmen.size()); ++i) {
             newsFreshman.append((i + 1) + ". " + freshmen.get(i).position + " " + freshmen.get(i).name + ", " + freshmen.get(i).team.getName() + " (" + freshmen.get(i).ratOvr + ")\n");
         }
         StringBuilder newsRedshirts = new StringBuilder();
-        for (int i = 0; i < 25; ++i) {
+        for (int i = 0; i < Math.min(25, redshirts.size()); ++i) {
             newsRedshirts.append((i + 1) + ". " + redshirts.get(i).position + " " + redshirts.get(i).name + ", " + redshirts.get(i).team.getName() + " (" + redshirts.get(i).ratOvr + ")\n");
         }
 

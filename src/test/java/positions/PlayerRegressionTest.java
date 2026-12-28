@@ -71,23 +71,11 @@ public class PlayerRegressionTest {
     }
 
     @Test
-    public void getInfoLineupInjury_handlesNullHeadCoach() {
-        PlayerQB player = new PlayerQB("Test QB HC Null", 2, 4, team);
-        team.HC = null;
-        String info = player.getInfoLineupInjury();
-        assertNotNull("getInfoLineupInjury should not crash with null HC", info);
-        assertFalse("getInfoLineupInjury should return non-empty string", info.isEmpty());
-        assertTrue("Should include Ovr rating", info.contains("Ovr:"));
-    }
-
-    @Test
-    public void getInfoLineupInjury_worksWithValidHeadCoach() {
-        PlayerQB player = new PlayerQB("Test QB Valid HC", 2, 4, team);
-        assertNotNull(team.HC);
+    public void potentialText_worksWithoutAHeadCoach() {
+        PlayerQB player = new PlayerQB("Test QB", 2, 4, team);
         team.league.showPotential = true;
-        String info = player.getInfoLineupInjury();
-        assertNotNull(info);
-        assertTrue(info.contains("Ovr:"));
-        assertTrue(info.contains("Pot:"));
+        assertTrue(player.potentialText().matches("potential \\d+"));
+        team.HC = null;
+        assertTrue(player.potentialText().matches("potential \\d+"));
     }
 }
