@@ -50,6 +50,8 @@ public class GameBalanceTest {
         long totalPoints = 0;
         long totalGames = 0;
         long totalFlags = 0;
+        long fbsGames = 0;
+        long homeWins = 0;
         List<Game> seen = new ArrayList<>();
         for (Team t : league.getTeamList()) {
             for (Game g : t.getGameSchedule()) {
@@ -60,12 +62,17 @@ public class GameBalanceTest {
                 totalPoints += g.homeScore + g.awayScore;
                 totalFlags += g.homePenalties + g.awayPenalties;
                 totalGames++;
+                if (league.getTeamList().contains(g.homeTeam) && league.getTeamList().contains(g.awayTeam)) {
+                    fbsGames++;
+                    if (g.homeScore > g.awayScore) homeWins++;
+                }
             }
         }
         assertTrue("Season should produce games", totalGames > 100);
         return new double[]{
                 (double) totalPoints / totalGames,   // combined scoring per game
-                (double) totalFlags / totalGames     // combined flags per game
+                (double) totalFlags / totalGames,    // combined flags per game
+                (double) homeWins / fbsGames         // home win rate, FBS opponents only
         };
     }
 
@@ -81,6 +88,8 @@ public class GameBalanceTest {
                     pointsPerGame >= 30 && pointsPerGame <= 85);
             assertTrue("Penalty rate out of band: " + flagsPerGame + " flags/game",
                     flagsPerGame >= 1 && flagsPerGame <= 25);
+            assertTrue("Home teams should win more than they lose, not nearly always: " + stats[2],
+                    stats[2] >= 0.53 && stats[2] <= 0.62);
         }
         // Two seeds must land in the same ballpark (no runaway behavior change).
         assertTrue("Scoring drift across seeds too wide: "

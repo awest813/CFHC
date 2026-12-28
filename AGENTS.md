@@ -35,6 +35,10 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
 - Recruiting is one national prospect pool per cycle (`simulation.RecruitPool`): `League.recruitPlayers()` builds it
   at the gate and runs the CPU early wave; `applyRecruitingSignings()` takes the user's class off it and runs the late
   wave. Hosts must call `recruitPlayers()` before building the user's board. Saves carry it (v1.5e `LL:recruitPool*`).
+- Program money: `simulation.AthleticDepartment` owns every facility / NIL / stadium purchase and the gate multiplier;
+  `Team.getBudgetPlan()` decides the order (user-picked, CPU via `cpuPlan`). `simulation.JobSecurity` is the single
+  rule for mid-contract buyouts and the head-coach status label.
+- `League.penalizeTeams()` and other loops that may fire a coach must iterate a copy of `teamList`: firings re-sort it.
 - Without the Android SDK, `python3 scripts/verify_android_res.py` checks resources and every `R.*` reference.
 - Android screen tests (Robolectric, `src/test/java/antdroid/**`): `./gradlew :app:testDebugUnitTest --tests 'antdroid.cfbcoach.*'`.
   They open Home, every main-list page and the main dialogs in both themes, check that recreating MainActivity

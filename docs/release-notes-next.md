@@ -18,6 +18,19 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   75; budgets and prestige no longer inflate forever; elite backs, tight ends and linemen can declare early for the
   NFL; CPU staffs choose a practice focus (a trade-off between traits, the same as yours).
 - **You can't be fired with career movement turned off.**
+- **Budget plans.** Choose what your athletic budget saves for: training facilities, the NIL collective, stadium
+  expansion, or a balanced mix (Coach Program). Money saved for your plan is protected from offseason spending. CPU
+  programs follow plans that suit their head coach, so schools no longer all climb the same ladder.
+- **Stadium expansion works.** No program could ever afford one, and it would have lowered the gate. Expansions now
+  need real ticket demand, sell more seats, and add crowd noise from tier 3.
+- **Job security.** A school can buy out a coach mid-contract (you too, with career movement on) when the program has
+  collapsed on his watch, the season was poor and it can afford to. The contract screen warns you first.
+- **Sanctions end.** Bowl bans and fines last one season. They were never lifted, so one minor infraction froze a
+  program's prestige for the rest of the career.
+- **Discipline follows the head coach.** The team score stays within 0-100 and drifts toward his standards each
+  offseason. CPU coaches can now dismiss repeat offenders.
+- **Home field and backfields.** Home teams win about 57% of games between FBS schools (was 53%). A third running
+  back spells the starters, so 1,000-yard rushers are less common.
 
 ## Saves
 
