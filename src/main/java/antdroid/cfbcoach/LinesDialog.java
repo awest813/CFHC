@@ -1,5 +1,6 @@
 package antdroid.cfbcoach;
 
+import android.app.Activity;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
@@ -15,9 +16,9 @@ import java.util.function.Supplier;
 import ui.LineList;
 
 /** Pages of {@link LineList} lines behind a drop-down; with one page there is no drop-down. */
-final class LinesDialog {
+public final class LinesDialog {
 
-    private final MainActivity activity;
+    private final Activity activity;
     private final String title;
     private final List<String> names = new ArrayList<>();
     private final List<Supplier<List<LineList.Line>>> pages = new ArrayList<>();
@@ -27,25 +28,27 @@ final class LinesDialog {
     private int negative;
     private Runnable negativeAction;
     private Runnable closed = () -> { };
+    private int positive = R.string.action_close;
+    private Runnable positiveAction = () -> { };
 
-    LinesDialog(MainActivity activity, String title) {
+    public LinesDialog(Activity activity, String title) {
         this.activity = activity;
         this.title = title;
     }
 
-    LinesDialog subtitle(String text) {
+    public LinesDialog subtitle(String text) {
         subtitle = text;
         return this;
     }
 
     /** {@code lines} is asked for each time the page is opened. */
-    LinesDialog page(String name, Supplier<List<LineList.Line>> lines) {
+    public LinesDialog page(String name, Supplier<List<LineList.Line>> lines) {
         names.add(name);
         pages.add(lines);
         return this;
     }
 
-    LinesDialog onClose(Runnable action) {
+    public LinesDialog onClose(Runnable action) {
         closed = action;
         return this;
     }
@@ -59,31 +62,38 @@ final class LinesDialog {
         ui.RecyclerLists.setAdapter(list, rows);
     }
 
-    LinesDialog negative(int label, Runnable action) {
+    /** Replaces the Close button. */
+    public LinesDialog positive(int label, Runnable action) {
+        positive = label;
+        positiveAction = action;
+        return this;
+    }
+
+    public LinesDialog negative(int label, Runnable action) {
         negative = label;
         negativeAction = action;
         return this;
     }
 
-    LinesDialog neutral(int label, Runnable action) {
+    public LinesDialog neutral(int label, Runnable action) {
         neutral = label;
         neutralAction = action;
         return this;
     }
 
-    void show() {
+    public void show() {
         show(0);
     }
 
     void show(int first) {
         AlertDialog.Builder builder = Dialogs.builder(activity)
                 .setView(activity.getLayoutInflater().inflate(R.layout.team_rankings_dialog, null, false))
-                .setPositiveButton(R.string.action_close, null);
+                .setPositiveButton(positive, (d, w) -> positiveAction.run());
         if (negative != 0) builder.setNegativeButton(negative, (d, w) -> negativeAction.run());
         if (neutral != 0) builder.setNeutralButton(neutral, (d, w) -> neutralAction.run());
         AlertDialog dialog = builder.create();
         dialog.setOnDismissListener(d -> closed.run());
-        activity.showImmersive(dialog);
+        PlatformUiHelper.showImmersive(dialog);
         PlatformUiHelper.bindRankingsDialogShell(dialog, title, subtitle);
 
         RecyclerView list = dialog.findViewById(R.id.listViewTeamRankings);

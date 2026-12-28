@@ -59,7 +59,7 @@ final class TeamRankingsDialogController {
                         teamRankingsAdapter.setUserTeamStrRep(userTeam.getName());
                         if (rankingsSubtitle != null) {
                             // Only the recruiting class needs explaining.
-                            rankingsSubtitle.setText(R.string.dlg_recruit_class_subtitle);
+                            rankingsSubtitle.setText(R.string.rec_classes_subtitle);
                             rankingsSubtitle.setVisibility(position == 17 ? View.VISIBLE : View.GONE);
                         }
 

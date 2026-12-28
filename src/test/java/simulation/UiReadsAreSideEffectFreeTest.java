@@ -98,7 +98,7 @@ public class UiReadsAreSideEffectFreeTest {
         League league = newLeague(31337L, true);
         SeasonController controller = new SeasonController(league, GameUiBridge.NO_OP);
         while (league.currentWeek < SeasonFlowOrder.graduationWeek(league.regSeasonWeeks) + 1) controller.advanceWeek();
-        assertArrayEquals(league.getMockDraftPlayersList(), league.getMockDraftPlayersList());
+        assertEquals(DraftBoard.picks(league), DraftBoard.picks(league));
         assertEquals(SimulationFacade.buildRecruitingPayload(league.userTeam),
                 SimulationFacade.buildRecruitingPayload(league.userTeam));
     }
@@ -120,7 +120,8 @@ public class UiReadsAreSideEffectFreeTest {
         l.getTeamRankings();
         l.getConfStandings();
         l.getTeamListStr();
-        l.getMockDraftPlayersList();
+        DraftBoard.picks(l);
+        RecruitClasses.of(l);
         GameBoard.bowlsAndPlayoff(l);
         GameBoard.conferenceChampionships(l);
         for (int w = 0; w <= l.currentWeek + 1; w++) GameBoard.week(l, w);
@@ -138,7 +139,7 @@ public class UiReadsAreSideEffectFreeTest {
             t.getTeamStatsStrCSV();
             t.getTeamRosterString();
             t.getTeamMoraleSnapshot();
-            t.getGradPlayersList();
+            DraftBoard.departures(t, l);
             t.getRecruitingClassRat();
             t.getTeamHistoryList();
             if (t.getHeadCoach() != null) t.getHeadCoach().getCoachScore();

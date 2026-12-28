@@ -13,7 +13,7 @@ import java.util.Set;
 
 import positions.Player;
 import recruiting.RecruitingPlayerRecord;
-import recruiting.RecruitingPresentation;
+import recruiting.RecruitingBoard;
 import recruiting.RecruitingSessionData;
 
 import static org.junit.Assert.*;
@@ -261,13 +261,13 @@ public class RecruitPoolTest {
             }
         }
         assertNotNull("rivals signed some of the user's board early", gone);
-        assertTrue(RecruitingPresentation.statusLine(s, gone).startsWith("Committed to "));
+        assertTrue(new RecruitingBoard(s).report(gone).status().startsWith("Committed to "));
         String why = s.signingBlockReason(gone);
         assertNotNull(why);
         assertTrue(why, why.startsWith("Committed to "));
         s.recruitingBudget = 100000;
         try {
-            s.recruitPlayer(gone, false, 0);
+            s.recruitPlayer(gone);
             fail("signed a prospect committed elsewhere");
         } catch (IllegalStateException expected) {
             // blocked
@@ -300,7 +300,7 @@ public class RecruitPoolTest {
         assertNotNull("a prospect who decides on the user's next signing", target);
         String rival = s.rivalFor(target);
         assertNotNull(rival);
-        assertTrue(RecruitingPresentation.statusLine(s, target), RecruitingPresentation.statusLine(s, target).contains(rival));
+        assertTrue(new RecruitingBoard(s).report(target).status(), new RecruitingBoard(s).report(target).status().contains(rival));
         RecruitingPlayerRecord other = null;
         for (RecruitingPlayerRecord r : s.availAll) {
             if (r != target && !s.isCommittedElsewhere(r) && s.signingBlockReason(r) == null) {
@@ -309,10 +309,10 @@ public class RecruitPoolTest {
             }
         }
         assertNotNull(other);
-        s.recruitPlayer(other, false, 0);
+        s.recruitPlayer(other);
         assertEquals("the user waited: he signed with his rival", rival, s.committedTo(target));
         assertTrue(s.lastDecisions().contains(target));
-        assertTrue(RecruitingPresentation.buildLostProspectsNotice(s).contains(target.name()));
+        assertTrue(new RecruitingBoard(s).lostNotice().contains(target.name()));
 
         l.applyRecruitingSignings(s.buildRecruitsSaveData());
         assertTrue("on his rival's roster", onRosterByKey(l.findTeam(rival), RecruitPool.keyOf(target.raw())));
@@ -328,7 +328,7 @@ public class RecruitPoolTest {
         for (RecruitingPlayerRecord r : new ArrayList<>(s.availAll)) {
             if (signed.size() == 4) break;
             if (!s.isCommittedElsewhere(r) && s.signingBlockReason(r) == null) {
-                s.recruitPlayer(r, false, 0);
+                s.recruitPlayer(r);
                 signed.add(r);
                 assertTrue("immediate", s.playersRecruited.contains(r));
             }
@@ -357,7 +357,7 @@ public class RecruitPoolTest {
         for (RecruitingPlayerRecord r : new ArrayList<>(s.availAll)) {
             if (n == 3) break;
             if (!s.isCommittedElsewhere(r) && s.signingBlockReason(r) == null) {
-                s.recruitPlayer(r, false, 0);
+                s.recruitPlayer(r);
                 n++;
             }
         }
@@ -375,10 +375,14 @@ public class RecruitPoolTest {
         assertNotNull(b.getRecruitPool());
         assertTrue(b.recruitingPhaseActive);
         RecruitingSessionData resumed = session(b);
-        assertEquals("the same open and committed prospects", s.committedElsewhereCount() - lostDuring(s),
-                resumed.committedElsewhereCount());
+        assertEquals("the same open and committed prospects", committed(s) - lostDuring(s),
+                committed(resumed));
         finishAndPlay(b, data);
         assertEquals(expected, SaveDeterminismTest.fingerprint(b));
+    }
+
+    private static long committed(RecruitingSessionData s) {
+        return s.availAll.stream().filter(s::isCommittedElsewhere).count();
     }
 
     /** Board prospects that committed to rivals during the session (a fresh board shows them open). */
@@ -418,7 +422,7 @@ public class RecruitPoolTest {
         assertFalse("CPU classes were signed already", pool.isLive());
         RecruitingSessionData s = session(l);
         assertTrue(s.isSharedPool());
-        assertEquals("nobody committed before the board opened", 0, s.committedElsewhereCount());
+        assertEquals("nobody committed before the board opened", 0L, committed(s));
         assertFalse(s.availAll.isEmpty());
 
         IdentityHashMap<Team, Integer> sizes = new IdentityHashMap<>();
@@ -433,7 +437,7 @@ public class RecruitPoolTest {
             }
         }
         assertNotNull(pick);
-        s.recruitPlayer(pick, false, 0);
+        s.recruitPlayer(pick);
         l.applyRecruitingSignings(s.buildRecruitsSaveData());
         for (Team t : l.getTeamList()) {
             if (!t.isUserControlled()) assertEquals(t.getName(), sizes.get(t), (Integer) t.getAllPlayers().size());
@@ -451,8 +455,8 @@ public class RecruitPoolTest {
         String p1 = SimulationFacade.buildRecruitingPayload(l.userTeam);
         String p2 = SimulationFacade.buildRecruitingPayload(l.userTeam);
         RecruitingSessionData s = session(l);
-        RecruitingPresentation.buildOverviewSummary(s);
-        RecruitingPresentation.buildBoardStatus(s);
+        RecruitingBoard board = new RecruitingBoard(s);
+        for (RecruitingBoard.Row row : board.rows(1, RecruitingBoard.Order.BEST, false)) board.report(row.recruit());
         assertEquals(p1, p2);
         assertEquals(rng, SimRandom.exportState());
         assertArrayEquals(before, l.serializeSave());

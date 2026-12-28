@@ -65,7 +65,7 @@ public class RecruitingSessionDataTest {
         RecruitingPlayerRecord recruit = RecruitingPlayerRecord.fromRecruitCsv(
                 "QB,Big Cost,1,45,70,75,3,false,false,70,70,70,500,A,B,C,D,72,200,70,F");
         try {
-            session.recruitPlayer(recruit, false, 0);
+            session.recruitPlayer(recruit);
             fail("Expected IllegalArgumentException when cost exceeds budget");
         } catch (IllegalArgumentException expected) {
             assertTrue(expected.getMessage().contains("exceeds"));
@@ -83,13 +83,12 @@ public class RecruitingSessionDataTest {
         RecruitingPlayerRecord recruit = session.availAll.get(0);
         session.recruitingBudget = 500;
 
-        session.recruitPlayer(recruit, false, 1.0);
+        session.recruitPlayer(recruit);
 
         assertEquals(380, session.recruitingBudget);
         assertTrue(session.playersRecruited.contains(recruit));
         assertTrue(session.teamQBs.contains(recruit));
         assertFalse(session.availAll.contains(recruit));
-        assertFalse(session.availQBs.contains(recruit));
     }
 
     @Test
@@ -103,7 +102,7 @@ public class RecruitingSessionDataTest {
         RecruitingPlayerRecord recruit = session.availAll.get(0);
         session.recruitingBudget = 500;
 
-        session.recruitPlayer(recruit, false, 1.0);
+        session.recruitPlayer(recruit);
 
         String saveData = session.buildRecruitsSaveData();
         assertTrue(saveData.contains(rawRecruit));
@@ -135,7 +134,7 @@ public class RecruitingSessionDataTest {
         RecruitingPlayerRecord recruit = RecruitingPlayerRecord.fromRecruitCsv(
                 "QB,Overflow,1,45,70,75,3,false,false,70,70,70,50,A,B,C,D,72,200,70,F");
         try {
-            session.recruitPlayer(recruit, false, 1.0);
+            session.recruitPlayer(recruit);
             fail("Expected IllegalStateException when roster is full");
         } catch (IllegalStateException expected) {
             assertTrue(expected.getMessage().contains("full"));
@@ -143,12 +142,40 @@ public class RecruitingSessionDataTest {
     }
 
     @Test
-    public void emptyBoardStatus_isExplicit() {
+    public void emptyBoard_listsNobody() {
         RecruitingSessionData session = newSession(100, 70);
         assertEquals(0, session.availAll.size());
-        assertEquals("Board: no prospects available",
-                RecruitingPresentation.buildBoardStatus(session));
-        assertTrue(RecruitingPresentation.buildEmptyBoardMessage().toLowerCase().contains("no recruits"));
+        assertTrue(new RecruitingBoard(session).rows(1, RecruitingBoard.Order.BEST, false).isEmpty());
+        assertEquals("Nobody signed yet", new RecruitingBoard(session).classLine());
+    }
+
+    @Test
+    public void progress_bringsBackSigningsScoutingAndBudget() {
+        String board = "Big East,Test U,TST,5,70%\nEND_TEAM_INFO%\n"
+                + "QB,Casey Arm,1,45,70,75,3,false,false,70,70,70,120,A,B,C,D,72,200,70,F%\n"
+                + "RB,Sam Hill,1,45,70,75,3,false,false,70,70,70,100,A,B,C,D,72,200,70,F%\nEND_RECRUITS%\n";
+        RecruitingSessionData first = RecruitingSessionData.fromUserTeamInfo(board);
+        first.recruitingBudget = 500;
+        RecruitingPlayerRecord casey = first.availAll.get(0);
+        assertTrue(first.scoutPlayer(casey));
+        assertTrue(first.scoutPlayer(first.availAll.get(1)));
+        first.recruitPlayer(casey);
+
+        RecruitingSessionData second = RecruitingSessionData.fromUserTeamInfo(board);
+        second.recruitingBudget = 500;
+        second.restoreProgress(first.progress());
+        assertEquals(first.recruitingBudget, second.recruitingBudget);
+        assertEquals(first.playersRecruited, second.playersRecruited);
+        assertTrue("a signed player stays scouted", second.isScouted(casey));
+        assertEquals(first.progress(), second.progress());
+
+        RecruitingSessionData other = RecruitingSessionData.fromUserTeamInfo(board.replace("Sam Hill", "Jo Lee"));
+        other.recruitingBudget = 500;
+        other.restoreProgress(first.progress());
+        other.restoreProgress(null);
+        other.restoreProgress("something else");
+        assertEquals("another board is left alone", 500, other.recruitingBudget);
+        assertTrue(other.playersRecruited.isEmpty());
     }
 
     private static int expectedScoutCost(int recruitCost, int coachTalent) {

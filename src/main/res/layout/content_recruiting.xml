@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Signing day: budget, spots and class on top, what to list, the board, and the two ways out. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -14,61 +15,27 @@
     tools:context="antdroid.cfbcoach.recruiting.RecruitingActivity"
     tools:showIn="@layout/activity_recruiting">
 
-    <!-- ============ Budget / board header card ============ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/cf_space_sm"
         android:background="@drawable/bg_cf_card_elevated"
         android:orientation="vertical"
         android:paddingStart="@dimen/cf_card_padding_h"
-        android:paddingTop="@dimen/cf_card_padding_v"
+        android:paddingTop="@dimen/cf_space_sm"
         android:paddingEnd="@dimen/cf_card_padding_h"
-        android:paddingBottom="@dimen/cf_card_padding_v">
-
-        <TextView
-            style="@style/Widget.Cfhc.CardTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/recruiting_hub_label" />
-
-        <TextView
-            android:id="@+id/textRecruitProgramName"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/cf_space_xs"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:text="@string/recruiting_program_title_default"
-            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Display"
-            tools:text="Lions Recruiting" />
-
-        <TextView
-            android:id="@+id/textRecruitSummary"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/cf_space_xs"
-            android:text="@string/recruiting_hub_subtitle"
-            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption" />
+        android:paddingBottom="@dimen/cf_space_sm">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/cf_space_md"
             android:baselineAligned="false"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginEnd="@dimen/cf_space_xs"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/bg_rec_budget_tile"
-                android:orientation="vertical"
-                android:paddingStart="@dimen/cf_space_md"
-                android:paddingTop="@dimen/cf_space_sm"
-                android:paddingEnd="@dimen/cf_space_md"
-                android:paddingBottom="@dimen/cf_space_sm">
+                android:orientation="vertical">
 
                 <TextView
                     style="@style/Widget.Cfhc.CardTitle"
@@ -80,160 +47,118 @@
                     android:id="@+id/textRecBudget"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/cf_space_xxs"
-                    android:ellipsize="end"
-                    android:maxLines="2"
-                    android:text="@string/recruiting_budget_default"
                     android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatAccent"
                     android:textSize="@dimen/cf_text_title"
-                    tools:text="Budget: $1,450" />
+                    tools:text="$450" />
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_marginStart="@dimen/cf_space_xs"
+                android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:background="@drawable/bg_cf_card_canvas"
-                android:orientation="vertical"
-                android:paddingStart="@dimen/cf_space_md"
-                android:paddingTop="@dimen/cf_space_sm"
-                android:paddingEnd="@dimen/cf_space_md"
-                android:paddingBottom="@dimen/cf_space_sm">
+                android:orientation="vertical">
 
                 <TextView
                     style="@style/Widget.Cfhc.CardTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/rec_label_board" />
+                    android:text="@string/rec_label_spots" />
 
                 <TextView
-                    android:id="@+id/textRecruitBoardStatus"
+                    android:id="@+id/textRecSpots"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/cf_space_xxs"
-                    android:ellipsize="end"
-                    android:maxLines="2"
-                    android:text="@string/recruiting_board_status_default"
                     android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatBold"
-                    tools:text="Board: 48 prospects" />
+                    android:textSize="@dimen/cf_text_title"
+                    tools:text="25" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/Widget.Cfhc.CardTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/rec_label_signed" />
+
+                <TextView
+                    android:id="@+id/textRecSigned"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatBold"
+                    android:textSize="@dimen/cf_text_title"
+                    tools:text="3" />
             </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
-
-    <!-- ============ Board controls card ============ -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="@dimen/cf_space_sm"
-        android:background="@drawable/bg_cf_card"
-        android:orientation="vertical"
-        android:paddingStart="@dimen/cf_card_padding_h"
-        android:paddingTop="@dimen/cf_card_padding_v"
-        android:paddingEnd="@dimen/cf_card_padding_h"
-        android:paddingBottom="@dimen/cf_card_padding_v">
 
         <TextView
-            style="@style/Widget.Cfhc.CardTitle"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/recruiting_controls_title" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/cf_space_sm"
-            android:baselineAligned="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <Spinner
-                android:id="@+id/spinnerRec"
-                style="@style/Widget.Cfhc.Spinner"
-                android:layout_width="0dp"
-                android:layout_height="@dimen/cf_touch_target"
-                android:layout_marginEnd="@dimen/cf_space_sm"
-                android:layout_weight="1"
-                android:contentDescription="@string/rec_label_lane"
-                android:spinnerMode="dropdown" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/buttonRecruitExpandCollapse"
-                style="@style/Widget.Cfhc.Button.Secondary"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:minHeight="@dimen/cf_touch_target"
-                android:text="@string/recruiting_button_options"
-                android:textSize="@dimen/cf_text_stat"
-                android:insetBottom="0dp"
-                android:insetTop="0dp" />
-        </LinearLayout>
-
-        <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/filterSwitch"
+            android:id="@+id/textRecruitSummary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="@dimen/cf_space_xs"
-            android:fontFamily="@font/inter"
-            android:minHeight="@dimen/cf_touch_target"
-            android:text="@string/recruiting_filter_label"
-            android:textColor="@color/cf_text_primary"
-            android:textSize="@dimen/cf_text_stat" />
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption"
+            tools:text="1,090 of 2,340 prospects committed early." />
     </LinearLayout>
 
-    <!-- ============ Recruiting board ============ -->
     <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/cf_space_sm"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <Spinner
+            android:id="@+id/spinnerRec"
+            style="@style/Widget.Cfhc.Spinner"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/cf_touch_target"
+            android:layout_marginEnd="@dimen/cf_space_sm"
+            android:layout_weight="1"
+            android:contentDescription="@string/rec_cd_list"
+            android:spinnerMode="dropdown" />
+
+        <Spinner
+            android:id="@+id/spinnerRecOrder"
+            style="@style/Widget.Cfhc.Spinner"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/cf_touch_target"
+            android:layout_weight="1"
+            android:contentDescription="@string/rec_cd_order"
+            android:spinnerMode="dropdown" />
+    </LinearLayout>
+
+    <androidx.appcompat.widget.SwitchCompat
+        android:id="@+id/filterSwitch"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fontFamily="@font/inter"
+        android:minHeight="@dimen/cf_touch_target"
+        android:text="@string/rec_only_signable"
+        android:textColor="@color/cf_text_primary"
+        android:textSize="@dimen/cf_text_stat" />
+
+    <TextView
+        android:id="@+id/textRecruitEmpty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:padding="@dimen/cf_space_lg"
+        android:text="@string/rec_empty"
+        android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption"
+        android:visibility="gone" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recruitList"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginBottom="@dimen/cf_space_sm"
         android:layout_weight="1"
-        android:background="@drawable/bg_cf_card"
-        android:orientation="vertical"
-        android:paddingStart="@dimen/cf_card_padding_h"
-        android:paddingTop="@dimen/cf_card_padding_v"
-        android:paddingEnd="@dimen/cf_card_padding_h"
-        android:paddingBottom="@dimen/cf_space_xs">
+        android:contentDescription="@string/rec_cd_board_list"
+        android:scrollbars="vertical" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                style="@style/Widget.Cfhc.CardTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/recruiting_board_title" />
-
-            <TextView
-                style="@style/Widget.Cfhc.CardTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="@string/rec_label_grade" />
-        </LinearLayout>
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="@dimen/cf_stroke"
-            android:layout_marginTop="@dimen/cf_space_sm"
-            android:background="@color/cf_divider" />
-
-        <!-- Recruiting board: grouped RecyclerView (ui.ExpandableRows). -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/recruitExpandList"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:clipToPadding="false"
-            android:contentDescription="@string/rec_cd_board_list"
-            android:paddingTop="@dimen/cf_space_sm"
-            android:paddingBottom="@dimen/cf_space_sm"
-            android:scrollbars="none" />
-    </LinearLayout>
-
-    <!-- ============ Footer actions: one gold primary ============ -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -247,9 +172,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="@dimen/cf_space_xs"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:text="@string/recruiting_button_roster"
+            android:text="@string/rec_class_title"
             android:textSize="@dimen/cf_text_lead" />
 
         <com.google.android.material.button.MaterialButton
@@ -259,9 +182,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="@dimen/cf_space_xs"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="2"
-            android:text="@string/recruiting_button_done"
+            android:text="@string/rec_finish"
             android:textSize="@dimen/cf_text_lead" />
     </LinearLayout>
 </LinearLayout>

@@ -143,18 +143,18 @@ public class PlayerAndRosterAuditTest {
         RecruitingPlayerRecord kicker = null;
         for (int guard = 0; guard < 200; guard++) {
             kicker = null;
-            for (RecruitingPlayerRecord rec : s.availKs) {
-                if (s.signingBlockReason(rec) == null) { kicker = rec; break; }
+            for (RecruitingPlayerRecord rec : s.availAll) {
+                if (rec.position().equals("K") && s.signingBlockReason(rec) == null) { kicker = rec; break; }
             }
             if (kicker == null) break;
-            s.recruitPlayer(kicker, false, 0.0);
+            s.recruitPlayer(kicker);
         }
-        RecruitingPlayerRecord anotherKicker = s.availKs.isEmpty() ? null : s.availKs.get(0);
+        RecruitingPlayerRecord anotherKicker = s.availAll.stream().filter(r -> r.position().equals("K")).findFirst().orElse(null);
         int open = RosterRules.MAX_PLAYERS - s.projectedRosterSize();
         if (anotherKicker != null && open > 0) {
             assertNotNull("a kicker took a spot a short position needs", s.signingBlockReason(anotherKicker));
             try {
-                s.recruitPlayer(anotherKicker, false, 0.0);
+                s.recruitPlayer(anotherKicker);
                 fail("recruitPlayer must refuse it too");
             } catch (IllegalStateException expected) {
                 // reason shown by the UI

@@ -317,6 +317,12 @@ final class Hud {
         return grid;
     }
 
+    /** Five stars, the unearned ones empty. */
+    static String stars(int stars) {
+        int n = Math.max(0, Math.min(5, stars));
+        return "\u2605".repeat(n) + "\u2606".repeat(5 - n);
+    }
+
     static JLabel pill(String s, Color color) {
         JLabel l = new JLabel(s, JLabel.CENTER) {
             @Override

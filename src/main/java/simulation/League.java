@@ -35,7 +35,6 @@ import comparator.CompCoachWins;
 import comparator.CompConfPrestige;
 import comparator.CompKickRetTD;
 import comparator.CompKickRetYards;
-import comparator.CompNFLTalent;
 import comparator.CompPlayer;
 import comparator.CompPlayerFGMade;
 import comparator.CompPlayerFGpct;
@@ -333,11 +332,6 @@ public class League {
 
     // Package-private — use getTeamsFCSList().
     ArrayList<String> teamsFCSList;
-
-    public final String[] proTeams = {"New England", "Buffalo", "New York Jets", "Miami", "Pittsburgh", "Baltimore", "Cincinnati", "Cleveland", "Jacksonville", "Indianapolis", "Houston", "Tennessee", "Kansas City", "Las Vegas", "Denver",
-            "New York Giants", "Philadelphia", "Dallas", "Washington", "Minnesota", "Chicago", "Green Bay", "Detroit", "New Orleans", "Carolina", "Tampa Bay", "Atlanta", "Seattle", "Los Angeles", "San Francisco", "Arizona"};
-
-    public final String[] states = {"AR", "AZ", "CA", "HI", "ID", "MT", "NV", "OR", "UT", "WA", "CO", "KS", "MO", "NE", "NM", "ND", "OK", "SD", "TX", "WY", "IL", "IN", "IA", "KY", "MD", "MI", "MN", "OH", "TN", "WI", "CT", "DE", "ME", "MA", "NH", "NJ", "NY", "PA", "RI", "VT", "AL", "AK", "FL", "GA", "LA", "MS", "NC", "SC", "VA", "WV"};
 
     public final String bowlNamesText = "Carnation Bowl, Mandarin Bowl, Honey Bowl, Fiesta Bowl, Nectarine Bowl, Polyester Bowl, Twister Bowl, Gator Bowl, Desert Bowl, Fort Bowl, Vacation Bowl, Star Bowl, Bell Bowl, Freedom Bowl, Casino Bowl, American Bowl, Island Bowl, Charity Bowl, Steak Bowl, Camping Bowl, Spud Bowl, Music Bowl, New Orleans Bowl, Cowboy Bowl, Santa Fe Bowl, Burrito Bowl, Mexico Bowl, Chick Bowl, Empire Bowl, Rainbow Bowl, Mushroom Bowl, Coffee Bowl, Cascade Bowl, Great Lakes Bowl, Alliance Bowl, Appalachian Bowl, Bayou Bowl, Nexus Bowl, Space Bowl, Everest Bowl, Cloud Bowl, Healthcare Bowl, More Chicken Bowl, Avocado Bowl, Realtors Bowl, Search Engine Bowl, Instant Photo Bowl, Social Faces Bowl, Grape Bowl, Tesla Bowl, Earthquake Bowl, Rainforest Bowl";
 
@@ -2578,8 +2572,6 @@ public class League {
         return heisman;
     }
 
-    //Return homeState name
-
     public String getRegion(int region) {
         String location;
         if (region == 0) location = "West";
@@ -3211,33 +3203,24 @@ public class League {
         }
     }
 
-    /** Draft Night: departing players become a drafted class with per-team credit. */
+    /** Draft Night: the first round of {@link DraftBoard}, with the schools that produced it. */
     public void draftNightNews() {
-        ArrayList<Player> pool = new ArrayList<>();
-        for (Team t : teamList) {
-            pool.addAll(t.getPlayersLeavingRaw());
-        }
-        if (pool.isEmpty()) {
+        if (!DraftBoard.isOver(this)) {
             return;
         }
-        pool.sort((x, y) -> y.ratOvr != x.ratOvr
-                ? Integer.compare(y.ratOvr, x.ratOvr)
-                : x.name.compareTo(y.name));
-
-        int picks = Math.min(32, pool.size());
         java.util.LinkedHashMap<String, Integer> picksByTeam = new java.util.LinkedHashMap<>();
         StringBuilder sb = new StringBuilder("Draft Night>\nThe first round is off the board:");
-        for (int i = 0; i < picks; i++) {
-            Player p = pool.get(i);
-            int round = (i * 7) / Math.max(1, picks) + 1;
-            sb.append("\nRound ").append(round).append(": ").append(p.position).append(" ")
+        List<DraftBoard.Pick> picks = new ArrayList<>(DraftBoard.picks(this));
+        picks.removeIf(p -> p.round() > 1);
+        for (DraftBoard.Pick pick : picks) {
+            Player p = pick.player();
+            sb.append("\n").append(pick.number()).append(". ").append(pick.club()).append(": ").append(p.position).append(" ")
                     .append(p.name).append(", ").append(p.team.getName())
                     .append(" (").append(p.ratOvr).append(" ovr)");
             picksByTeam.merge(p.team.getName(), 1, Integer::sum);
         }
         addNewsStory(currentWeek + 1, sb.toString());
-        newsHeadlines.add("Draft Night: " + pool.get(0).name + " headlines a " + picks
-                + "-player first round.");
+        newsHeadlines.add("Draft Night: " + picks.get(0).player().name + " goes first overall to " + picks.get(0).club() + ".");
 
         // Credit the top producers.
         ArrayList<java.util.Map.Entry<String, Integer>> producers = new ArrayList<>(picksByTeam.entrySet());
@@ -5185,56 +5168,6 @@ Then conferences can see if they want to add them to their list if the teams mee
         newsRealignment = string.toString();
         newsStories.get(currentWeek + 1).add("Promotion/Relegation Update>" + newsRealignment);
         newsHeadlines.add("Promotion/Relegation Update>" + newsRealignment);
-    }
-
-    //Mock Draft String
-    public String[] getMockDraftPlayersList() {
-        ArrayList<Player> allPlayersLeaving = new ArrayList<>();
-        for (Team t : teamList) {
-            for (Player p : t.getPlayersLeaving()) {
-                allPlayersLeaving.add(p);
-            }
-        }
-
-        // CompNFLTalent writes each player's (saved) talentNFL while comparing; this
-        // is a screen read, so put the values back afterwards.
-        double[] savedTalent = new double[allPlayersLeaving.size()];
-        for (int i = 0; i < savedTalent.length; i++) savedTalent[i] = allPlayersLeaving.get(i).talentNFL;
-        ArrayList<Player> leavingOrder = new ArrayList<>(allPlayersLeaving);
-        Collections.sort(allPlayersLeaving, new CompNFLTalent());
-        for (int i = 0; i < savedTalent.length; i++) leavingOrder.get(i).talentNFL = savedTalent[i];
-        ArrayList<Player> NFLPlayers = new ArrayList<>();
-
-        // Seven rounds when the pool is deep, otherwise the first three rounds,
-        // and never more names than have actually declared.
-        int cap = allPlayersLeaving.size() > 224 ? 224 : 96;
-        int limit = Math.min(cap, allPlayersLeaving.size());
-        for (int i = 0; i < limit; ++i) {
-            NFLPlayers.add(allPlayersLeaving.get(i));
-        }
-
-        // The mock draft is a screen: its pro-team order comes from a side stream
-        // keyed to the season (the same board every time it is opened that year).
-        // It used to shuffle the league's own proTeams array with the season's
-        // random stream, so opening the Mock Draft changed later results.
-        final List<String> nfl = new ArrayList<>(Arrays.asList(proTeams));
-        SimRandom.onSideStream(0x4D4F434BL ^ getYear(), () -> {
-            SimRandom.shuffle(nfl);
-            return null;
-        });
-
-        String[] nflPlayers = new String[NFLPlayers.size()];
-        int n = 0, r = 1;
-        for (int i = 0; i < nflPlayers.length; ++i) {
-            nflPlayers[i] = NFLPlayers.get(i).getMockDraftStr(r, n + 1, nfl.get(n));
-            n++;
-            if (n >= nfl.size()) {
-                n = 0;
-                r++;
-            }
-        }
-
-        return nflPlayers;
     }
 
     /**

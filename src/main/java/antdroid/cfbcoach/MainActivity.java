@@ -438,7 +438,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         } else if (id == R.id.nav_injuries) {
             showInjuryReport();
         } else if (id == R.id.nav_mock_draft) {
-            RecruitingOptionsDialogController.showMockDraft(this, simLeague, userTeam);
+            RecruitingOptionsDialogController.showDraft(this, simLeague);
         } else if (id == R.id.nav_gameday_plan) {
             GamedayPlanDialogController.show(this, simLeague);
         } else if (id == R.id.nav_redshirts) {
@@ -1180,7 +1180,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
     //Recruiting Begins
     public void beginRecruiting() {
-        RecruitingOptionsDialogController.showBeginRecruiting(this, userTeam, simLeague, null,
+        RecruitingOptionsDialogController.showBeginRecruiting(this, userTeam, simLeague,
                 () -> {
                     try {
                         String payload = SimulationFacade.saveForUserRecruitingUi(
@@ -2059,7 +2059,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     }
 
     private void showRecruitingClassDialog() {
-        RecruitingOptionsDialogController.showRecruitingClassRankings(this, simLeague, userTeam, this::seasonGoals);
+        RecruitingOptionsDialogController.showClasses(this, simLeague, userTeam, this::seasonGoals);
     }
 
     private void retire() {

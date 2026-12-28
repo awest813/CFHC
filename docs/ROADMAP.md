@@ -156,7 +156,7 @@ At ~3,656 LOC, `MainActivity` owns too many concerns. Target split:
 
 **Progress:**
 - Portable board/roster state remains in `recruiting.RecruitingSessionData`.
-- Android UI flags (`autoFilter`, `showPopUp`, `currentPosition`) extracted to `antdroid.cfbcoach.recruiting.RecruitingUiState`.
+- Lists, reports and wording shared by both apps are in `recruiting.RecruitingBoard`; `RecruitingController` and `RecruitingUiState` are gone.
 - Optional follow-up: rename SessionData → Simulation naming and move remaining presentation helpers.
 
 ---

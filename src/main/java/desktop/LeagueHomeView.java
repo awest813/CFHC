@@ -211,14 +211,8 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
             @Override public void onRecruitingGateFromBulk() {
                 bulkRunning = false;
                 bridge.drainDeferredDialogs();
-                clearRecruitingSessionState();
+                refresh();
                 selectRecruitingTab();
-                JOptionPane.showMessageDialog(LeagueHomeView.this,
-                        DesktopTheme.messageForDialog(
-                                "Bulk advance stopped at recruiting.\n"
-                                        + "Open Recruiting, click Finish Recruiting, then use Play Week or Save."),
-                        "Recruiting",
-                        JOptionPane.INFORMATION_MESSAGE);
             }
             @Override public void onNewSeasonFromBulk() {
                 bulkRunning = false;
@@ -491,9 +485,9 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         ccg.addActionListener(e -> showConfChamps());
         view.add(ccg);
 
-        JMenuItem mockDraft = new JMenuItem("Mock Draft\u2026");
+        JMenuItem mockDraft = new JMenuItem("Pro Draft\u2026");
         mockDraft.setMnemonic(KeyEvent.VK_M);
-        mockDraft.addActionListener(e -> showMockDraft());
+        mockDraft.addActionListener(e -> showDraft());
         view.add(mockDraft);
 
         view.addSeparator();
@@ -1163,9 +1157,6 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         resolvePendingUserDiscipline();
 
         if (bridge.isAwaitingDockedRecruiting()) {
-            // NLI just began — drop any mid-season recruiting board so the docked
-            // tab rebuilds against post-CPU recruiting pools.
-            clearRecruitingSessionState();
             refresh();
             selectRecruitingTab();
             return;
@@ -1230,7 +1221,6 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
     private void startNewSeason() {
         bridge.clearNewSeasonPending();
         leagueCore.startNextSeason();
-        clearRecruitingSessionState();
         // Reuse the same DesktopUiBridge instance so DashboardPanel / screenContext
         // keep seeing recruiting and season flags. SeasonController is rebuilt so
         // preseason redshirt state resets cleanly.
@@ -1334,12 +1324,14 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         boolean ok = leagueCore.saveLeague(target);
         if (ok) {
             audioManager.play(AudioEvent.CONFIRM);
-            File previousPath = lastSavePath;
             lastSavePath = target;
             dirty = false;
             updateDirtyChrome();
-            migrateRecruitingCheckpointAfterSaveAs(previousPath, target);
-            persistRecruitingCheckpointQuietly();
+            if (!recruitingStore.saved(target)) {
+                JOptionPane.showMessageDialog(this, DesktopTheme.messageForDialog(
+                        "The league was saved, but not the players signed so far. Finish recruiting before you close the game."),
+                        "Recruiting Not Saved", JOptionPane.WARNING_MESSAGE);
+            }
             PlatformLog.i(TAG, "League saved to " + target.getAbsolutePath());
         } else {
             audioManager.play(AudioEvent.ERROR);
@@ -1857,25 +1849,24 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
                 "Staff & Coordinators", JOptionPane.INFORMATION_MESSAGE);
     }
 
-    private void showMockDraft() {
-        String[] draft;
-        try {
-            draft = leagueCore.getMockDraftPlayersList();
-        } catch (RuntimeException ex) {
-            PlatformLog.e(TAG, "Error building mock draft", ex);
-            showScrollableText("Mock Draft", "Mock draft data is not available yet. Try again after more players have declared.");
-            return;
+    private void showDraft() {
+        JPanel page = Hud.page();
+        java.util.List<simulation.DraftBoard.Pick> picks = simulation.DraftBoard.picks(leagueCore);
+        for (int from = 0; from < picks.size(); ) {
+            int round = picks.get(from).round();
+            JPanel body = Hud.body(4);
+            for (; from < picks.size() && picks.get(from).round() == round; from++) {
+                simulation.DraftBoard.Pick pick = picks.get(from);
+                positions.Player p = pick.player();
+                body.add(Hud.linkRow(Hud.fixed(Hud.figure(pick.number() + ".", DesktopTheme.textSecondary()), 34),
+                        Hud.twoLines(p.name, pick.about(), p.team == leagueCore.userTeam), Hud.muted(pick.club()),
+                        "Open " + p.name, () -> PlayerDetailView.show(this, p)));
+            }
+            page.add(Hud.card("Round " + round, body));
         }
-        if (draft == null || draft.length == 0) {
-            showScrollableText("Mock Draft", "No mock draft data available.");
-            return;
-        }
-        StringBuilder sb = new StringBuilder("Mock Draft Board\n");
-        sb.append("=".repeat(40)).append("\n\n");
-        for (int i = 0; i < draft.length; i++) {
-            sb.append(simulation.MockDraftLine.parse(draft[i]).boardLine()).append('\n');
-        }
-        showScrollableText("Mock Draft", sb.toString());
+        if (picks.isEmpty()) page.add(Hud.muted("No seniors to draft."));
+        page.add(Hud.muted(simulation.DraftBoard.subtitle(leagueCore)), 0);
+        Hud.showPage(this, simulation.DraftBoard.title(leagueCore), page, 640, 760);
     }
 
     private void showScrollableText(String title, String text) {
@@ -1971,12 +1962,8 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
 
     private void rebuildContentCards() {
         screenContext.updateRecord(currentRecord);
-        // Load (or restore) the recruiting board before the screens are built,
-        // so the dashboard's recruiting budget reflects money already spent.
-        // buildRecruitingTab() below needs it loaded anyway.
-        if (leagueCore.userTeam != null && leagueCore.userTeam.isUserControlled()) {
-            ensureRecruitingSessionLoaded();
-        }
+        // Open the board before the screens are built: Home shows the budget left on it.
+        if (bridge.isAwaitingDockedRecruiting()) recruitingStore.open(leagueCore, lastSavePath);
         // Weekly refresh rebuilds every screen; without capturing scroll
         // positions first, the user's place in long lists (standings, stats,
         // records) jumps back to the top every single week.
@@ -2171,41 +2158,10 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         outer.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         if (leagueCore.userTeam != null && leagueCore.userTeam.isUserControlled()) {
-            ensureRecruitingSessionLoaded();
-            boolean finalSigning = bridge.isAwaitingDockedRecruiting();
-            String buttonText = finalSigning ? "Finish Recruiting" : "Save Recruiting Progress";
-            String title = finalSigning ? "Finish Recruiting?" : "Save Recruiting Progress?";
-            String message = finalSigning ? null
-                    : "Save this recruiting board so it survives app restarts?\n\n"
-                    + "Commitments stay on the board until final Signing Day. "
-                    + "They will not join the active roster during the regular season.";
-            RecruitingPanel panel = new RecruitingPanel(leagueCore, recruitingStore.session(),
-                    buttonText, title, message, data -> SwingUtilities.invokeLater(() -> {
-                if (!bridge.isAwaitingDockedRecruiting()) {
-                    if (!persistRecruitingCheckpoint()) {
-                        return;
-                    }
-                    markDirty();
-                    JOptionPane.showMessageDialog(this,
-                            DesktopTheme.messageForDialog(
-                                    "Recruiting progress was checkpointed to disk.\n"
-                                            + "Save your league file too if you have not already — "
-                                            + "reload will restore this board."),
-                            "Recruiting Progress Saved",
-                            JOptionPane.INFORMATION_MESSAGE);
-                    selectScreen("Home");
-                    return;
-                }
-                bridge.completeDockedRecruiting(data);
-                clearRecruitingSessionState();
-                markDirty();
-                if (bridge.isNewSeasonPending()) {
-                    startNewSeason();
-                } else {
-                    refresh();
-                }
-            }));
-            outer.add(panel, BorderLayout.CENTER);
+            outer.add(bridge.isAwaitingDockedRecruiting()
+                    ? new RecruitingPanel(recruitingStore.open(leagueCore, lastSavePath), this::markDirty,
+                            data -> SwingUtilities.invokeLater(() -> finishRecruiting(data)))
+                    : RecruitingPanel.preview(leagueCore), BorderLayout.CENTER);
             return outer;
         }
 
@@ -2224,42 +2180,20 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         return outer;
     }
 
+    private void finishRecruiting(String signings) {
+        bridge.completeDockedRecruiting(signings);
+        recruitingStore.close();
+        markDirty();
+        if (bridge.isNewSeasonPending()) startNewSeason();
+        else refresh();
+    }
+
     @Override
     public int remainingRecruitingBudget(Team team) {
-        if (team == null || team != leagueCore.userTeam || !recruitingStore.hasSession()) {
+        if (team == null || team != leagueCore.userTeam || recruitingStore.session() == null) {
             return -1;
         }
         return recruitingStore.session().recruitingBudget;
-    }
-
-    private void ensureRecruitingSessionLoaded() {
-        recruitingStore.ensureLoaded(leagueCore, lastSavePath);
-    }
-
-    private boolean persistRecruitingCheckpoint() {
-        String error = recruitingStore.persist(leagueCore, lastSavePath);
-        if (error == null) {
-            return true;
-        }
-        audioManager.play(AudioEvent.ERROR);
-        JOptionPane.showMessageDialog(this,
-                DesktopTheme.messageForDialog(
-                        "Could not write recruiting checkpoint:\n" + error),
-                "Checkpoint Failed",
-                JOptionPane.ERROR_MESSAGE);
-        return false;
-    }
-
-    private void migrateRecruitingCheckpointAfterSaveAs(File previousPath, File newPath) {
-        recruitingStore.migrateAfterSaveAs(leagueCore, previousPath, newPath);
-    }
-
-    private void persistRecruitingCheckpointQuietly() {
-        recruitingStore.persistQuietly(leagueCore, lastSavePath);
-    }
-
-    private void clearRecruitingSessionState() {
-        recruitingStore.clearAll(leagueCore, lastSavePath);
     }
 
     private String decodeSeasonPeriod() {

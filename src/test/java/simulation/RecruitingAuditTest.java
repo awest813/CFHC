@@ -5,7 +5,7 @@ import org.junit.Test;
 
 import recruiting.RecruitingPlayerRecord;
 import recruiting.RecruitingSessionData;
-import recruiting.RecruitingPresentation;
+import recruiting.RecruitingBoard;
 import simulation.SimulationFacade;
 
 import static org.junit.Assert.*;
@@ -57,44 +57,16 @@ public class RecruitingAuditTest {
     }
 
     @Test
-    public void recruitingPresenter_buildOverviewSummary_returnsNonEmpty() {
+    public void everyProspectHasAReport() {
         RecruitingSessionData data = SimulationFacade.prepareRecruitingSession(userTeam);
-        String summary = RecruitingPresentation.buildOverviewSummary(data);
-        assertNotNull("Overview summary should not be null", summary);
-        assertTrue("Overview summary should not be empty", summary.length() > 0);
-    }
-
-    @Test
-    public void recruitingPresenter_buildBoardStatus_returnsNonEmpty() {
-        RecruitingSessionData data = SimulationFacade.prepareRecruitingSession(userTeam);
-        String status = RecruitingPresentation.buildBoardStatus(data);
-        assertNotNull("Board status should not be null", status);
-        assertTrue("Board status should not be empty", status.length() > 0);
-    }
-
-    @Test
-    public void recruitingPresenter_buildRecruitBoardDetails_handlesAllPositions() {
-        RecruitingSessionData data = SimulationFacade.prepareRecruitingSession(userTeam);
-
-        if (data.availAll != null) {
-            for (RecruitingPlayerRecord r : data.availAll) {
-                String details = RecruitingPresentation.buildRecruitBoardDetails(r, r.position());
-                assertNotNull("Details for " + r.position() + " should not be null", details);
-                assertTrue("Details should contain position info: " + r.position(),
-                        details.contains("Home State"));
-            }
-        }
-    }
-
-    @Test
-    public void recruitingPresenter_buildPotentialDetails_returnsNonEmpty() {
-        RecruitingSessionData data = SimulationFacade.prepareRecruitingSession(userTeam);
-
-        if (data.availAll != null && !data.availAll.isEmpty()) {
-            RecruitingPlayerRecord r = data.availAll.get(0);
-            String details = RecruitingPresentation.buildPotentialDetails(r);
-            assertNotNull("Potential details should not be null", details);
-            assertTrue("Potential details should contain Height", details.contains("Height"));
+        RecruitingBoard board = new RecruitingBoard(data);
+        assertTrue(board.finishQuestion().length() > 0);
+        assertEquals(10, board.needs().size());
+        for (RecruitingBoard.Row row : board.rows(1, RecruitingBoard.Order.BEST, false)) {
+            RecruitingBoard.Report report = board.report(row.recruit());
+            assertTrue(report.line(), report.line().matches("[A-Z]{1,2}, [A-Z]{2}, \\d'\\d+\", \\d+ lbs"));
+            assertEquals(4, report.ratings().size());
+            for (RecruitingBoard.Grade g : report.ratings()) assertTrue(g.name(), g.stars() >= 1 && g.stars() <= 5);
         }
     }
 }

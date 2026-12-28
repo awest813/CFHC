@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- List row shared by SaveFilesList (save slots), StatsRowAdapter and MockDraft.
-     Keep the three ids and their default visibility: the adapters toggle them.
+<!-- List row for SaveFilesList (save slots).
+     Keep the three ids and their default visibility: the adapter toggles them.
      Save slots: line 1 = league / team (Inter), line 2 = mode | playoff (caption),
      line 3 = version / compatibility (mono). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"

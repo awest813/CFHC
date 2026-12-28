@@ -14,7 +14,7 @@ import java.util.List;
 import positions.Player;
 import positions.PlayerWR;
 import recruiting.RecruitingPlayerRecord;
-import recruiting.RecruitingPresentation;
+import recruiting.RecruitingBoard;
 import recruiting.RecruitingSessionData;
 
 import static org.junit.Assert.assertEquals;
@@ -114,7 +114,7 @@ public class RecruitingFlowTest {
         android.applyBudgetBonuses(RosterRules.MIN_PLAYERS);
 
         assertEquals(android.recruitingBudget, desktop.recruitingBudget);
-        assertEquals(RosterRules.MIN_OLS - desktop.teamOLs.size(), desktop.calculateNeeds().ols);
+        assertEquals(RosterRules.MIN_OLS - desktop.teamOLs.size(), new RecruitingBoard(desktop).needs().get(4).needed());
     }
 
     @Test
@@ -124,12 +124,11 @@ public class RecruitingFlowTest {
                 SimulationFacade.buildRecruitingPayload(league.userTeam));
         RecruitingPlayerRecord recruit = session.availAll.get(0);
 
-        String before = RecruitingPresentation.buildPotentialDetails(recruit, session.isScouted(recruit));
-        assertTrue(before, before.contains("scout to reveal"));
+        RecruitingBoard board = new RecruitingBoard(session);
+        assertEquals(0, board.report(recruit).traits().get(0).stars());
         assertTrue(session.scoutPlayer(recruit));
-        String after = RecruitingPresentation.buildPotentialDetails(recruit, session.isScouted(recruit));
-        assertFalse(after, after.contains("scout to reveal"));
-        assertTrue(after, after.split("\n")[0].matches("Potential: +\\*[ *]*"));
+        assertEquals("Potential", board.report(recruit).traits().get(0).name());
+        assertTrue(board.report(recruit).traits().get(0).stars() > 0);
     }
 
     /** Players short of each position minimum, sitting transfers not counted (as CPUrecruiting does). */

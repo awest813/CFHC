@@ -29,6 +29,17 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   Home, on the phone and in the preseason news.
 - **Fixed:** Season Goals could promise first place in the conference to the worst team in it. The list of redshirts
   grew every year and the phone's was always empty.
+- **A new recruiting board.** Desktop and phone share one board: pick a list, an order or "Only players I can sign", and
+  read each prospect's report, how he fits your roster and when a rival takes him. Exact ratings and potential show once
+  you scout him, on both. The desktop used to give the overall rating away.
+- **A real pro draft.** Prospects are judged against others at their position, so a round no longer fills with
+  quarterbacks and a top receiver is not left out. Draft Night, the Pro Draft page and the list of who left your team now
+  agree, and before the season ends the page projects this year's seniors.
+- **Fixed:** A desktop dynasty saved on signing day could never finish recruiting or reach the next season.
+- **Fixed:** On the phone, closing the app during recruiting lost every signing and scouting report. You can now carry on.
+- **Fixed:** The desktop let you sign players during the season on a board that was thrown away on signing day. That page
+  now shows what next season's roster needs.
+- **Fixed:** Alaska and Arkansas swapped places in the recruiting regions, and prospects and players disagreed about them.
 - **History worth keeping.** Champions, final polls, records, the Hall of Fame, all-time leaders among schools and coaches,
   and every season of a school or coach have readable pages on desktop and phone, and most lines open the player, coach or
   poll behind them.
@@ -55,8 +66,8 @@ Changes since v1.5.0. Version numbers are not bumped yet.
 ## Gameplay
 
 - **Shared recruit pool.** Every program — yours and the CPU's — signs from one national prospect pool. Rivals
-  commit some prospects in an early signing wave, and contested prospects commit elsewhere if you wait too long
-  ("Contested", "Deciding", "Committed: X" on the board). CPU programs fill the rest in a late wave.
+  commit some prospects in an early signing wave, and contested prospects go there after a set number of your signings,
+  which the board counts down. Those deadlines are now spread over your whole class. CPU programs fill the rest in a late wave.
 - **Smarter CPU coaches.** Realistic fourth-down decisions (~1.6 tries a game), sensible field-goal ranges,
   timeouts in the two-minute drill, victory-formation kneels, a second-half two-point chart, and onside kicks
   when down two scores late. Leaders run the clock instead of running up 100-point scores.

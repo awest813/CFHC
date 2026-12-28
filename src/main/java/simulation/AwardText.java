@@ -20,7 +20,7 @@ public final class AwardText {
     }
 
     /** "1st", "12th", "22nd". */
-    static String ordinal(int n) {
+    public static String ordinal(int n) {
         int last = n % 100 >= 11 && n % 100 <= 13 ? 0 : n % 10;
         return n + (last == 1 ? "st" : last == 2 ? "nd" : last == 3 ? "rd" : "th");
     }

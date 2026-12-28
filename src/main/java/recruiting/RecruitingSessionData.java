@@ -3,45 +3,16 @@ package recruiting;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 public final class RecruitingSessionData {
-    public static final class PositionNeeds {
-        public final int qbs;
-        public final int rbs;
-        public final int wrs;
-        public final int tes;
-        public final int ols;
-        public final int ks;
-        public final int dls;
-        public final int lbs;
-        public final int cbs;
-        public final int ss;
-
-        public PositionNeeds(int qbs, int rbs, int wrs, int tes, int ols, int ks, int dls, int lbs, int cbs, int ss) {
-            this.qbs = qbs;
-            this.rbs = rbs;
-            this.wrs = wrs;
-            this.tes = tes;
-            this.ols = ols;
-            this.ks = ks;
-            this.dls = dls;
-            this.lbs = lbs;
-            this.cbs = cbs;
-            this.ss = ss;
-        }
-    }
-
     public final String teamName;
     public int recruitingBudget;
     public final int coachTalent;
-    public final double recruitOffBoard = 0.935;
 
     public final ArrayList<RecruitingPlayerRecord> playersRecruited = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> playersGraduating = new ArrayList<>();
 
     public final ArrayList<RecruitingPlayerRecord> teamPlayers = new ArrayList<>();
 
@@ -56,26 +27,11 @@ public final class RecruitingSessionData {
     public final ArrayList<RecruitingPlayerRecord> teamCBs = new ArrayList<>();
     public final ArrayList<RecruitingPlayerRecord> teamSs = new ArrayList<>();
 
-
-    public final ArrayList<RecruitingPlayerRecord> availQBs = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> availRBs = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> availWRs = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> availTEs = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> availOLs = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> availKs = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> availDLs = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> availLBs = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> availCBs = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> availSs = new ArrayList<>();
     public final ArrayList<RecruitingPlayerRecord> availAll = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> avail50 = new ArrayList<>();
 
-    public final ArrayList<RecruitingPlayerRecord> west = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> midwest = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> central = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> east = new ArrayList<>();
-    public final ArrayList<RecruitingPlayerRecord> south = new ArrayList<>();
-    private final Set<String> scoutedRecruitKeys = new HashSet<>();
+    private final Set<RecruitingPlayerRecord> scouted = new java.util.LinkedHashSet<>();
+    /** Tells this board from any other, for {@link #restoreProgress}. */
+    private String boardKey = "";
 
     /**
      * Where a national-pool prospect stands: committed to another program, or
@@ -106,7 +62,6 @@ public final class RecruitingSessionData {
     /** Prospects who committed to a rival during this session, in order. */
     private final ArrayList<RecruitingPlayerRecord> lostToRivals = new ArrayList<>();
     private final ArrayList<RecruitingPlayerRecord> lastDecisions = new ArrayList<>();
-
 
     private RecruitingSessionData(String teamName, int recruitingBudget, int coachTalent) {
         this.teamName = teamName;
@@ -217,8 +172,10 @@ public final class RecruitingSessionData {
         }
 
         session.sortTeamByOverall();
-        session.sortBoardsByGrade();
-        session.rebuildTopProspects();
+        List<String> keys = new ArrayList<>();
+        for (RecruitingPlayerRecord r : session.availAll) keys.add(r.listKey());
+        Collections.sort(keys);
+        session.boardKey = teamNm + " " + keys.size() + " " + Integer.toHexString(keys.hashCode());
         return session;
     }
 
@@ -233,44 +190,7 @@ public final class RecruitingSessionData {
         recruitingBudget += Math.max(0, recBonus + coachBonus);
     }
 
-    /** Needs against {@link simulation.RosterRules}, the minimums CPU teams recruit to. */
-    public PositionNeeds calculateNeeds() {
-        return calculateNeeds(simulation.RosterRules.MIN_QBS, simulation.RosterRules.MIN_RBS,
-                simulation.RosterRules.MIN_WRS, simulation.RosterRules.MIN_TES, simulation.RosterRules.MIN_OLS,
-                simulation.RosterRules.MIN_KS, simulation.RosterRules.MIN_DLS, simulation.RosterRules.MIN_LBS,
-                simulation.RosterRules.MIN_CBS, simulation.RosterRules.MIN_SS);
-    }
-
-    public PositionNeeds calculateNeeds(int minQBs, int minRBs, int minWRs, int minTEs, int minOLs, int minKs, int minDLs, int minLBs, int minCBs, int minSs) {
-        return new PositionNeeds(
-                minQBs - teamQBs.size(),
-                minRBs - teamRBs.size(),
-                minWRs - teamWRs.size(),
-                minTEs - teamTEs.size(),
-                minOLs - teamOLs.size(),
-                minKs - teamKs.size(),
-                minDLs - teamDLs.size(),
-                minLBs - teamLBs.size(),
-                minCBs - teamCBs.size(),
-                minSs - teamSs.size()
-        );
-    }
-
-    /** @deprecated Presentation labels belong in {@link RecruitingPresentation}. */
-    @Deprecated
-    public ArrayList<String> buildPositionLabels(PositionNeeds needs) {
-        return RecruitingPresentation.buildPositionLabels(this, needs);
-    }
-
-    public String getReadablePlayerInfo(RecruitingPlayerRecord player) {
-        String transfer = player.isTransfer() ? " (Transfer)" : "";
-        if (!playersRecruited.contains(player)) {
-            return player.name() + " " + getYearLabel(player.year()) + "  Ovr: " + player.currentOverall() + " (+" + player.improvement() + ")" + transfer;
-        }
-        return player.name() + " " + getYearLabel(player.year()) + "  Ovr: " + player.recruitOverall() + "  (Recruit)" + transfer;
-    }
-
-
+    /** The signed class, as {@code League.applyRecruitingSignings} takes it. */
     public String buildRecruitsSaveData() {
         StringBuilder sb = new StringBuilder();
         for (RecruitingPlayerRecord player : playersRecruited) {
@@ -278,89 +198,6 @@ public final class RecruitingSessionData {
         }
         sb.append("END_RECRUITS%\n");
         return sb.toString();
-    }
-
-    /**
-     * Re-applies committed recruits onto a freshly loaded board and sets the remaining budget.
-     * Uses {@code recruitOffBoardChance = 0} so restore is deterministic.
-     */
-    public void applyCheckpoint(int remainingBudget, Iterable<String> recruitedRawLines) {
-        if (recruitedRawLines != null) {
-            for (String raw : recruitedRawLines) {
-                if (raw == null) continue;
-                String line = raw.trim();
-                if (line.isEmpty() || "END_RECRUITS".equals(line)) continue;
-                RecruitingPlayerRecord found = findAvailableByRaw(line);
-                if (found != null) {
-                    recruitPlayer(found, false, 0.0);
-                } else {
-                    // Board no longer has the prospect; still count the commit.
-                    RecruitingPlayerRecord orphan = RecruitingPlayerRecord.fromRecruitCsv(line);
-                    playersRecruited.add(orphan);
-                    addToTeamPositionList(orphan.position(), orphan);
-                }
-            }
-            sortTeamByOverall();
-            if (sharedPool) {
-                applyDecisions();
-            }
-        }
-        recruitingBudget = Math.max(0, remainingBudget);
-    }
-
-    private RecruitingPlayerRecord findAvailableByRaw(String raw) {
-        for (RecruitingPlayerRecord recruit : availAll) {
-            if (recruit != null && raw.equals(recruit.raw())) {
-                return recruit;
-            }
-        }
-        // Scouted rows may append ",T"
-        for (RecruitingPlayerRecord recruit : availAll) {
-            if (recruit == null) continue;
-            String r = recruit.raw();
-            if (r != null && (r.startsWith(raw) || raw.startsWith(r.replace(",T", "")))) {
-                return recruit;
-            }
-        }
-        return null;
-    }
-
-    public static String getYearLabel(String year) {
-        if ("1".equals(year)) {
-            return "[Fr]";
-        } else if ("2".equals(year)) {
-            return "[So]";
-        } else if ("3".equals(year)) {
-            return "[Jr]";
-        } else if ("4".equals(year) || "5".equals(year)) {
-            return "[Sr]";
-        }
-        return "[XX]";
-    }
-
-    public int getRecruitCost(RecruitingPlayerRecord player) {
-        return player.cost();
-    }
-
-
-    public void sortBoardsByCost() {
-        Collections.sort(availAll, openFirst(new CompRecruitCost()));
-        if (avail50 != null) Collections.sort(avail50, openFirst(new CompRecruitCost()));
-        Collections.sort(availQBs, openFirst(new CompRecruitCost()));
-        Collections.sort(availRBs, openFirst(new CompRecruitCost()));
-        Collections.sort(availWRs, openFirst(new CompRecruitCost()));
-        Collections.sort(availTEs, openFirst(new CompRecruitCost()));
-        Collections.sort(availOLs, openFirst(new CompRecruitCost()));
-        Collections.sort(availKs, openFirst(new CompRecruitCost()));
-        Collections.sort(availDLs, openFirst(new CompRecruitCost()));
-        Collections.sort(availLBs, openFirst(new CompRecruitCost()));
-        Collections.sort(availCBs, openFirst(new CompRecruitCost()));
-        Collections.sort(availSs, openFirst(new CompRecruitCost()));
-        Collections.sort(west, openFirst(new CompRecruitCost()));
-        Collections.sort(midwest, openFirst(new CompRecruitCost()));
-        Collections.sort(central, openFirst(new CompRecruitCost()));
-        Collections.sort(east, openFirst(new CompRecruitCost()));
-        Collections.sort(south, openFirst(new CompRecruitCost()));
     }
 
     public int projectedRosterSize() {
@@ -378,16 +215,12 @@ public final class RecruitingSessionData {
      * walk-ons whatever the roster size, so they count against the cap here.
      */
     int spotsStillNeededAfter(RecruitingPlayerRecord recruit) {
-        String pos = recruit != null ? recruit.position() : "";
-        int[] counts = {teamQBs.size(), teamRBs.size(), teamWRs.size(), teamTEs.size(), teamOLs.size(),
-                teamKs.size(), teamDLs.size(), teamLBs.size(), teamCBs.size(), teamSs.size()};
-        String[] names = {"QB", "RB", "WR", "TE", "OL", "K", "DL", "LB", "CB", "S"};
-        int short_ = 0;
-        for (int i = 0; i < names.length; i++) {
-            int have = counts[i] + (names[i].equals(pos) ? 1 : 0);
-            short_ += Math.max(0, simulation.RosterRules.minForPosition(names[i]) - have);
+        int needed = 0;
+        for (String position : simulation.Team.RECRUIT_POSITIONS) {
+            int have = teamAt(position).size() + (recruit != null && position.equals(recruit.position()) ? 1 : 0);
+            needed += Math.max(0, simulation.RosterRules.minForPosition(position) - have);
         }
-        return short_;
+        return needed;
     }
 
     /**
@@ -406,17 +239,16 @@ public final class RecruitingSessionData {
             return "Roster is full (" + projectedRosterSize() + "/" + max + ")";
         }
         if (recruit.cost() > recruitingBudget) {
-            return "Recruit cost $" + recruit.cost() + " exceeds remaining budget $" + recruitingBudget;
+            return "He costs $" + recruit.cost() + " and you have $" + recruitingBudget;
         }
         int reserved = spotsStillNeededAfter(recruit);
         if (projectedRosterSize() + 1 + reserved > max) {
-            return "The last " + (max - projectedRosterSize()) + " roster spot(s) are needed for positions below "
-                    + "their minimum (" + RecruitingPresentation.shortPositionsSummary(this) + ")";
+            return "The spots left are needed at thin positions ("+ new RecruitingBoard(this).shortPositions() + ")";
         }
         return null;
     }
 
-    public void recruitPlayer(RecruitingPlayerRecord recruit, boolean autoFilter, double recruitOffBoardChance) {
+    public void recruitPlayer(RecruitingPlayerRecord recruit) {
         String elsewhere = committedTo(recruit);
         if (elsewhere != null) {
             throw new IllegalStateException(recruit.name() + " has committed to " + elsewhere);
@@ -434,167 +266,41 @@ public final class RecruitingSessionData {
                     "Recruit cost $" + cost + " exceeds remaining budget $" + recruitingBudget);
         }
         recruitingBudget -= cost;
-        removeRecruitFromBoards(recruit);
+        availAll.remove(recruit);
         playersRecruited.add(recruit);
 
-        addToTeamPositionList(recruit.position(), recruit);
+        teamAt(recruit.position()).add(recruit);
         sortTeamByOverall();
 
-        if (autoFilter) {
-            removeUnaffordableRecruits();
-        }
         if (sharedPool) {
             // Rivals sign prospects as signing day goes on: whoever's decision point
             // this signing reached commits elsewhere (no random disappearances).
             applyDecisions();
-        } else {
-            removeRandomRecruits(recruitOffBoardChance);
         }
     }
-
 
     public boolean scoutPlayer(RecruitingPlayerRecord recruit) {
         if (isScouted(recruit)) {
             return true;
         }
-        int base = Math.max(10, recruit.cost() / 10);
-        int talentDiscount = Math.min(8, coachTalent / 12);
-        int scoutCost = Math.max(5, base - talentDiscount);
+        int scoutCost = scoutCost(recruit);
         if (recruitingBudget < scoutCost) {
             return false;
         }
 
         recruitingBudget -= scoutCost;
-        markScoutedEverywhere(recruit);
+        scouted.add(recruit);
         return true;
     }
 
-    /** Raw lines of the scouted prospects still on the board (for checkpoints). */
-    public List<String> scoutedRaws() {
-        List<String> raws = new ArrayList<>();
-        for (RecruitingPlayerRecord recruit : availAll) {
-            if (recruit != null && isScouted(recruit)) {
-                raws.add(recruit.raw());
-            }
-        }
-        return raws;
-    }
-
-    /** Marks prospects from a restored checkpoint as scouted again, without charging. */
-    public void restoreScouted(Iterable<String> raws) {
-        if (raws == null) {
-            return;
-        }
-        for (String raw : raws) {
-            if (raw == null || raw.trim().isEmpty()) {
-                continue;
-            }
-            RecruitingPlayerRecord key = RecruitingPlayerRecord.fromRecruitCsv(raw.trim());
-            for (RecruitingPlayerRecord recruit : new ArrayList<>(availAll)) {
-                if (recruit.equals(key)) {
-                    markScoutedEverywhere(recruit);
-                    break;
-                }
-            }
-        }
+    /** A tenth of his price, less what the head coach's recruiting skill saves. */
+    public int scoutCost(RecruitingPlayerRecord recruit) {
+        return Math.max(5, Math.max(10, recruit.cost() / 10) - Math.min(8, coachTalent / 12));
     }
 
     public boolean isScouted(RecruitingPlayerRecord recruit) {
-        String raw = recruit.raw();
-        return raw.endsWith(",T")
-                || scoutedRecruitKeys.contains(raw)
-                || scoutedRecruitKeys.contains(markRawScouted(raw));
+        return scouted.contains(recruit);
     }
-
-    private void markScoutedEverywhere(RecruitingPlayerRecord recruit) {
-        markScouted(availAll, recruit);
-        markScouted(avail50, recruit);
-        markScouted(west, recruit);
-        markScouted(midwest, recruit);
-        markScouted(central, recruit);
-        markScouted(east, recruit);
-        markScouted(south, recruit);
-        
-        // Position specific
-        String pos = recruit.position();
-        if (pos.equals("QB")) markScouted(availQBs, recruit);
-        else if (pos.equals("RB")) markScouted(availRBs, recruit);
-        else if (pos.equals("WR")) markScouted(availWRs, recruit);
-        else if (pos.equals("TE")) markScouted(availTEs, recruit);
-        else if (pos.equals("OL")) markScouted(availOLs, recruit);
-        else if (pos.equals("K")) markScouted(availKs, recruit);
-        else if (pos.equals("DL")) markScouted(availDLs, recruit);
-        else if (pos.equals("LB")) markScouted(availLBs, recruit);
-        else if (pos.equals("CB")) markScouted(availCBs, recruit);
-        else if (pos.equals("S")) markScouted(availSs, recruit);
-    }
-
-    private void markScouted(List<RecruitingPlayerRecord> list, RecruitingPlayerRecord recruit) {
-        for (int i = 0; i < list.size(); ++i) {
-            if (list.get(i).raw().equals(recruit.raw())) {
-                String scoutedRaw = markRawScouted(recruit.raw());
-                scoutedRecruitKeys.add(recruit.raw());
-                scoutedRecruitKeys.add(scoutedRaw);
-                if (!scoutedRaw.equals(recruit.raw())) {
-                    list.set(i, RecruitingPlayerRecord.fromRecruitCsv(scoutedRaw));
-                }
-                break;
-            }
-        }
-    }
-
-    private String markRawScouted(String raw) {
-        if (raw.endsWith(",F") || raw.endsWith(",T")) {
-            return raw.substring(0, raw.length() - 1) + "T";
-        }
-        return raw;
-    }
-
-
-    public void removeUnaffordableRecruits() {
-        removeUnaffordable(avail50);
-        removeUnaffordable(availAll);
-        removeUnaffordable(availQBs);
-        removeUnaffordable(availRBs);
-        removeUnaffordable(availWRs);
-        removeUnaffordable(availTEs);
-        removeUnaffordable(availOLs);
-        removeUnaffordable(availKs);
-        removeUnaffordable(availDLs);
-        removeUnaffordable(availLBs);
-        removeUnaffordable(availCBs);
-        removeUnaffordable(availSs);
-        removeUnaffordable(west);
-        removeUnaffordable(midwest);
-        removeUnaffordable(central);
-        removeUnaffordable(east);
-        removeUnaffordable(south);
-    }
-
-    private void removeUnaffordable(List<RecruitingPlayerRecord> list) {
-        int i = 0;
-        while (i < list.size()) {
-            if (list.get(i).cost() > recruitingBudget) {
-                list.remove(i);
-            } else {
-                i++;
-            }
-        }
-    }
-
-
-    public void removeRandomRecruits(double recruitOffBoardChance) {
-        ArrayList<RecruitingPlayerRecord> removeList = new ArrayList<>();
-        for (int i = 0; i < availAll.size(); i++) {
-            if (simulation.SimRandom.nextDouble() > recruitOffBoardChance) {
-                removeList.add(availAll.get(i));
-            }
-        }
-        for (RecruitingPlayerRecord recruit : removeList) {
-            removeRecruitFromBoards(recruit);
-        }
-    }
-
 
     private void addExistingPlayer(String playerCsv) {
         if (playerCsv.startsWith("HC,") || playerCsv.startsWith("OC,") || playerCsv.startsWith("DC,")) {
@@ -602,20 +308,15 @@ public final class RecruitingSessionData {
         }
         RecruitingPlayerRecord player = RecruitingPlayerRecord.fromRosterCsv(playerCsv);
         if (player.isGraduating()) {
-            playersGraduating.add(player);
             return;
         }
         teamPlayers.add(player);
-        addToTeamPositionList(player.position(), player);
+        teamAt(player.position()).add(player);
     }
-
-
 
     private RecruitingPlayerRecord addRecruit(String recruitCsv) {
         RecruitingPlayerRecord player = RecruitingPlayerRecord.fromRecruitCsv(recruitCsv);
         availAll.add(player);
-        addToRegionList(player.regionBucket(), player);
-        addToAvailablePositionList(player.position(), player);
         return player;
     }
 
@@ -667,15 +368,6 @@ public final class RecruitingSessionData {
         return Math.max(1, st.decisionPoint - playersRecruited.size());
     }
 
-    /** Board prospects already committed to another program. */
-    public int committedElsewhereCount() {
-        int n = 0;
-        for (RecruitingPlayerRecord r : availAll) {
-            if (isCommittedElsewhere(r)) n++;
-        }
-        return n;
-    }
-
     /** Prospects who committed to a rival while the user was signing, oldest first. */
     public List<RecruitingPlayerRecord> lostToRivals() {
         return Collections.unmodifiableList(lostToRivals);
@@ -684,18 +376,6 @@ public final class RecruitingSessionData {
     /** Prospects who committed to a rival on the user's last signing (for a notice). */
     public List<RecruitingPlayerRecord> lastDecisions() {
         return Collections.unmodifiableList(lastDecisions);
-    }
-
-    /**
-     * Open prospects before those committed elsewhere, each part in {@code order}:
-     * committed prospects stay listed (the user sees who went where) without
-     * pushing signable ones off the top of the board or out of the Top 50.
-     */
-    private java.util.Comparator<RecruitingPlayerRecord> openFirst(java.util.Comparator<RecruitingPlayerRecord> order) {
-        return (a, b) -> {
-            int c = Boolean.compare(isCommittedElsewhere(a), isCommittedElsewhere(b));
-            return c != 0 ? c : order.compare(a, b);
-        };
     }
 
     /** Commits every open prospect whose decision point the user's signings have reached. */
@@ -712,139 +392,65 @@ public final class RecruitingSessionData {
         lostToRivals.addAll(lastDecisions);
     }
 
-
-    private void addToRegionList(int regionBucket, RecruitingPlayerRecord recruit) {
-        if (regionBucket == 0) {
-            west.add(recruit);
-        } else if (regionBucket == 1) {
-            midwest.add(recruit);
-        } else if (regionBucket == 2) {
-            central.add(recruit);
-        } else if (regionBucket == 3) {
-            east.add(recruit);
-        } else if (regionBucket == 4) {
-            south.add(recruit);
+    /** The players at a position, the best first, with those signed among them. */
+    public List<RecruitingPlayerRecord> teamAt(String position) {
+        switch (position) {
+            case "QB": return teamQBs;
+            case "RB": return teamRBs;
+            case "WR": return teamWRs;
+            case "TE": return teamTEs;
+            case "OL": return teamOLs;
+            case "K": return teamKs;
+            case "DL": return teamDLs;
+            case "LB": return teamLBs;
+            case "CB": return teamCBs;
+            case "S": return teamSs;
+            default: return new ArrayList<>();
         }
     }
 
-    private void addToAvailablePositionList(String position, RecruitingPlayerRecord recruit) {
-        if (position.equals("QB")) {
-            availQBs.add(recruit);
-        } else if (position.equals("RB")) {
-            availRBs.add(recruit);
-        } else if (position.equals("WR")) {
-            availWRs.add(recruit);
-        } else if (position.equals("TE")) {
-            availTEs.add(recruit);
-        } else if (position.equals("OL")) {
-            availOLs.add(recruit);
-        } else if (position.equals("K")) {
-            availKs.add(recruit);
-        } else if (position.equals("DL")) {
-            availDLs.add(recruit);
-        } else if (position.equals("LB")) {
-            availLBs.add(recruit);
-        } else if (position.equals("CB")) {
-            availCBs.add(recruit);
-        } else if (position.equals("S")) {
-            availSs.add(recruit);
-        }
+    private void sortTeamByOverall() {
+        for (String position : simulation.Team.RECRUIT_POSITIONS) Collections.sort(teamAt(position), new CompRecruitTeamRosterOvr());
     }
 
+    // ------------------------------------------------------------------
+    // Progress: what was signed and scouted so far, for a later visit
+    // ------------------------------------------------------------------
 
-    private void addToTeamPositionList(String position, RecruitingPlayerRecord player) {
-        if (position.equals("QB")) {
-            teamQBs.add(player);
-        } else if (position.equals("RB")) {
-            teamRBs.add(player);
-        } else if (position.equals("WR")) {
-            teamWRs.add(player);
-        } else if (position.equals("TE")) {
-            teamTEs.add(player);
-        } else if (position.equals("OL")) {
-            teamOLs.add(player);
-        } else if (position.equals("K")) {
-            teamKs.add(player);
-        } else if (position.equals("DL")) {
-            teamDLs.add(player);
-        } else if (position.equals("LB")) {
-            teamLBs.add(player);
-        } else if (position.equals("CB")) {
-            teamCBs.add(player);
-        } else if (position.equals("S")) {
-            teamSs.add(player);
-        }
+    private static final String BOARD = "board ";
+    private static final String BUDGET = "budget ";
+    private static final String SIGNED = "signed ";
+    private static final String SCOUTED = "scouted ";
+
+    /** Everything done on this board so far, for {@link #restoreProgress}. */
+    public String progress() {
+        StringBuilder sb = new StringBuilder(BOARD).append(boardKey).append('\n').append(BUDGET).append(recruitingBudget).append('\n');
+        for (RecruitingPlayerRecord r : playersRecruited) sb.append(SIGNED).append(r.listKey()).append('\n');
+        for (RecruitingPlayerRecord r : scouted) sb.append(SCOUTED).append(r.listKey()).append('\n');
+        return sb.toString();
     }
 
-
-    private void removeRecruitFromBoards(RecruitingPlayerRecord recruit) {
-        availAll.remove(recruit);
-        avail50.remove(recruit);
-        west.remove(recruit);
-        midwest.remove(recruit);
-        central.remove(recruit);
-        east.remove(recruit);
-        south.remove(recruit);
-        availQBs.remove(recruit);
-        availRBs.remove(recruit);
-        availWRs.remove(recruit);
-        availTEs.remove(recruit);
-        availKs.remove(recruit);
-        availOLs.remove(recruit);
-        availDLs.remove(recruit);
-        availLBs.remove(recruit);
-        availCBs.remove(recruit);
-        availSs.remove(recruit);
+    /** Whether {@code progress} was made on this same board. */
+    public boolean canRestore(String progress) {
+        return progress != null && progress.startsWith(BOARD + boardKey + "\n");
     }
 
-
-
-
-    public void sortBoardsByGrade() {
-        Collections.sort(availAll, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(west, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(midwest, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(central, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(east, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(south, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(availQBs, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(availRBs, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(availWRs, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(availTEs, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(availOLs, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(availKs, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(availDLs, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(availLBs, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(availCBs, openFirst(new CompRecruitScoutGrade()));
-        Collections.sort(availSs, openFirst(new CompRecruitScoutGrade()));
-        if (avail50 != null) Collections.sort(avail50, openFirst(new CompRecruitScoutGrade()));
-    }
-
-    public void sortTeamByOverall() {
-        Collections.sort(teamQBs, new CompRecruitTeamRosterOvr());
-        Collections.sort(teamRBs, new CompRecruitTeamRosterOvr());
-        Collections.sort(teamWRs, new CompRecruitTeamRosterOvr());
-        Collections.sort(teamTEs, new CompRecruitTeamRosterOvr());
-        Collections.sort(teamOLs, new CompRecruitTeamRosterOvr());
-        Collections.sort(teamKs, new CompRecruitTeamRosterOvr());
-        Collections.sort(teamDLs, new CompRecruitTeamRosterOvr());
-        Collections.sort(teamLBs, new CompRecruitTeamRosterOvr());
-        Collections.sort(teamCBs, new CompRecruitTeamRosterOvr());
-        Collections.sort(teamSs, new CompRecruitTeamRosterOvr());
-    }
-
-    public void rebuildTopProspects() {
-        avail50.clear();
-        int added = 0;
-        for (RecruitingPlayerRecord recruit : availAll) {
-            if (!recruit.position().equals("K")) {
-                avail50.add(recruit);
-                added++;
-            }
-            if (added >= 50) {
-                break;
+    /** Signs and scouts the same players again, on a board just opened. Progress on another board changes nothing. */
+    public void restoreProgress(String progress) {
+        if (!canRestore(progress)) return;
+        Map<String, RecruitingPlayerRecord> byKey = new HashMap<>();
+        for (RecruitingPlayerRecord r : availAll) byKey.put(r.listKey(), r);
+        for (String line : progress.split("\n")) {
+            if (line.startsWith(SCOUTED)) {
+                RecruitingPlayerRecord r = byKey.get(line.substring(SCOUTED.length()));
+                if (r != null) scouted.add(r);
+            } else if (line.startsWith(SIGNED)) {
+                RecruitingPlayerRecord r = byKey.get(line.substring(SIGNED.length()));
+                if (r != null && signingBlockReason(r) == null) recruitPlayer(r);
             }
         }
+        for (String line : progress.split("\n")) {
+            if (line.startsWith(BUDGET)) recruitingBudget = parsePositiveIntLoose(line, recruitingBudget);
+        }
     }
-
 }

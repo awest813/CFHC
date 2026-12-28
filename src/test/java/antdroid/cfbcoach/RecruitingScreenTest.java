@@ -1,12 +1,16 @@
 package antdroid.cfbcoach;
 
+import android.app.Dialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.Spinner;
 import android.widget.TextView;
 
+import androidx.appcompat.app.AlertDialog;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -15,11 +19,10 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.List;
 
 import antdroid.cfbcoach.recruiting.RecruitingActivity;
 import recruiting.RecruitingPlayerRecord;
@@ -37,9 +40,8 @@ import simulation.Team;
 import static org.junit.Assert.*;
 
 /**
- * The recruiting board on the shared national pool: prospects who committed to
- * another program in the early signing wave are listed, marked with their new
- * school, and cannot be signed; open prospects still can.
+ * Signing day on the phone: the board on the shared national pool, a prospect's
+ * report, the class page, and coming back after Android closed the app.
  */
 @RunWith(AndroidJUnit4.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -73,30 +75,58 @@ public class RecruitingScreenTest {
     }
 
     @Test
-    public void board_rendersInBothThemes() throws Exception {
+    public void aSigningDay_dark() throws Exception {
+        signingDay(0, "recruiting_dark");
+    }
+
+    @Test
+    public void aSigningDay_light() throws Exception {
+        signingDay(1, "recruiting_light");
+    }
+
+    private static void signingDay(int theme, String tag) throws Exception {
         Context context = ApplicationProvider.getApplicationContext();
-        String payload = gatePayload();
-        for (int theme : new int[]{0, 1}) {
-            Intent intent = GameNavigation.createRecruitingIntent(context, payload, theme);
-            try (ActivityScenario<RecruitingActivity> scenario = ActivityScenario.launch(intent)) {
-                scenario.onActivity(activity -> {
-                    try {
-                        ShadowLooper.idleMainLooper();
-                        String tag = "recruiting_" + (theme == 1 ? "light" : "dark");
-                        Screenshots.capture(activity.getWindow().getDecorView(), tag + "_board");
-                        // One prospect's expanded card (ratings, offer button), drawn on its own.
-                        RecruitingActivity.ExpandableListAdapterRecruiting adapter = field(activity, "expListAdapter");
-                        ViewGroup parent = activity.findViewById(R.id.recruitExpandList);
-                        View card = adapter.getChildView(0, 0, true, null, parent);
-                        card.measure(View.MeasureSpec.makeMeasureSpec(parent.getWidth() > 0 ? parent.getWidth() : 1233,
-                                View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-                        card.layout(0, 0, card.getMeasuredWidth(), card.getMeasuredHeight());
-                        Screenshots.capture(card, tag + "_card");
-                    } catch (Exception e) {
-                        throw new AssertionError(e);
-                    }
-                });
-            }
+        Intent intent = GameNavigation.createRecruitingIntent(context, gatePayload(), theme);
+        String[] left = new String[1];
+        try (ActivityScenario<RecruitingActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                RecruitingSessionData session = session(activity);
+                draw(activity, tag + "_board");
+                assertEquals("the budget shows before anything is spent",
+                        activity.getString(R.string.rec_money, session.recruitingBudget), text(activity, R.id.textRecBudget));
+
+                // Tapping a row opens his report under it; scouting keeps it open.
+                int open = rowWhere(activity, session, false);
+                RecruitingPlayerRecord target = tapRow(activity, open);
+                draw(activity, tag + "_report");
+                int budget = session.recruitingBudget;
+                button(activity, open + 1, R.id.buttonScoutPlayer).performClick();
+                assertTrue(session.isScouted(target));
+                assertEquals(budget - session.scoutCost(target), session.recruitingBudget);
+                draw(activity, tag + "_scouted");
+                assertFalse("scouted once", button(activity, open + 1, R.id.buttonScoutPlayer).isEnabled());
+
+                button(activity, open + 1, R.id.buttonRecruitPlayer).performClick();
+                press(tag + "_sign", DialogInterface.BUTTON_POSITIVE);
+                assertTrue(session.playersRecruited.contains(target));
+                assertEquals("1", text(activity, R.id.textRecSigned));
+
+                activity.findViewById(R.id.buttonRecRoster).performClick();
+                press(tag + "_class", DialogInterface.BUTTON_POSITIVE);
+                left[0] = session.progress();
+            });
+            scenario.recreate();
+            scenario.onActivity(activity -> assertEquals("nothing is lost when Android rebuilds the screen",
+                    left[0], session(activity).progress()));
+        }
+        // The app was closed and the save opened again.
+        try (ActivityScenario<RecruitingActivity> scenario = ActivityScenario.launch(intent)) {
+            scenario.onActivity(activity -> {
+                assertTrue(session(activity).playersRecruited.isEmpty());
+                press(tag + "_resume", DialogInterface.BUTTON_POSITIVE);
+                assertEquals(left[0], session(activity).progress());
+                assertEquals("1", text(activity, R.id.textRecSigned));
+            });
         }
     }
 
@@ -106,73 +136,118 @@ public class RecruitingScreenTest {
         Intent intent = GameNavigation.createRecruitingIntent(context, gatePayload(), 0);
         try (ActivityScenario<RecruitingActivity> scenario = ActivityScenario.launch(intent)) {
             scenario.onActivity(activity -> {
-                try {
-                    ShadowLooper.idleMainLooper();
-                    RecruitingSessionData session = field(activity, "sessionData");
-                    assertTrue("the board is the national pool", session.isSharedPool());
-                    TextView status = activity.findViewById(R.id.textRecruitBoardStatus);
-                    assertTrue(status.getText().toString(), status.getText().toString().contains(" committed"));
+                RecruitingSessionData session = session(activity);
+                assertTrue("the board is the national pool", session.isSharedPool());
+                assertTrue(text(activity, R.id.textRecruitSummary), text(activity, R.id.textRecruitSummary).contains(" committed early"));
+                ((Spinner) activity.findViewById(R.id.spinnerRec)).setSelection(1); // everyone
+                draw(activity, null);
 
-                    int committed = indexWhere(activity.players, session, true);
-                    if (committed < 0) {
-                        // Top 50 had none: look at every prospect.
-                        Method set = RecruitingActivity.class.getDeclaredMethod("setPlayerList", int.class, String.class);
-                        set.setAccessible(true);
-                        set.invoke(activity, 1, "All Players");
-                        committed = indexWhere(activity.players, session, true);
-                    }
-                    assertTrue("the board lists prospects committed elsewhere", committed >= 0);
-                    RecruitingPlayerRecord gone = activity.players.get(committed);
-                    String school = session.committedTo(gone);
-
-                    RecruitingActivity.ExpandableListAdapterRecruiting adapter = field(activity, "expListAdapter");
-                    ViewGroup parent = activity.findViewById(R.id.recruitExpandList);
-                    View row = adapter.getGroupView(committed, true, null, parent);
-                    TextView right = row.findViewById(R.id.textRecruitRight);
-                    assertEquals("Committed: " + school, right.getText().toString());
-                    View card = adapter.getChildView(committed, 0, true, null, parent);
-                    Button sign = card.findViewById(R.id.buttonRecruitPlayer);
-                    assertFalse("a committed prospect can't be signed", sign.isEnabled());
-                    assertEquals(activity.getString(R.string.recruiting_button_committed_format, school),
-                            sign.getText().toString());
-                    TextView details = card.findViewById(R.id.textRecruitDetails);
-                    assertTrue(details.getText().toString().startsWith("Committed to " + school));
-
-                    // Even if asked directly, the session refuses.
-                    session.recruitingBudget = 1_000_000;
-                    activity.recruitPlayer(gone);
-                    assertTrue("nobody signed", session.playersRecruited.isEmpty());
-
-                    // An open prospect still signs.
-                    int open = indexWhere(activity.players, session, false);
-                    assertTrue(open >= 0);
-                    View openCard = adapter.getChildView(open, 0, true, null, parent);
-                    assertTrue(((Button) openCard.findViewById(R.id.buttonRecruitPlayer)).isEnabled());
-                    RecruitingPlayerRecord target = activity.players.get(open);
-                    if (session.signingBlockReason(target) == null) {
-                        activity.recruitPlayer(target);
-                        assertTrue(session.playersRecruited.contains(target));
-                    }
-                    ShadowLooper.idleMainLooper();
-                    Screenshots.capture(activity.getWindow().getDecorView(), "recruiting_shared_pool");
-                } catch (Exception e) {
-                    throw new AssertionError(e);
-                }
+                int row = rowWhere(activity, session, true);
+                RecruitingPlayerRecord gone = tapRow(activity, row);
+                String school = session.committedTo(gone);
+                View report = holder(activity, row + 1);
+                assertEquals("Committed to " + school + ".",
+                        ((TextView) report.findViewById(R.id.recruitStatus)).getText().toString());
+                assertFalse(button(activity, row + 1, R.id.buttonScoutPlayer).isEnabled());
+                Button sign = button(activity, row + 1, R.id.buttonRecruitPlayer);
+                assertFalse("a committed prospect can't be signed", sign.isEnabled());
+                session.recruitingBudget = 1_000_000;
+                assertThrows(IllegalStateException.class, () -> session.recruitPlayer(gone));
+                assertTrue(session.playersRecruited.isEmpty());
             });
         }
     }
 
-    private static int indexWhere(List<RecruitingPlayerRecord> players, RecruitingSessionData s, boolean committed) {
-        for (int i = 0; i < players.size(); i++) {
-            if (s.isCommittedElsewhere(players.get(i)) == committed) return i;
+    // ---- helpers --------------------------------------------------------------------
+
+    private static RecyclerView list(RecruitingActivity activity) {
+        return activity.findViewById(R.id.recruitList);
+    }
+
+    private static int rowWhere(RecruitingActivity activity, RecruitingSessionData s, boolean committed) {
+        RecyclerView.Adapter<?> adapter = list(activity).getAdapter();
+        for (int i = 0; i < adapter.getItemCount(); i++) {
+            RecruitingPlayerRecord r = row(activity, i);
+            if (s.isCommittedElsewhere(r) == committed && (committed || s.signingBlockReason(r) == null)) return i;
         }
-        return -1;
+        throw new AssertionError("no such prospect listed");
+    }
+
+    private static RecruitingPlayerRecord row(RecruitingActivity activity, int i) {
+        java.util.List<recruiting.RecruitingBoard.Row> rows = field(field(activity, "prospects"), "rows");
+        return rows.get(i).recruit();
+    }
+
+    private static RecruitingPlayerRecord tapRow(RecruitingActivity activity, int i) {
+        RecruitingPlayerRecord r = row(activity, i);
+        holder(activity, i).performClick();
+        draw(activity, null);
+        return r;
+    }
+
+    private static View holder(RecruitingActivity activity, int position) {
+        RecyclerView list = list(activity);
+        if (list.findViewHolderForAdapterPosition(position) == null) list.scrollToPosition(position);
+        draw(activity, null);
+        return list.findViewHolderForAdapterPosition(position).itemView;
+    }
+
+    private static Button button(RecruitingActivity activity, int position, int id) {
+        return holder(activity, position).findViewById(id);
+    }
+
+    private static void press(String name, int which) {
+        ShadowLooper.idleMainLooper();
+        Dialog d = ShadowDialog.getLatestDialog();
+        assertTrue(name, d instanceof AlertDialog && d.isShowing());
+        View root = d.getWindow().getDecorView();
+        lay(root);
+        ShadowLooper.idleMainLooper();
+        lay(root);
+        capture(root, name);
+        ((AlertDialog) d).getButton(which).performClick();
+        ShadowLooper.idleMainLooper();
+    }
+
+    private static void draw(RecruitingActivity activity, String name) {
+        View root = activity.getWindow().getDecorView();
+        for (int i = 0; i < 2; i++) {
+            ShadowLooper.idleMainLooper();
+            lay(root);
+        }
+        if (name != null) capture(root, name);
+    }
+
+    private static void lay(View root) {
+        root.measure(View.MeasureSpec.makeMeasureSpec(1233, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2673, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 1233, 2673);
+    }
+
+    private static void capture(View view, String name) {
+        try {
+            Screenshots.capture(view, name);
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+    }
+
+    private static String text(RecruitingActivity activity, int id) {
+        return ((TextView) activity.findViewById(id)).getText().toString();
+    }
+
+    private static RecruitingSessionData session(RecruitingActivity activity) {
+        return field(activity, "session");
     }
 
     @SuppressWarnings("unchecked")
-    private static <T> T field(Object owner, String name) throws Exception {
-        Field f = owner.getClass().getDeclaredField(name);
-        f.setAccessible(true);
-        return (T) f.get(owner);
+    private static <T> T field(Object owner, String name) {
+        try {
+            Field f = owner.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            return (T) f.get(owner);
+        } catch (ReflectiveOperationException e) {
+            throw new AssertionError(e);
+        }
     }
 }

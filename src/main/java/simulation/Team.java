@@ -4213,17 +4213,6 @@ public class Team {
         }
     }
 
-    public String[] getGradPlayersList() {
-        String[] playersLeavingList = new String[playersLeaving.size() + playersTransferring.size()];
-        for (int i = 0; i < playersTransferring.size(); ++i) {
-            playersLeavingList[i] = playersTransferring.get(i).getPosNameYrOvrPotTra_Str();
-        }
-        for (int i = 0; i < playersLeaving.size(); ++i) {
-            playersLeavingList[i + playersTransferring.size()] = playersLeaving.get(i).getGraduatingPlayerInfo();
-        }
-        return playersLeavingList;
-    }
-
     //Set Starters
     //Adds a Game Start to each Starter
     public void addGamePlayedPlayers() {

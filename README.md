@@ -224,7 +224,7 @@ Use formats aligned with the bundled sample universes, then **Import** from the 
 <details>
 <summary><strong>What does the desktop build support?</strong></summary>
 
-New career wizard, load/save (`.cfb` / `.sav` / `.txt`), week-by-week and bulk season advance, docked recruiting with disk checkpoints, transfer summaries, redshirts, depth chart/playbook, CSV coach/roster import, and league export. Requires **Java 17+**. Run `java -jar CFHC-desktop-1.5.jar`. Some Android-only UI flows remain more complete on mobile.
+New career wizard, load/save (`.cfb` / `.sav` / `.txt`), week-by-week and bulk season advance, docked recruiting saved with the league, transfer summaries, redshirts, depth chart/playbook, CSV coach/roster import, and league export. Requires **Java 17+**. Run `java -jar CFHC-desktop-1.5.jar`. Some Android-only UI flows remain more complete on mobile.
 </details>
 
 ---

@@ -44,6 +44,9 @@ public class DesktopUiBridge implements GameUiBridge {
     public DesktopUiBridge(JFrame owner, League league) {
         this.owner = owner;
         this.league = league;
+        // A league saved on signing day opens on signing day.
+        this.awaitingDockedRecruiting = league != null && league.recruitingPhaseActive
+                && SimulationFacade.needsUserRecruiting(league);
     }
 
     /**

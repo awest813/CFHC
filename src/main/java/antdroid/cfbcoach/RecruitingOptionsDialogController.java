@@ -1,118 +1,69 @@
 package antdroid.cfbcoach;
 
-import androidx.appcompat.app.AlertDialog;
-import android.widget.ArrayAdapter;
-import android.widget.Spinner;
+import java.util.ArrayList;
+import java.util.List;
 
+import simulation.DraftBoard;
 import simulation.League;
+import simulation.RecruitClasses;
 import simulation.Team;
-import ui.MockDraft;
-import ui.StatsRowAdapter;
+import ui.LineList;
 
-/**
- * MainActivity-side recruiting dialogs (pre-board handoff and class rankings).
- * Distinct from {@code antdroid.cfbcoach.recruiting.RecruitingDialogController},
- * which serves the in-board RecruitingActivity flows.
- */
+/** The pages around signing day: who left, the pro draft, and the nation's classes once everyone has signed. */
 public final class RecruitingOptionsDialogController {
     private RecruitingOptionsDialogController() {}
 
-    public static void showBeginRecruiting(MainActivity activity, Team userTeam, League simLeague,
-                                            String playerInfo, Runnable onRecruiting,
-                                            Runnable onSave) {
-        AlertDialog.Builder builder = Dialogs.builder(activity);
-        builder.setTitle(userTeam.getAbbr() + " Players Leaving")
-                .setPositiveButton("Recruiting", (dialog, which) -> {
-                    if (onRecruiting != null) onRecruiting.run();
-                })
-                .setNegativeButton(R.string.action_back, (dialog, which) -> {})
-                .setNeutralButton("Save", (dialog, which) -> {
-                    if (onSave != null) onSave.run();
-                })
-                .setView(activity.getLayoutInflater().inflate(R.layout.team_rankings_dialog, null, false));
-        AlertDialog dialog = builder.create();
-        dialog.setCancelable(false);
-        activity.showImmersive(dialog);
-        PlatformUiHelper.bindRankingsDialogShell(dialog, "Recruiting Launch",
-                activity.getString(R.string.dlg_recruit_launch_subtitle));
-
-        String[] spinnerSelection = {
-                activity.getString(R.string.dlg_draft_players_leaving),
-                activity.getString(R.string.dlg_draft_board)
-        };
-        Spinner spinner = dialog.findViewById(R.id.spinnerTeamRankings);
-        PlatformUiHelper.avoidSpinnerDropdownFocus(spinner);
-        ArrayAdapter<String> spinnerAdapter = new ArrayAdapter<>(activity,
-                android.R.layout.simple_spinner_item, spinnerSelection);
-        spinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        spinner.setAdapter(spinnerAdapter);
-
-        final androidx.recyclerview.widget.RecyclerView playerList = dialog.findViewById(R.id.listViewTeamRankings);
-        final StatsRowAdapter playerStatsAdapter =
-                new StatsRowAdapter(activity, userTeam.getGradPlayersList());
-        String[] draftBoard = simLeague.getMockDraftPlayersList();
-        if (draftBoard == null || draftBoard.length == 0) {
-            draftBoard = new String[]{activity.getString(R.string.dlg_draft_empty)};
-        }
-        final MockDraft mockDraftAdapter =
-                new MockDraft(activity, draftBoard, userTeam.getName());
-        ui.RecyclerLists.setAdapter(playerList, playerStatsAdapter);
-
-        spinner.setOnItemSelectedListener(
-                new android.widget.AdapterView.OnItemSelectedListener() {
-                    public void onItemSelected(android.widget.AdapterView<?> parent,
-                                               android.view.View view, int position, long id) {
-                        if (position == 0) {
-                            ui.RecyclerLists.setAdapter(playerList, playerStatsAdapter);
-                        } else {
-                            ui.RecyclerLists.setAdapter(playerList, mockDraftAdapter);
-                        }
-                    }
-                    public void onNothingSelected(android.widget.AdapterView<?> parent) {}
-                });
+    static void showBeginRecruiting(MainActivity activity, Team team, League league, Runnable onRecruiting, Runnable onSave) {
+        new LinesDialog(activity, activity.getString(R.string.rec_open_title))
+                .subtitle(activity.getString(R.string.rec_open_subtitle))
+                .page(activity.getString(R.string.rec_page_left), () -> departures(activity, team, league))
+                .page(DraftBoard.title(league), () -> draft(activity, league))
+                .positive(R.string.rec_open_board, onRecruiting)
+                .negative(R.string.action_back, () -> { })
+                .neutral(R.string.rec_save, onSave)
+                .show();
     }
 
-    public static void showRecruitingClassRankings(MainActivity activity, League simLeague,
-                                                    Team userTeam, Runnable onContinue) {
-        AlertDialog.Builder builder = Dialogs.builder(activity);
-        builder.setCancelable(false);
-        builder.setTitle("Recruiting Class Rankings")
-                .setPositiveButton(R.string.action_ok, (dialog, which) -> {
-                    if (onContinue != null) onContinue.run();
-                })
-                .setView(activity.getLayoutInflater().inflate(R.layout.simple_list_dialog, null, false));
-        AlertDialog dialog = builder.create();
-        dialog.setCancelable(false);
-        activity.showImmersive(dialog);
-        PlatformUiHelper.bindSimpleListDialogShell(dialog, "Recruiting Class Rankings",
-                activity.getString(R.string.dlg_recruit_class_subtitle));
-
-        androidx.recyclerview.widget.RecyclerView rankingsList = dialog.findViewById(R.id.listViewDialog);
-        ui.RecyclerLists.setAdapter(rankingsList, new ui.TeamRankingsList(activity,
-                simLeague.getTeamRankingsStr(17), userTeam.getName()));
+    static void showClasses(MainActivity activity, League league, Team team, Runnable onClose) {
+        new LinesDialog(activity, activity.getString(R.string.rec_classes_title))
+                .subtitle(activity.getString(R.string.rec_classes_subtitle))
+                .page("", () -> classes(activity, league, team))
+                .onClose(onClose)
+                .show();
     }
 
-    /** Mock draft board from the drawer, any time of year (desktop parity: View → Mock Draft). */
-    public static void showMockDraft(MainActivity activity, League simLeague, Team userTeam) {
-        AlertDialog dialog = Dialogs.builder(activity)
-                .setPositiveButton(R.string.action_ok, null)
-                .setView(activity.getLayoutInflater().inflate(R.layout.simple_list_dialog, null, false))
-                .create();
-        activity.showImmersive(dialog);
-        PlatformUiHelper.bindSimpleListDialogShell(dialog, activity.getString(R.string.dlg_draft_board),
-                activity.getString(R.string.dlg_mock_draft_subtitle));
-        String[] board;
-        try {
-            board = simLeague.getMockDraftPlayersList();
-        } catch (RuntimeException ex) {
-            simulation.PlatformLog.e("MockDraft", "Error building mock draft", ex);
-            board = null;
+    static void showDraft(MainActivity activity, League league) {
+        new LinesDialog(activity, DraftBoard.title(league)).subtitle(DraftBoard.subtitle(league))
+                .page("", () -> draft(activity, league)).show();
+    }
+
+    private static List<LineList.Line> departures(MainActivity activity, Team team, League league) {
+        List<LineList.Line> lines = new ArrayList<>();
+        for (DraftBoard.Departure d : DraftBoard.departures(team, league)) {
+            lines.add(new LineList.Line(d.player().position, d.player().name, d.where(), String.valueOf(d.player().ratOvr),
+                    false, false, () -> activity.openPlayerProfile(d.player())));
         }
-        if (board == null || board.length == 0) {
-            board = new String[]{activity.getString(R.string.dlg_draft_empty)};
+        if (lines.isEmpty()) lines.add(LineList.Line.note(activity.getString(R.string.rec_nobody_left)));
+        return lines;
+    }
+
+    private static List<LineList.Line> draft(MainActivity activity, League league) {
+        List<LineList.Line> lines = new ArrayList<>();
+        for (DraftBoard.Pick pick : DraftBoard.picks(league)) {
+            if (pick.number() == 1) lines.add(LineList.Line.header(activity.getString(R.string.rec_draft_round, pick.round())));
+            lines.add(new LineList.Line(String.valueOf(pick.number()), pick.player().name, pick.about(), pick.club(),
+                    pick.player().team == league.userTeam, false, () -> activity.openPlayerProfile(pick.player())));
         }
-        androidx.recyclerview.widget.RecyclerView list = dialog.findViewById(R.id.listViewDialog);
-        ui.RecyclerLists.setAdapter(list, new MockDraft(activity, board, userTeam != null ? userTeam.getName() : ""));
+        if (lines.isEmpty()) lines.add(LineList.Line.note(activity.getString(R.string.rec_draft_empty)));
+        return lines;
+    }
+
+    private static List<LineList.Line> classes(MainActivity activity, League league, Team team) {
+        List<LineList.Line> lines = new ArrayList<>();
+        for (RecruitClasses.Row r : RecruitClasses.of(league)) {
+            lines.add(new LineList.Line(String.valueOf(r.rank()), r.team().getName(), r.about(), String.valueOf(r.score()),
+                    r.team() == team, false, r.best() == null ? null : () -> activity.openPlayerProfile(r.best())));
+        }
+        return lines;
     }
 }
-

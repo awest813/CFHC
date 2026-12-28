@@ -44,8 +44,8 @@ import positions.Player;
  * {@link #boardFor}), committed ones marked and unsignable. Each top prospect
  * still open has a <em>rival</em> (his favourite program with room for him) and a
  * <em>decision point</em>: after that many user signings he commits to the rival
- * unless the user signed him first (one to three signings when he prefers the
- * rival, four to nine when he prefers the user). The board's cost for a prospect
+ * unless the user signed him first (one to seven signings when he prefers the
+ * rival, five to twelve when he prefers the user). The board's cost for a prospect
  * above the program's caliber carries a premium ({@link #userCostFactor}).
  *
  * <p><b>Late wave.</b> After the user signs: decided prospects join their rivals,
@@ -445,8 +445,8 @@ public final class RecruitPool {
                 p.rival = rival;
                 boolean prefersRival = interest(p, rival, remainingNeedAt(rival, pos))
                         >= interest(p, user, userNeeds[pos]);
-                int roll = (int) (draw(p.id, 0xDEC1DEL) * (prefersRival ? 3 : 6));
-                p.decisionPoint = prefersRival ? 1 + roll : 4 + roll;
+                int roll = (int) (draw(p.id, 0xDEC1DEL) * (prefersRival ? 7 : 8));
+                p.decisionPoint = prefersRival ? 1 + roll : 5 + roll;
             }
         }
         stage = Stage.OPEN;

@@ -3,14 +3,11 @@ package desktop;
 import org.junit.Before;
 import org.junit.Test;
 import positions.Player;
-import recruiting.RecruitingController;
 import recruiting.RecruitingPlayerRecord;
 import recruiting.RecruitingSessionData;
 import simulation.CoachSkills;
-import simulation.GameFlowManager;
 import simulation.GameUiBridge;
 import simulation.League;
-import simulation.LeagueLaunchCoordinator;
 import simulation.PlatformResourceProvider;
 import simulation.SeasonController;
 import simulation.SimulationFacade;
@@ -97,11 +94,9 @@ public class DesktopNewCoachSystemsTest {
     private void exerciseRecruitingOptions() {
         league.recruitPlayers();
 
-        CapturingFlow flow = new CapturingFlow();
         RecruitingSessionData session = SimulationFacade.prepareRecruitingSession(userTeam);
         assertFalse("A generated recruiting board should have available players", session.availAll.isEmpty());
 
-        RecruitingController controller = new RecruitingController(session, flow);
         // The board is the national pool: rivals' early commits are listed but can't be signed.
         RecruitingPlayerRecord initialTarget = null;
         for (RecruitingPlayerRecord r : session.availAll) {
@@ -114,24 +109,24 @@ public class DesktopNewCoachSystemsTest {
         session.recruitingBudget = Math.max(session.recruitingBudget, initialTarget.cost() + 200);
 
         int budgetBeforeScout = session.recruitingBudget;
-        assertTrue(controller.scoutPlayer(initialTarget));
+        assertTrue(session.scoutPlayer(initialTarget));
         RecruitingPlayerRecord scoutedTarget = session.availAll.get(session.availAll.indexOf(initialTarget));
         assertTrue("Scouting should spend some budget", session.recruitingBudget < budgetBeforeScout);
         assertTrue("Scouting should mark portable recruit records in-session",
                 session.isScouted(scoutedTarget));
         int budgetAfterScout = session.recruitingBudget;
-        assertTrue(controller.scoutPlayer(scoutedTarget));
+        assertTrue(session.scoutPlayer(scoutedTarget));
         assertEquals("Scouting the same portable recruit twice should not charge twice",
                 budgetAfterScout, session.recruitingBudget);
 
         int rosterBefore = userTeam.getAllPlayers().size();
         session.recruitingBudget = Math.max(session.recruitingBudget, scoutedTarget.cost() + 200);
-        controller.recruitPlayer(scoutedTarget, false);
-        controller.finishRecruiting();
+        session.recruitPlayer(scoutedTarget);
+        String signings = session.buildRecruitsSaveData();
 
         assertEquals(1, session.playersRecruited.size());
-        assertTrue(flow.finishedRecruitingData.contains("END_RECRUITS"));
-        userTeam.recruitPlayersFromStr(flow.finishedRecruitingData);
+        assertTrue(signings.contains("END_RECRUITS"));
+        userTeam.recruitPlayersFromStr(signings);
         league.updateTeamTalentRatings();
         assertTrue("Signed recruit should apply to the user roster",
                 userTeam.getAllPlayers().size() > rosterBefore);
@@ -255,17 +250,5 @@ public class DesktopNewCoachSystemsTest {
             league.applyRecruitingSignings("");
             recruitingComplete = true;
         }
-    }
-
-    private static final class CapturingFlow implements GameFlowManager {
-        private String finishedRecruitingData = "";
-
-        @Override public void startNewGame(LeagueLaunchCoordinator.LaunchRequest.PrestigeMode prestigeMode, String userTeamName) {}
-        @Override public void loadGame(String saveData) {}
-        @Override public void importSave(String userTeamName) {}
-        @Override public void finishRecruiting(String recruitsStr) { finishedRecruitingData = recruitsStr; }
-        @Override public void startRecruiting(String userTeamInfo) {}
-        @Override public void showNotification(String title, String message) {}
-        @Override public void returnToMainHub() {}
     }
 }

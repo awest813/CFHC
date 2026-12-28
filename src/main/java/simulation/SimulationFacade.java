@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.io.InputStream;
 
 import positions.Player;
-import recruiting.RecruitingController;
 import recruiting.RecruitingSessionData;
 import staff.HeadCoach;
 
@@ -300,10 +299,6 @@ public final class SimulationFacade {
             throw new IllegalStateException("League has no user team for recruiting");
         }
         return prepareRecruitingSession(userTeam);
-    }
-
-    public RecruitingController createRecruitingController() {
-        return new RecruitingController(prepareRecruitingSession(), flowManager);
     }
 
     public void completeRecruiting(String recruitsData) {

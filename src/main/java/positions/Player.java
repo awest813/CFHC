@@ -1319,7 +1319,19 @@ public class Player {
     }
 
     public String getHomeState(int region) {
-        return team.league.states[region];
+        return stateName(region);
+    }
+
+    /** Ten states to a region: West, Midwest, Central, East, South. */
+    private static final String[] STATES = {
+            "AK", "AZ", "CA", "HI", "ID", "MT", "NV", "OR", "UT", "WA",
+            "CO", "KS", "MO", "NE", "NM", "ND", "OK", "SD", "TX", "WY",
+            "IL", "IN", "IA", "KY", "MD", "MI", "MN", "OH", "TN", "WI",
+            "CT", "DE", "ME", "MA", "NH", "NJ", "NY", "PA", "RI", "VT",
+            "AL", "AR", "FL", "GA", "LA", "MS", "NC", "SC", "VA", "WV"};
+
+    public static String stateName(int state) {
+        return state >= 0 && state < STATES.length ? STATES[state] : "Unknown";
     }
 
 
@@ -1403,14 +1415,6 @@ public class Player {
         return potentialShown() ? "potential " + getPotRating(headCoachTalent()) : "";
     }
 
-    public String getPosNameYrOvrPotTra_Str() {
-        return position + " " + name + " [" + getYrStr() + "]>" + "Ovr: " + ratOvr + " [Transfer]";
-    }
-
-    public String getGraduatingPlayerInfo() {
-        return position + " " + name + " [" + getYrStr() + "]>" + "Ovr: " + ratOvr;
-    }
-
     public String getPosNameYrOvrPot_OneLine() {
         if (injury != null) {
             return position + " " + getInitialName() + " [" + getYrStr() + "]  Ovr: " + ratOvr + " " + injury.toString();
@@ -1422,11 +1426,6 @@ public class Player {
         return team.getName() + ": " + position + " " + name + " [" + getYrStr() + "] Ovr: " + ratOvr;
     }
 
-
-    public String getMockDraftStr(int round, int selection, String nflTeam) {
-        return "Round " + round + ", Pick " + selection + " : " + nflTeam + "\n" + position + " " + name + "\n" + getFullYrStr()
-                + ">\n" + team.getName() + "\n" + "Overall: " + ratOvr;
-    }
 
     public ArrayList<String> getDetailAllStatsList() {
         return null;

@@ -2,129 +2,58 @@ package desktop;
 
 import recruiting.RecruitingSessionData;
 import simulation.League;
+import simulation.LeagueSaveStorage;
 import simulation.PlatformLog;
 import simulation.SimulationFacade;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 
 /**
- * Owns docked recruiting session state and sidecar checkpoint I/O for the desktop shell.
+ * The open recruiting board on signing day. Its progress is kept in a file beside the league save
+ * and written with it, so the two always tell the same story.
  */
 final class DesktopRecruitingSessionStore {
     private static final String TAG = "DesktopRecruitingSessionStore";
 
     private RecruitingSessionData session;
-    private String boardPayload;
 
+    /** The open board, or null outside signing day. */
     RecruitingSessionData session() {
         return session;
     }
 
-    String boardPayload() {
-        return boardPayload;
+    static File progressFile(File leagueSave) {
+        return new File(leagueSave.getAbsolutePath() + ".recruiting");
     }
 
-    boolean hasSession() {
-        return session != null && boardPayload != null;
+    /** Opens the user's board if it is not open yet, with what was signed when {@code leagueSave} was written. */
+    RecruitingSessionData open(League league, File leagueSave) {
+        if (session != null) return session;
+        session = SimulationFacade.prepareRecruitingSession(league.userTeam);
+        File file = leagueSave == null ? null : progressFile(leagueSave);
+        if (file != null && file.isFile()) {
+            try {
+                session.restoreProgress(Files.readString(file.toPath(), StandardCharsets.UTF_8));
+            } catch (IOException ex) {
+                PlatformLog.w(TAG, "Could not read recruiting progress: " + ex.getMessage());
+            }
+        }
+        return session;
     }
 
-    void clearMemory() {
+    /** Signing day is over. The progress file stays until the league is saved again: the save beside it still needs it. */
+    void close() {
         session = null;
-        boardPayload = null;
     }
 
-    void ensureLoaded(League league, File leagueSave) {
-        if (hasSession()) {
-            return;
-        }
-        if (league == null || league.userTeam == null) {
-            PlatformLog.w(TAG, "Cannot load recruiting session without a user team");
-            clearMemory();
-            return;
-        }
-        File chkFile = DesktopRecruitingCheckpoint.pathFor(leagueSave, league);
-        try {
-            DesktopRecruitingCheckpoint checkpoint = DesktopRecruitingCheckpoint.read(chkFile);
-            if (checkpoint != null && checkpoint.matches(league)) {
-                session = checkpoint.restoreSession();
-                boardPayload = checkpoint.boardPayload;
-                PlatformLog.i(TAG, "Restored recruiting checkpoint from " + chkFile.getAbsolutePath());
-                return;
-            }
-        } catch (Exception ex) {
-            PlatformLog.w(TAG, "Recruiting checkpoint load failed: " + ex.getMessage());
-        }
-        boardPayload = SimulationFacade.buildRecruitingPayload(league.userTeam);
-        session = SimulationFacade.prepareRecruitingSessionFromPayload(boardPayload);
-    }
-
-    /**
-     * @return null on success, or an error message suitable for a dialog
-     */
-    String persist(League league, File leagueSave) {
-        if (!hasSession()) {
-            return null;
-        }
-        DesktopRecruitingCheckpoint checkpoint = DesktopRecruitingCheckpoint.capture(
-                league, boardPayload, session);
-        File chkFile = DesktopRecruitingCheckpoint.pathFor(leagueSave, league);
-        try {
-            DesktopRecruitingCheckpoint.write(chkFile, checkpoint);
-            PlatformLog.i(TAG, "Wrote recruiting checkpoint " + chkFile.getAbsolutePath());
-            return null;
-        } catch (Exception ex) {
-            PlatformLog.e(TAG, "Failed to write recruiting checkpoint", ex);
-            return ex.getMessage() != null ? ex.getMessage() : "Unknown error";
-        }
-    }
-
-    void persistQuietly(League league, File leagueSave) {
-        if (!hasSession()) {
-            return;
-        }
-        try {
-            DesktopRecruitingCheckpoint checkpoint = DesktopRecruitingCheckpoint.capture(
-                    league, boardPayload, session);
-            DesktopRecruitingCheckpoint.write(
-                    DesktopRecruitingCheckpoint.pathFor(leagueSave, league), checkpoint);
-        } catch (Exception ex) {
-            PlatformLog.w(TAG, "Quiet recruiting checkpoint failed: " + ex.getMessage());
-        }
-    }
-
-    void migrateAfterSaveAs(League league, File previousPath, File newPath) {
-        if (previousPath == null || newPath == null) {
-            return;
-        }
-        if (previousPath.getAbsoluteFile().equals(newPath.getAbsoluteFile())) {
-            return;
-        }
-        File oldChk = DesktopRecruitingCheckpoint.pathFor(previousPath, league);
-        File newChk = DesktopRecruitingCheckpoint.pathFor(newPath, league);
-        if (oldChk.getAbsoluteFile().equals(newChk.getAbsoluteFile())) {
-            return;
-        }
-        try {
-            if (!newChk.isFile() && oldChk.isFile()) {
-                DesktopRecruitingCheckpoint existing = DesktopRecruitingCheckpoint.read(oldChk);
-                if (existing != null) {
-                    DesktopRecruitingCheckpoint.write(newChk, existing);
-                }
-            }
-            // Only remove the old sidecar after the new one is present (or there was nothing to keep).
-            if (newChk.isFile() || !oldChk.isFile()) {
-                DesktopRecruitingCheckpoint.clear(oldChk);
-            } else {
-                PlatformLog.w(TAG, "Keeping recruiting checkpoint at " + oldChk.getAbsolutePath()
-                        + " because migration to " + newChk.getAbsolutePath() + " did not produce a file");
-            }
-        } catch (Exception ex) {
-            PlatformLog.w(TAG, "Could not migrate recruiting checkpoint: " + ex.getMessage());
-        }
-    }
-
-    void clearAll(League league, File leagueSave) {
-        DesktopRecruitingCheckpoint.clear(DesktopRecruitingCheckpoint.pathFor(leagueSave, league));
-        clearMemory();
+    /** Call after the league was written to {@code leagueSave}. @return false when the progress could not be written */
+    boolean saved(File leagueSave) {
+        File file = progressFile(leagueSave);
+        if (session != null) return LeagueSaveStorage.writeAtomically(file, session.progress().getBytes(StandardCharsets.UTF_8));
+        if (file.isFile() && !file.delete()) PlatformLog.w(TAG, "Could not delete " + file.getAbsolutePath());
+        return true;
     }
 }

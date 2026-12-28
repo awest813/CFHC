@@ -209,7 +209,7 @@ def check_no_legacy_lists():
         for el in root.iter():
             if el.tag in LEGACY_LISTS:
                 problems.append(f"{os.path.relpath(path, ROOT)}: <{el.tag}> - use a RecyclerView "
-                                "(ui.RowAdapter / ui.RecyclerLists / ui.ExpandableRows)")
+                                "(ui.RowAdapter / ui.RecyclerLists)")
 
 
 def check_main_list():

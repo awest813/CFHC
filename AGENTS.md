@@ -35,6 +35,11 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
 - Recruiting is one national prospect pool per cycle (`simulation.RecruitPool`): `League.recruitPlayers()` builds it
   at the gate and runs the CPU early wave; `applyRecruitingSignings()` takes the user's class off it and runs the late
   wave. Hosts must call `recruitPlayers()` before building the user's board. Saves carry it (v1.5e `LL:recruitPool*`).
+  `recruiting.RecruitingSessionData` is the open board; `RecruitingBoard` holds its lists, reports and wording for both shells.
+  `RecruitingSessionData.progress()` / `restoreProgress` carry signings and scouting over a restart: desktop writes them beside
+  the save (`<save>.recruiting`), Android to `recruiting_progress.txt` after each step.
+- `simulation.DraftBoard` is the pro draft (a projection until players leave) for the news and both apps; `RecruitClasses` ranks
+  the freshman classes.
 - Program money: `simulation.AthleticDepartment` owns every facility / NIL / stadium purchase and the gate multiplier;
   `Team.getBudgetPlan()` decides the order (user-picked, CPU via `cpuPlan`). `simulation.JobSecurity` is the single
   rule for mid-contract buyouts and the head-coach status label.

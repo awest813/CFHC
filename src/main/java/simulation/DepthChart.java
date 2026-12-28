@@ -83,7 +83,8 @@ public final class DepthChart {
         return new Unit(position, TITLES[index], summary, ordered, slots);
     }
 
-    static String title(String position) {
+    /** "Quarterbacks". */
+    public static String title(String position) {
         return TITLES[Team.recruitPositionIndex(position)];
     }
 
