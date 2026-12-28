@@ -129,7 +129,7 @@ public class GameNewsService {
         if (name == game.awayTeam) {
             if (game.awayTeam.getRankTeamPollScore() < 11 && game.homeTeam.getRankTeamPollScore() < 11 && !game.awayTeam.getName().contains("FCS") && !game.homeTeam.getName().contains("FCS")) {
                 game.homeTeam.league.addNewsStory(0, "Kick-Off: #" + game.awayTeam.getRankTeamPollScore() + " " + game.awayTeam.getName() + " vs #" +
-                        game.homeTeam.getRankTeamPollScore() + " " + game.homeTeam.getName() + ">The season kicks off with an exciting game between vistors " + game.awayTeam.getName() + " and home team, " + game.homeTeam.getName() + ". " +
+                        game.homeTeam.getRankTeamPollScore() + " " + game.homeTeam.getName() + ">The season kicks off with an exciting game between visitors " + game.awayTeam.getName() + " and home team, " + game.homeTeam.getName() + ". " +
                         "These two teams are in the pre-season Top Ten, and both are expected to have big seasons this year. " + game.awayTeam.getName() + " plays " + AwardText.withArticle(game.awayTeam.getPlaybookOffense().getStratName()) + " offense, while " + game.homeTeam.getName() + " plays " +
                         AwardText.withArticle(game.homeTeam.getPlaybookOffense().getStratName()) + " offense.");
 

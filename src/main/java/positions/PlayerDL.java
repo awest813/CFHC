@@ -150,7 +150,7 @@ public class PlayerDL extends Player {
     public String getAwardDescription() {
         return team.getName() +
                 " DL " + name + " [" + getYrStr() + "], who had " +
-                simulation.AwardText.count(getTackles(), "tackle") + ", " + simulation.AwardText.count(getSacks(), "sack") + ", and forced " + simulation.AwardText.count(getFumblesRec(), "fumble") + ". He led " + team.getName() +
+                simulation.AwardText.defense(getTackles(), getSacks(), getFumblesRec()) + ". He led " + team.getName() +
                 simulation.AwardText.recordClause(team);
     }
 

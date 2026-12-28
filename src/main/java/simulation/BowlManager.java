@@ -340,11 +340,11 @@ public class BowlManager {
         bowlTeams.get(2).addGameToSchedule(league.semiG23);
 
         league.newsStories.get(league.currentWeek + 1).add("Playoff Teams Announced!>"
-                + "#" + bowlTeams.get(0).getRankTeamPollScore() + bowlTeams.get(0).getStrAbbrWL()
-                + " will play #" + bowlTeams.get(3).getRankTeamPollScore() + bowlTeams.get(3).getStrAbbrWL()
-                + " , while " + "#" + bowlTeams.get(1).getRankTeamPollScore() + bowlTeams.get(1).getStrAbbrWL()
-                + " will play #" + bowlTeams.get(2).getRankTeamPollScore() + bowlTeams.get(2).getStrAbbrWL()
-                + " in next week's College Football Playoff semi-final round. The winners will compete for this year's National Title!");
+                + "#" + bowlTeams.get(0).getRankTeamPollScore() + " " + bowlTeams.get(0).getStrAbbrWL()
+                + " will play #" + bowlTeams.get(3).getRankTeamPollScore() + " " + bowlTeams.get(3).getStrAbbrWL()
+                + ", while " + "#" + bowlTeams.get(1).getRankTeamPollScore() + " " + bowlTeams.get(1).getStrAbbrWL()
+                + " will play #" + bowlTeams.get(2).getRankTeamPollScore() + " " + bowlTeams.get(2).getStrAbbrWL()
+                + " in next week's College Football Playoff semifinals. The winners will compete for this year's National Title!");
 
         league.weeklyScores.get(league.currentWeek + 4).add(league.semiG14.gameName + ">"
                 + league.semiG14.awayTeam.strRankTeamRecord() + "\n" + league.semiG14.homeTeam.strRankTeamRecord());

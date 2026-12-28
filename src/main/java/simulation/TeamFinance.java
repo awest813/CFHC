@@ -229,14 +229,13 @@ public class TeamFinance {
                         team.newContract = true;
                     }
                 } else if (getAdApproval() >= 25
-                        && ((totalPDiff < 0 && (team.teamPrestige - team.teamPrestigeStart) > 2)
-                            || (team.rankTeamPrestige > 15 && (team.teamPrestige - team.teamPrestigeStart) > 2))) {
+                        && JobSecurity.isTurningAround(team, totalPDiff)) {
                     // Without career movement the user's coach is never fired, so the
                     // polarizing-firing roll always lands on the prove-it deal for them.
-                    if (SimRandom.nextDouble() > 0.40 || !userCanBeFired()) {
+                    if (SimRandom.nextDouble() > 0.40 || !userCanBeFired() || team.getWins() >= JobSecurity.SAFE_WINS) {
                         team.HC.contractLength = 2;
                         team.HC.contractYear = 0;
-                        team.league.addNewsStory(team.league.currentWeek + 1,"2-Year Prove-It Contract Given by " + team.name + ">" + team.name + " has an additional 2-year contract to " + team.HC.name +
+                        team.league.addNewsStory(team.league.currentWeek + 1,"2-Year Prove-It Contract Given by " + team.name + ">" + team.name + " has given an additional 2-year contract to " + team.HC.name +
                                 " despite a disappointing tenure. He has a career record of " + wins + "-" + losses + ", however the recent success of the team this season has inspired some confidence with the head coach from the AD.");
                         team.newContract = true;
                         proveIt = true;

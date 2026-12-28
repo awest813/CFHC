@@ -7,11 +7,12 @@ import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Spinner;
 
-import java.util.ArrayList;
+import java.util.List;
 
 import simulation.League;
+import simulation.NewsPage;
 import simulation.SeasonPresentation;
-import ui.NewsStories;
+import ui.NewsPageList;
 
 final class NewsDialogController {
     private NewsDialogController() {
@@ -32,10 +33,10 @@ final class NewsDialogController {
         PlatformUiHelper.showImmersive(dialog);
         PlatformUiHelper.bindRankingsDialogShell(dialog, "News", "");
 
-        ArrayList<String> rankings = new ArrayList<>();
-        String[] weekSelection = new String[simLeague.currentWeek + 1];
+        final List<Integer> pages = NewsPage.pages(simLeague);
+        String[] weekSelection = new String[pages.size()];
         for (int i = 0; i < weekSelection.length; ++i) {
-            weekSelection[i] = SeasonPresentation.getWeekPageName(i, simLeague.regSeasonWeeks, simLeague.expPlayoffs);
+            weekSelection[i] = SeasonPresentation.getWeekPageName(pages.get(i), simLeague.regSeasonWeeks, simLeague.expPlayoffs);
         }
 
         Spinner weekSelectionSpinner = dialog.findViewById(R.id.spinnerTeamRankings);
@@ -44,31 +45,18 @@ final class NewsDialogController {
                 android.R.layout.simple_spinner_item, weekSelection);
         weekSelectionSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
         weekSelectionSpinner.setAdapter(weekSelectionSpinnerAdapter);
-        weekSelectionSpinner.setSelection(simLeague.currentWeek);
+        weekSelectionSpinner.setSelection(pages.size() - 1);
 
-        final androidx.recyclerview.widget.RecyclerView newsStoriesList = dialog.findViewById(R.id.listViewTeamRankings);
-        final NewsStories newsStoriesAdapter = new NewsStories(activity, rankings);
-        ui.RecyclerLists.setAdapter(newsStoriesList, newsStoriesAdapter);
+        final androidx.recyclerview.widget.RecyclerView stories = dialog.findViewById(R.id.listViewTeamRankings);
+        final NewsPageList rows = new NewsPageList(activity);
+        ui.RecyclerLists.setAdapter(stories, rows);
 
         weekSelectionSpinner.setOnItemSelectedListener(
                 new AdapterView.OnItemSelectedListener() {
                     public void onItemSelected(
                             AdapterView<?> parent, View view, int position, long id) {
-                        ArrayList<String> rankings = new ArrayList<>(simLeague.getNewsStories().get(position));
-                        boolean isempty = false;
-                        if (simLeague.currentWeek == simLeague.regSeasonWeeks + 11 && rankings.size() == 0) {
-                            rankings.add("National Letter of Intention Day!>Today marks the first day of open recruitment. Teams are now allowed to sign incoming freshmen to their schools.");
-                        }
-                        if (rankings.size() == 0) {
-                            isempty = true;
-                            rankings.add("No news stories.>I guess this week was a bit boring, huh?");
-                        }
-                        newsStoriesAdapter.clear();
-                        newsStoriesAdapter.addAll(rankings);
-                        newsStoriesAdapter.notifyDataSetChanged();
-                        if (isempty) {
-                            rankings.remove(0);
-                        }
+                        rows.show(NewsPage.of(simLeague, pages.get(position)), simLeague.userTeam.getName());
+                        stories.scrollToPosition(0);
                     }
 
                     public void onNothingSelected(AdapterView<?> parent) {

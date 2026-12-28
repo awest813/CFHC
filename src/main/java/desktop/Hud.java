@@ -186,7 +186,7 @@ final class Hud {
     /** Text that wraps at {@code width}: a label only wraps as HTML. */
     static JLabel wrapped(String s, int width, Color color) {
         JLabel l = row("<html><div style='width:" + width + "px'>"
-                + s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</div></html>");
+                + s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>") + "</div></html>");
         l.setForeground(color);
         return l;
     }

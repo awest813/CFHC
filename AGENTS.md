@@ -52,6 +52,8 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
 - Scores and season review: `simulation.GameBoard` groups the scoreboard and postseason, `simulation.SeasonReview` is built
   once at the summary step (`League.getSeasonReview()`); both shells only draw them. Week w's scores and news are filed on
   page w + 1 of `weeklyScores` / `newsStories`; name pages with `SeasonPresentation.getWeekPageName`.
+- News: `simulation.NewsPage` arranges a page of `newsStories` (`"Headline>Body"` strings) into sections and lists; its `KINDS`
+  table matches headlines and rewrites bodies, so change a story's wording and its pattern together (`NewsPageTest` checks).
 - Desktop look: colours, fonts and buttons come from `DesktopTheme`, card building blocks from `Hud`, home cards from
   `HomeCards`. Use `DesktopTheme.font()` / `mono()`, never `new Font(...)`; the bundled Inter lacks some symbols (arrows,
   check marks), so check a new glyph on screen. Android's bottom tabs reuse the drawer's ids (`menu/main_tabs.xml`).

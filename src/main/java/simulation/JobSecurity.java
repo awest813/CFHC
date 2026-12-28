@@ -22,6 +22,10 @@ public enum JobSecurity {
     /** Largest share of the athletic budget a school will spend on a buyout. */
     static final double BUYOUT_BUDGET_SHARE = 0.75;
     private static final int UNEASY_POINTS = 3;
+    /** Nobody loses his job right after a season with this many wins and a rising program. */
+    static final int SAFE_WINS = 9;
+    /** Prestige gained in one season that counts as a turnaround. */
+    private static final int TURNAROUND_POINTS = 3;
 
     private final String label;
     private final String note;
@@ -68,5 +72,14 @@ public enum JobSecurity {
                 && prestigeGained <= -COLLAPSE_POINTS
                 && team.teamFinance.getAdApproval() < BUYOUT_APPROVAL
                 && team.teamFinance.buyoutCharge(hc) <= team.getTeamBudget() * BUYOUT_BUDGET_SHARE;
+    }
+
+    /**
+     * Still below where the coach started, but clearly up this season: the school argues about a short
+     * new deal. A coach who is ahead of where he started is simply renewed.
+     */
+    static boolean isTurningAround(Team team, int prestigeGained) {
+        return prestigeGained < 0
+                && team.getTeamPrestige() - team.getTeamPrestigeStart() >= TURNAROUND_POINTS;
     }
 }

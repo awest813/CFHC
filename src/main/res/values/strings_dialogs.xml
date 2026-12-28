@@ -100,6 +100,8 @@
     <string name="settings_sublead_season">Some league rules lock once the season is underway.</string>
     <string name="dlg_postseason_empty">There are not enough teams for a postseason.</string>
     <string name="season_review_records">Records broken</string>
+    <string name="news_show_all">Show all %1$d</string>
+    <string name="news_show_less">Show less</string>
     <string name="dlg_scores_empty">No games are set for this week yet.</string>
     <string name="dlg_history_empty">League History\nNo seasons completed yet.\nChampions and award winners appear here after the first season.</string>
 </resources>

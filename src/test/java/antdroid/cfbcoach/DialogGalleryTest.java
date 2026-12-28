@@ -97,6 +97,8 @@ public class DialogGalleryTest {
                         if (week == SeasonFlowOrder.transferPortalWeek(activity.simLeague.regSeasonWeeks)) {
                             openFromNav(activity, nav, R.id.nav_offseason_hub);
                             captureAndDismiss(tag + "_late", seen, week);
+                            openFromNav(activity, nav, R.id.nav_news);
+                            captureAndDismiss(tag + "_late_news", seen, week);
                             capturePortalOffer(activity, nav, tag, seen, week);
                         }
                         if (week == SeasonFlowOrder.transferListWeek(activity.simLeague.regSeasonWeeks)) {
@@ -215,7 +217,7 @@ public class DialogGalleryTest {
             PlayerProfileDialogController.showProfile(activity, user.getPositionList(position).get(0), user);
             captureAndDismiss(tag + "_player_" + position.toLowerCase(Locale.US), seen, 6);
         }
-        for (int id : new int[]{R.id.nav_my_coach, R.id.nav_coach_program, R.id.nav_scores}) {
+        for (int id : new int[]{R.id.nav_my_coach, R.id.nav_coach_program, R.id.nav_scores, R.id.nav_news}) {
             openFromNav(activity, activity.findViewById(R.id.nav_view), id);
             captureAndDismiss(tag + "_midseason_" + activity.getResources().getResourceEntryName(id), seen, 6);
         }

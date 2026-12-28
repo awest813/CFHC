@@ -1962,7 +1962,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         HeadCoach coach = ensureUserHeadCoach();
         String coachName = coach != null ? coach.name : "Coach";
         goals = "Welcome to the " + simLeague.getYear() + " College Football season, Coach " + coachName + "!\n\n";
-        if (simLeague.isCareerMode()) {
+        if (simLeague.isCareerMode() && simLeague.getYear() == seasonStart) {
             goals += "Your head coaching career begins at " + userTeam.getName() + ". Job security, performance swings, and future opportunities will all respond to the seasons you build here.\n\n";
         }
         if (simLeague.expPlayoffs) {
@@ -1986,14 +1986,14 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             }
         }
 
-        goals += "Based on your schedule, your team is projected to finish with a record of " + userTeam.projectedWins + " - " + (games - userTeam.projectedWins) + ".\n\n";
+        goals += "Based on your schedule, your team is projected to finish with a record of " + userTeam.projectedWins + "-" + Math.max(0, games - userTeam.projectedWins) + ".\n\n";
         goalsProjectedRecord = userTeam.projectedWins + "-" + Math.max(0, games - userTeam.projectedWins);
         goalsConferenceFinish = userTeam.getRankStr(confPos) + " \u00b7 " + userTeam.getConference();
 
         if (simLeague.isCareerMode() && coach != null) {
             int yearsLeft = coach.contractLength - coach.contractYear;
             if (yearsLeft < 0) yearsLeft = 0;
-            goals += "Contract outlook: " + yearsLeft + " year(s) remain on your deal, and your current AD pressure is " + coach.coachStatus() + ".\n\n";
+            goals += "Your contract has " + yearsLeft + (yearsLeft == 1 ? " year" : " years") + " left. Job status: " + coach.coachStatus() + ".\n\n";
         }
 
         if (simLeague.getYear() > seasonStart) {
@@ -2011,7 +2011,11 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             }
         }
 
-        simLeague.addNewsStory(simLeague.currentWeek, "Season Goals>" + goals);
+        // Once a year, in the preseason news: this also runs when a loaded game opens the contract screen.
+        if (simLeague.currentWeek == 0
+                && simLeague.getNewsStories().get(0).stream().noneMatch(s -> s.startsWith("Season Goals>"))) {
+            simLeague.addNewsStory(0, "Season Goals>" + goals.trim());
+        }
         showSeasonGoalsDialog();
 
     }

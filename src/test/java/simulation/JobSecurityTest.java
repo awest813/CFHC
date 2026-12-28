@@ -105,4 +105,38 @@ public class JobSecurityTest {
         assertTrue(team.fired);
         assertNotNull("the user keeps their coach to take another job", team.getHeadCoach());
     }
+
+    /** A contract that is up, a program that climbed this season, and {@code gained} points since he signed. */
+    private void contractUpAfterARisingSeason(int gained, int wins) {
+        HeadCoach hc = team.getHeadCoach();
+        hc.age = 45;
+        hc.contractLength = 5;
+        hc.contractYear = 5;
+        hc.baselinePrestige = team.getTeamPrestige() - gained;
+        team.teamPrestigeStart = team.getTeamPrestige() - 4;
+        team.wins = wins;
+        team.losses = 12 - wins;
+        team.fired = false;
+        team.newContract = false;
+    }
+
+    @Test
+    public void aCoachWhoIsAhead_isNeverFiredForARisingSeason() {
+        for (int i = 0; i < 40; i++) {
+            contractUpAfterARisingSeason(2, 8);
+            team.coachContracts(gained(team));
+            assertFalse(team.fired);
+            assertNotNull(team.getHeadCoach());
+            assertTrue("renewed", team.newContract);
+        }
+    }
+
+    @Test
+    public void aTurnaroundWithNineWins_keepsItsCoach() {
+        for (int i = 0; i < 40; i++) {
+            contractUpAfterARisingSeason(-2, JobSecurity.SAFE_WINS);
+            team.coachContracts(gained(team));
+            assertFalse(team.fired);
+        }
+    }
 }

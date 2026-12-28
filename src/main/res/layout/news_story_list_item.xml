@@ -1,31 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- News row: headline (Inter title) over story body. -->
+<!-- One news story (ui.NewsPageList). The heading shows on a section's first story. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_cf_card"
-    android:foreground="@drawable/bg_cf_ripple"
-    android:minHeight="@dimen/cf_touch_target_lg"
-    android:orientation="vertical"
-    android:paddingStart="@dimen/cf_card_padding_h"
-    android:paddingTop="@dimen/cf_card_padding_v"
-    android:paddingEnd="@dimen/cf_card_padding_h"
-    android:paddingBottom="@dimen/cf_card_padding_v">
+    android:orientation="vertical">
 
     <TextView
-        android:id="@+id/textNewsTitle"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:textAppearance="@style/TextAppearance.Cfhc.Cf.Title"
-        tools:text="Headline" />
-
-    <TextView
-        android:id="@+id/textNewsContent"
+        android:id="@+id/newsSection"
+        style="@style/Widget.Cfhc.CardTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/cf_space_sm"
-        android:lineSpacingExtra="@dimen/cf_line_extra"
-        android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body"
-        tools:text="Story body" />
+        android:layout_marginBottom="@dimen/cf_space_sm"
+        android:accessibilityHeading="true"
+        tools:text="Top stories" />
+
+    <LinearLayout
+        android:id="@+id/newsCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_cf_card"
+        android:minHeight="@dimen/cf_touch_target_lg"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/cf_card_padding_h"
+        android:paddingTop="@dimen/cf_card_padding_v"
+        android:paddingEnd="@dimen/cf_card_padding_h"
+        android:paddingBottom="@dimen/cf_card_padding_v">
+
+        <TextView
+            android:id="@+id/textNewsTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Title"
+            tools:text="Upsets" />
+
+        <TextView
+            android:id="@+id/textNewsContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cf_space_xs"
+            android:lineSpacingExtra="@dimen/cf_line_extra"
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body"
+            tools:text="Story" />
+
+        <TextView
+            android:id="@+id/newsLines"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cf_space_xs"
+            android:lineSpacingExtra="@dimen/cf_line_extra_loose"
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body"
+            tools:text="#73 Syracuse beat #14 Florida State, 41-38 on the road" />
+
+        <TextView
+            android:id="@+id/newsMore"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cf_space_sm"
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption"
+            android:textColor="@color/cf_emerald"
+            android:textStyle="bold"
+            tools:text="Show all 25" />
+    </LinearLayout>
 </LinearLayout>

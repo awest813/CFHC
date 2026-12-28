@@ -2076,7 +2076,7 @@ public class Team {
         if(OC != null && HC.offStrat != OC.offStrat && SimRandom.nextDouble() > 0.30) {
             league.removeCoachStar(OC);
             league.addCoachFreeAgent(new HeadCoach(OC, this));
-            league.addNewsStory(league.currentWeek+1, name + " New HC Lets OC Go>The " + name + " have let go of their OC " + OC.name + " after the hiring of new Head Coach " + HC.name);
+            league.addNewsStory(league.currentWeek+1, name + " New HC Lets OC Go>" + name + " has let go of their OC " + OC.name + " after the hiring of new Head Coach " + HC.name + ".");
             league.addNewsHeadline(name + "'s new HC has let go of OC " + OC.name);
             OC = null;
             if(league.currentWeek < league.regSeasonWeeks) league.OCCarousel();
@@ -2084,7 +2084,7 @@ public class Team {
         if(DC != null && HC.defStrat != DC.defStrat && SimRandom.nextDouble() > 0.30) {
             league.removeCoachStar(DC);
             league.addCoachFreeAgent(new HeadCoach(DC, this));
-            league.addNewsStory(league.currentWeek+1, name + " New HC Lets DC Go>The " + name + " have let go of their DC " + DC.name + " after the hiring of new Head Coach " + HC.name);
+            league.addNewsStory(league.currentWeek+1, name + " New HC Lets DC Go>" + name + " has let go of their DC " + DC.name + " after the hiring of new Head Coach " + HC.name + ".");
             league.addNewsHeadline(name + "'s new HC has let go of DC " + DC.name);
             DC = null;
             if(league.currentWeek < league.regSeasonWeeks) league.DCCarousel();

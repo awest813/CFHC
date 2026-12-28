@@ -22,8 +22,14 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   seasons were missing.
 - **Scores and postseason you can read.** Games are grouped (yours, Top 25, then each conference) with the winner in bold, the
   playoff goes round by round, and any final opens its box score. The season summary and offseason checklist match.
+- **News worth reading.** Each week's page starts with your team, then the big stories, what is coming up, rankings,
+  coaching, players and the rest. Repeated stories (a dozen injury reports, 90 transfers) are one short list, and weeks
+  with no news are skipped.
 - **Fixed:** Scores and News showed each week's results under the next week's name, Week 1's games were listed twice and
   never got their scores, and games against lower-division schools could not be opened.
+- **Fixed:** Opening Contract Status after loading a game filed your season goals again under the current week, and every
+  season's goals announced the start of your coaching career.
+- **Fixed:** Award write-ups credited defenders with "forced 0 fumbles", and counted recoveries as forced fumbles.
 - **Fixed:** The season summary could repeat last year's contract news, or count changes made after the season. It is also
   filed under Season Summary in the News again.
 - **Fixed:** News could open the wrong story when headlines repeated, the coach's job status differed between screens, and
@@ -52,6 +58,8 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   need real ticket demand, sell more seats, and add crowd noise from tier 3.
 - **Job security.** A school can buy out a coach mid-contract (you too, with career movement on) when the program has
   collapsed on his watch, the season was poor and it can afford to. The contract screen warns you first.
+- **Good seasons keep coaches.** A school outside the top 15 whose program was rising still fired its coach 40% of the time
+  when his contract was up, even after 11 wins (you too, with career movement on). Coaches who are ahead are renewed.
 - **Sanctions end.** Bowl bans and fines last one season. They were never lifted, so one minor infraction froze a
   program's prestige for the rest of the career.
 - **Discipline follows the head coach.** The team score stays within 0-100 and drifts toward his standards each

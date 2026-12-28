@@ -2940,11 +2940,11 @@ public class League {
 
         StringBuilder newsFreshman = new StringBuilder();
         for (int i = 0; i < 25; ++i) {
-            newsFreshman.append((i + 1) + ". " + freshmen.get(i).position + " " + freshmen.get(i).name + ", " + freshmen.get(i).team.getName() + " : Ovr: " + freshmen.get(i).ratOvr + "\n\n");
+            newsFreshman.append((i + 1) + ". " + freshmen.get(i).position + " " + freshmen.get(i).name + ", " + freshmen.get(i).team.getName() + " (" + freshmen.get(i).ratOvr + ")\n");
         }
         StringBuilder newsRedshirts = new StringBuilder();
         for (int i = 0; i < 25; ++i) {
-            newsRedshirts.append((i + 1) + ". " + redshirts.get(i).position + " " + redshirts.get(i).name + ", " + redshirts.get(i).team.getName() + " : Ovr: " + redshirts.get(i).ratOvr + "\n\n");
+            newsRedshirts.append((i + 1) + ". " + redshirts.get(i).position + " " + redshirts.get(i).name + ", " + redshirts.get(i).team.getName() + " (" + redshirts.get(i).ratOvr + ")\n");
         }
 
         newsStories.get(0).add("Impact Freshmen>This year's top freshmen who are expected to play right away:\n\n" + newsFreshman);
@@ -3885,6 +3885,7 @@ public class League {
             }
 
         }
+        if (teamDiscipline.isEmpty()) return;
         for (int i = 0; i < teamDiscipline.size(); ++i) {
             news += "\n" + teamDiscipline.get(i);
         }
@@ -3912,49 +3913,65 @@ public class League {
         // Spotlight weeks are relative to season length; skip depleted/short boards.
         if (currentWeek < 5 || currentWeek > Math.min(11, regSeasonWeeks - 2)) return;
         if (QB.isEmpty() || RB.isEmpty() || WR.isEmpty() || DL.isEmpty() || LB.isEmpty() || CB.isEmpty() || S.isEmpty()) return;
-        if (currentWeek == 5) {
-            newsStories.get(currentWeek + 1).add("Player Spotlight>" + S.get(0).getYrStr() + " safety, " + S.get(0).name + ", has been cleaning up in the back this year, helping " + S.get(0).team.getName() +
-                    " to " + AwardText.recordOf(S.get(0).team) + ". The safety has made " + S.get(0).getTackles() + " tackles and sacked the QB " + AwardText.times(S.get(0).getSacks()) + " this year. In coverage, he's recovered " +
-                    AwardText.count(S.get(0).getFumblesRec(), "fumble") + " and intercepted opposing QBs " + AwardText.times(S.get(0).getInterceptions()) + " this year. Look for him in the year-end running for Player of the Year.");
-            newsHeadlines.add("Player Spotlight: " + S.get(0).team.getName() + " " + S.get(0).getYrStr() + " Safety, " + S.get(0).name);
-
-        } else if (currentWeek == 6) {
-            newsStories.get(currentWeek + 1).add("Player Spotlight>" + QB.get(0).getYrStr() + " quarterback, " + QB.get(0).name + ", is one of the top players at his position in the nation this year. He has led " + QB.get(0).team.getName() +
-                    " to " + AwardText.recordOf(QB.get(0).team) + ". He has passed for " + QB.get(0).getPassYards() + " yards this season, and thrown " + AwardText.count(QB.get(0).getPassTD(), "touchdown") + ". " +
-                    "He's also carried the ball for " + QB.get(0).getRushYards() + " yards this season. Look for him in the year-end running for Player of the Year.");
-            newsHeadlines.add("Player Spotlight: " + QB.get(0).team.getName() + " " + QB.get(0).getYrStr() + " QB, " + QB.get(0).name);
-            
-        } else if (currentWeek == 7) {
-            newsStories.get(currentWeek + 1).add("Player Spotlight>" + WR.get(0).getYrStr() + " wide receiver, " + WR.get(0).name + ", has been flying past defensive coverages this year, helping " + WR.get(0).team.getName() +
-                    " to " + AwardText.recordOf(WR.get(0).team) + ". The receiver has caught " + AwardText.count(WR.get(0).getReceptions(), "pass", "passes") + " for " + WR.get(0).getRecYards() + " yards this year. He's found the end zone " + AwardText.times(WR.get(0).getRecTDs()) +
-                    ". Look for him in the year-end running for Player of the Year.");
-            newsHeadlines.add("Player Spotlight: " + WR.get(0).team.getName() + " " + WR.get(0).getYrStr() + " WR, " + WR.get(0).name);
-            
-        } else if (currentWeek == 8) {
-            newsStories.get(currentWeek + 1).add("Player Spotlight>" + LB.get(0).getYrStr() + " linebacker, " + LB.get(0).name + ", has been blowing up offenses this year, helping " + LB.get(0).team.getName() +
-                    " to " + AwardText.recordOf(LB.get(0).team) + ". The linebacker has made " + LB.get(0).getTackles() + " tackles and sacked the QB " + AwardText.times(LB.get(0).getSacks()) + " this year. In coverage, he's recovered " +
-                    AwardText.count(LB.get(0).getFumblesRec(), "fumble") + " and intercepted opposing QBs " + AwardText.times(LB.get(0).getInterceptions()) + " this year. Look for him in the year-end running for Player of the Year.");
-            newsHeadlines.add("Player Spotlight: " + LB.get(0).team.getName() + " " + LB.get(0).getYrStr() + " LB, " + LB.get(0).name);
-
-        } else if (currentWeek == 9) {
-            newsStories.get(currentWeek + 1).add("Player Spotlight>" + DL.get(0).getYrStr() + " defensive lineman, " + DL.get(0).name + ", has been disrupting offensive lines this year, helping " + DL.get(0).team.getName() +
-                    " to " + AwardText.recordOf(DL.get(0).team) + ". The lineman has made " + DL.get(0).getTackles() + " tackles and sacked the QB " + AwardText.times(DL.get(0).getSacks()) + " this year. He's also recovered " +
-                    AwardText.count(DL.get(0).getFumblesRec(), "fumble") + " this year. Look for him in the year-end running for Player of the Year.");
-            newsHeadlines.add("Player Spotlight: " + DL.get(0).team.getName() + " " + DL.get(0).getYrStr() + " Defensive Lineman, " + DL.get(0).name);
-
-        } else if (currentWeek == 10) {
-            newsStories.get(currentWeek + 1).add("Player Spotlight>" + RB.get(0).getYrStr() + " running back, " + RB.get(0).name + ", has been finding holes in opposing defenses this season for " + RB.get(0).team.getName() +
-                    " as they compiled " + AwardText.recordOf(RB.get(0).team) + ". The running back has rushed for " + RB.get(0).getRushYards() + " yards and scored " + AwardText.times(RB.get(0).getRushTDs()) + " this year. " +
-                    "In the passing game, he's caught " + AwardText.count(RB.get(0).getReceptions(), "pass", "passes") + " for " + RB.get(0).getRecYards() + " yards and " + AwardText.count(RB.get(0).getRecTDs(), "touchdown") + " this year. " +
-                    "Look for him in the year-end running for Player of the Year.");
-            newsHeadlines.add("Player Spotlight: " + RB.get(0).team.getName() + " " + RB.get(0).getYrStr() + " RB, " + RB.get(0).name);
-
-        } else if (currentWeek == 11) {
-            newsStories.get(currentWeek + 1).add("Player Spotlight>" + CB.get(0).getYrStr() + " cornerback, " + CB.get(0).name + ", has been shutting down opposing receivers this year, helping " + CB.get(0).team.getName() +
-                    " to " + AwardText.recordOf(CB.get(0).team) + ". The corner has made " + CB.get(0).getTackles() + " tackles and sacked the QB " + AwardText.times(CB.get(0).getSacks()) + " this year. In coverage, he's recovered " +
-                    AwardText.count(CB.get(0).getFumblesRec(), "fumble") + " and intercepted opposing QBs " + AwardText.times(CB.get(0).getInterceptions()) + " this year. Look for him in the year-end running for Player of the Year.");
-            newsHeadlines.add("Player Spotlight: " + CB.get(0).team.getName() + " " + CB.get(0).getYrStr() + " CB, " + CB.get(0).name);
+        switch (currentWeek) {
+            case 5: {
+                PlayerS p = S.get(0);
+                spotlight(p, "safety", "has been cleaning up in the back", AwardText.count(p.getTackles(), "tackle"),
+                        some(p.getSacks(), "sack"), some(p.getInterceptions(), "interception"), some(p.getFumblesRec(), "fumble recovery", "fumble recoveries"));
+                break;
+            }
+            case 6: {
+                PlayerQB p = QB.get(0);
+                spotlight(p, "quarterback", "is one of the best in the nation at his position", p.getPassYards() + " passing yards",
+                        some(p.getPassTD(), "touchdown pass", "touchdown passes"), p.getRushYards() > 0 ? p.getRushYards() + " rushing yards" : "");
+                break;
+            }
+            case 7: {
+                PlayerWR p = WR.get(0);
+                spotlight(p, "wide receiver", "has been flying past coverages", AwardText.count(p.getReceptions(), "catch", "catches"),
+                        p.getRecYards() + " yards", some(p.getRecTDs(), "touchdown"));
+                break;
+            }
+            case 8: {
+                PlayerLB p = LB.get(0);
+                spotlight(p, "linebacker", "has been blowing up offenses", AwardText.count(p.getTackles(), "tackle"),
+                        some(p.getSacks(), "sack"), some(p.getInterceptions(), "interception"), some(p.getFumblesRec(), "fumble recovery", "fumble recoveries"));
+                break;
+            }
+            case 9: {
+                PlayerDL p = DL.get(0);
+                spotlight(p, "defensive lineman", "has been wrecking offensive lines", AwardText.count(p.getTackles(), "tackle"),
+                        some(p.getSacks(), "sack"), some(p.getFumblesRec(), "fumble recovery", "fumble recoveries"));
+                break;
+            }
+            case 10: {
+                PlayerRB p = RB.get(0);
+                spotlight(p, "running back", "has been finding holes in every defense", p.getRushYards() + " rushing yards",
+                        some(p.getRushTDs(), "rushing touchdown"), some(p.getReceptions(), "catch", "catches"), some(p.getRecTDs(), "receiving touchdown"));
+                break;
+            }
+            default: {
+                PlayerCB p = CB.get(0);
+                spotlight(p, "cornerback", "has been shutting down receivers", AwardText.count(p.getTackles(), "tackle"),
+                        some(p.getInterceptions(), "interception"), some(p.getSacks(), "sack"), some(p.getFumblesRec(), "fumble recovery", "fumble recoveries"));
+            }
         }
+    }
+
+    /** "3 sacks", or nothing: a spotlight leaves out what a player has not done. */
+    private static String some(int n, String one, String... many) {
+        return n <= 0 ? "" : AwardText.count(n, one, many.length > 0 ? many[0] : one + "s");
+    }
+
+    private void spotlight(Player p, String role, String praise, String... figures) {
+        List<String> parts = new ArrayList<>();
+        for (String f : figures) if (!f.isEmpty()) parts.add(f);
+        String line = parts.size() < 2 ? String.join("", parts)
+                : String.join(", ", parts.subList(0, parts.size() - 1)) + " and " + parts.get(parts.size() - 1);
+        newsStories.get(currentWeek + 1).add("Player Spotlight>" + p.getYrStr() + " " + role + " " + p.name + " " + praise
+                + " this year, helping " + p.team.getName() + " to " + AwardText.recordOf(p.team) + ". He has " + line
+                + ". Look for him in the running for Player of the Year.");
+        newsHeadlines.add("Player Spotlight: " + p.team.getName() + " " + p.getYrStr() + " " + p.position + ", " + p.name);
     }
 
     //Committee News

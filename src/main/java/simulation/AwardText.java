@@ -18,6 +18,16 @@ public final class AwardText {
         return n + " " + (n == 1 ? singular : plural);
     }
 
+    /** "61 tackles, 5 sacks and 1 fumble recovery", leaving out what he had none of. */
+    public static String defense(int tackles, int sacks, int fumblesRecovered) {
+        String out = count(tackles, "tackle");
+        String last = fumblesRecovered > 0 ? count(fumblesRecovered, "fumble recovery", "fumble recoveries") : "";
+        if (sacks > 0) {
+            out += (last.isEmpty() ? " and " : ", ") + count(sacks, "sack");
+        }
+        return last.isEmpty() ? out : out + " and " + last;
+    }
+
     /** {@link #count}, prefixed with "just" when {@code n} is at most {@code lowMax}. */
     public static String fewCount(int n, int lowMax, String singular) {
         return (n <= lowMax ? "just " : "") + count(n, singular);
