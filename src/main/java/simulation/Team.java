@@ -52,7 +52,7 @@ public class Team {
     ArrayList<TeamHistoryRecord> teamHistory;
     ArrayList<PlayerRecord> hallOfFame;
 
-    public TeamRecords teamRecords;
+    public RecordTable teamRecords;
     public boolean userControlled;
     public boolean showPopups;
     public boolean penalized;
@@ -994,7 +994,7 @@ public class Team {
         teamHistory = new ArrayList<>();
         hallOfFame = new ArrayList<>();
 
-        teamRecords = new TeamRecords();
+        teamRecords = new RecordTable();
         playersInjured = new ArrayList<>();
 
         teamQBs = new ArrayList<>();
@@ -1892,14 +1892,13 @@ public class Team {
                     + "'s staff singled out its top young prospects for extra work in camp. " + camp);
         }
         checkHallofFame();
-        checkCareerRecords(league.leagueRecords);
-        checkCareerTeamRecords(teamRecords);
+        RecordBook.enterCareers(this, playersLeaving, league.lastSeason(), league.leagueRecords, teamRecords);
         if(!userControlled) cpuCutPlayers();
     }
 
     // OFF-SEASON HEAD COACH PROGRESSION
     // CAN BE FIRED OR EXTENDED CONTRACT HERE
-    public void advanceHC(LeagueRecords records, TeamRecords teamRecords) {
+    public void advanceHC(RecordTable records, RecordTable teamRecords) {
         if (HC == null) {
             return;
         }
@@ -1921,25 +1920,7 @@ public class Team {
 
         HC.advanceSeason(offpts, defpts);
 
-        teamRecords.checkRecord("Head Coach Year Score", HC.getCoachScore(), HC.name + "%" + abbr, league.getYear());
-        teamRecords.checkRecord("Wins", HC.getWins(), HC.name + "%" + abbr, league.getYear());
-        teamRecords.checkRecord("National Championships", HC.getNCWins(), HC.name + "%" + abbr, league.getYear());
-        teamRecords.checkRecord("Conf Championships", HC.getConfWins(), HC.name + "%" + abbr, league.getYear());
-        teamRecords.checkRecord("Bowl Wins", HC.getBowlWins(), HC.name + "%" + abbr, league.getYear());
-        teamRecords.checkRecord("Head Coach Awards", HC.getCOTY(), HC.name + "%" + abbr, league.getYear());
-        teamRecords.checkRecord("All-Americans", HC.getAllAmericans(), HC.name + "%" + abbr, league.getYear());
-        teamRecords.checkRecord("All-Conferences", HC.getAllConference(), HC.name + "%" + abbr, league.getYear());
-        teamRecords.checkRecord("Bowl Appearances", (HC.getBowlWins()+HC.getBowlLosses()), HC.name + "%" + abbr, league.getYear());
-
-        records.checkRecord("Wins", HC.getWins(), HC.name + "%" + abbr, league.getYear());
-        records.checkRecord("National Championships", HC.getNCWins(), HC.name + "%" + abbr, league.getYear());
-        records.checkRecord("Conf Championships", HC.getConfWins(), HC.name + "%" + abbr, league.getYear());
-        records.checkRecord("Bowl Wins", HC.getBowlWins(), HC.name + "%" + abbr, league.getYear());
-        records.checkRecord("Coach Awards", HC.getCOTY(), HC.name + "%" + abbr, league.getYear());
-        records.checkRecord("Coach Year Score", HC.getCoachScore(), HC.name + "%" + abbr, league.getYear());
-        records.checkRecord("All-Americans", HC.getAllAmericans(), HC.name + "%" + abbr, league.getYear());
-        records.checkRecord("All-Conferences", HC.getAllConference(), HC.name + "%" + abbr, league.getYear());
-        records.checkRecord("Bowl Appearances", (HC.getBowlWins()+HC.getBowlLosses()), HC.name + "%" + abbr, league.getYear());
+        RecordBook.enterCoach(HC, this, league.lastSeason(), records, teamRecords);
 
         coachContracts(totalPDiff);
 
@@ -4649,313 +4630,6 @@ public class Team {
 
 
     //Checks if any of the league records were broken by this team.
-    public void checkLeagueRecords(LeagueRecords records) {
-        records.checkRecord("Team PPG", (float)teamPoints / numGames(), name + "%" + abbr, league.getYear());
-        records.checkRecord("Team Opp PPG", (float)teamOppPoints / numGames(), name + "%" + abbr, league.getYear());
-        records.checkRecord("Team YPG", (float)teamYards / numGames(), name + "%" + abbr, league.getYear());
-        records.checkRecord("Team Opp YPG", (float)teamOppYards / numGames(), name + "%" + abbr, league.getYear());
-        records.checkRecord("Team PPG", (float)teamPoints / numGames(), name + "%" + abbr, league.getYear());
-        records.checkRecord("Team TO Diff", teamTODiff, name + "%" + abbr, league.getYear());
-
-        for (int i = 0; i < teamQBs.size(); ++i) {
-            if (getQB(i).getGamesStarted() > 6) {
-                records.checkRecord("Pass Yards", getQB(i).getPassYards(), getQB(i).name + "%" + abbr, league.getYear());
-                records.checkRecord("Pass TDs", getQB(i).getPassTD(), getQB(i).name + "%" + abbr, league.getYear());
-                records.checkRecord("Ints Thrown", getQB(i).getPassInt(), getQB(i).name + "%" + abbr, league.getYear());
-                records.checkRecord("Comp Percent", getQB(i).getPassPCT(), getQB(i).name + "%" + abbr, league.getYear());
-                records.checkRecord("QB Rating", getQB(i).getPasserRating(), getQB(i).name + "%" + abbr, league.getYear());
-                records.checkRecord("Rush Yards", getQB(i).getRushYards(), getQB(i).name + "%" + abbr, league.getYear());
-                records.checkRecord("Rush TDs", getQB(i).getRushTDs(), getQB(i).name + "%" + abbr, league.getYear());
-                records.checkRecord("Fumbles Lost", getQB(i).getFumbles(), getQB(i).name + "%" + abbr, league.getYear());
-            }
-        }
-
-
-        for (int i = 0; i < teamRBs.size(); ++i) {
-            records.checkRecord("Rush Yards", getRB(i).getRushYards(), getRB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Rush TDs", getRB(i).getRushTDs(), getRB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Fumbles Lost", getRB(i).getFumbles(), getRB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Kick Ret Yards", getRB(i).getKOYards(), getRB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Kick Ret TDs", getRB(i).getKOTDs(), getRB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Punt Ret Yards", getRB(i).getPuntYards(), getRB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Punt Ret TDs", getRB(i).getPuntTDs(), getRB(i).name + "%" + abbr, league.getYear());
-        }
-
-        for (int i = 0; i < teamWRs.size(); ++i) {
-            records.checkRecord("Receptions", getWR(i).getReceptions(), getWR(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Rec Yards", getWR(i).getRecYards(), getWR(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Rec TDs", getWR(i).getRecTDs(), getWR(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Kick Ret Yards", getWR(i).getKOYards(), getWR(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Kick Ret TDs", getWR(i).getKOTDs(), getWR(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Punt Ret Yards", getWR(i).getPuntYards(), getWR(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Punt Ret TDs", getWR(i).getPuntTDs(), getWR(i).name + "%" + abbr, league.getYear());
-        }
-
-        for (int i = 0; i < teamTEs.size(); ++i) {
-            records.checkRecord("Receptions", getTE(i).getReceptions(), getTE(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Rec Yards", getTE(i).getRecYards(), getTE(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Rec TDs", getTE(i).getRecTDs(), getTE(i).name + "%" + abbr, league.getYear());
-        }
-        for (int i = 0; i < teamDLs.size(); ++i) {
-            records.checkRecord("Tackles", getDL(i).getTackles(), getDL(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Sacks", getDL(i).getSacks(), getDL(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Fumbles Recovered", getDL(i).getFumblesRec(), getDL(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Interceptions", getDL(i).getInterceptions(), getDL(i).name + "%" + abbr, league.getYear());
-        }
-        for (int i = 0; i < teamLBs.size(); ++i) {
-            records.checkRecord("Tackles", getLB(i).getTackles(), getLB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Sacks", getLB(i).getSacks(), getLB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Fumbles Recovered", getLB(i).getFumblesRec(), getLB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Interceptions", getLB(i).getInterceptions(), getLB(i).name + "%" + abbr, league.getYear());
-        }
-        for (int i = 0; i < teamCBs.size(); ++i) {
-            records.checkRecord("Tackles", getCB(i).getTackles(), getCB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Sacks", getCB(i).getSacks(), getCB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Fumbles Recovered", getCB(i).getFumblesRec(), getCB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Interceptions", getCB(i).getInterceptions(), getCB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Passes Defended", getCB(i).getDefended(), getCB(i).name + "%" + abbr, league.getYear());
-        }
-        for (int i = 0; i < teamSs.size(); ++i) {
-            records.checkRecord("Tackles", getS(i).getTackles(), getS(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Sacks", getS(i).getSacks(), getS(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Fumbles Recovered", getS(i).getFumblesRec(), getS(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Interceptions", getS(i).getInterceptions(), getS(i).name + "%" + abbr, league.getYear());
-        }
-        for (int i = 0; i < teamKs.size(); ++i) {
-            records.checkRecord("Field Goals", getK(i).getFGMade(), getK(i).name + "%" + abbr, league.getYear());
-        }
-    }
-
-    // Checks the career records for all the leaving players. Must be done after playersLeaving is populated.
-    public void checkCareerRecords(LeagueRecords records) {
-        ArrayList<Player> allPlayers = new ArrayList<>();
-
-
-        for (Player p : playersLeaving) {
-            if (p instanceof PlayerQB) {
-                PlayerQB qb = (PlayerQB) p;
-                if (qb.getGamesStarted() > 6) {
-                    records.checkRecord("Career Pass Yards", qb.getCareerPassYards(), qb.name + "%" + abbr, league.getYear() - 1);
-                    records.checkRecord("Career Pass TDs", qb.getCareerPassTD(), qb.name + "%" + abbr, league.getYear() - 1);
-                    records.checkRecord("Career Ints Thrown", qb.getCareerPassInt(), qb.name + "%" + abbr, league.getYear() - 1);
-                    records.checkRecord("Career Comp PCT", qb.getCareerPassPCT(), qb.name + "%" + abbr, league.getYear() - 1);
-                    records.checkRecord("Career QB Rating", qb.getCareerPasserRating(), qb.name + "%" + abbr, league.getYear() - 1);
-                    records.checkRecord("Career Rush Yards", qb.getCareerRushYards(), qb.name + "%" + abbr, league.getYear() - 1);
-                    records.checkRecord("Career Rush TDs", qb.getCareerRushTDs(), qb.name + "%" + abbr, league.getYear() - 1);
-                    records.checkRecord("Career Fumbles Lost", qb.getCareerFumbles(), qb.name + "%" + abbr, league.getYear() - 1);
-                }
-            } else if (p instanceof PlayerRB) {
-                PlayerRB rb = (PlayerRB) p;
-                records.checkRecord("Career Rush Yards", rb.getCareerRushYards(), rb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Rush TDs", rb.getCareerRushTDs(), rb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Fumbles Lost", rb.getCareerFumbles(), rb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career KR Yards", rb.getCareerKOYards(), rb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career KR TDs", rb.getCareerKOTDs(), rb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career PR Yards", rb.getCareerPuntYards(), rb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career PR TDs",  rb.getCareerPuntTDs(), rb.name + "%" + abbr, league.getYear() - 1);
-            } else if (p instanceof PlayerWR) {
-                PlayerWR wr = (PlayerWR) p;
-                records.checkRecord("Career Receptions", wr.getCareerReceptions(), wr.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Rec Yards", wr.getCareerRecYards(), wr.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Rec TDs", wr.getCareerRecTDs(), wr.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career KR Yards", wr.getCareerKOYards(), wr.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career KR TDs", wr.getCareerKOTDs(), wr.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career PR Yards",  wr.getCareerPuntYards(), wr.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career PR TDs", wr.getCareerPuntTDs(), wr.name + "%" + abbr, league.getYear() - 1);
-            } else if (p instanceof PlayerTE) {
-                PlayerTE te = (PlayerTE) p;
-                records.checkRecord("Career Receptions", te.getCareerReceptions(), te.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Rec Yards", te.getCareerRecYards(), te.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Rec TDs", te.getCareerRecTDs(), te.name + "%" + abbr, league.getYear() - 1);
-            } else if (p instanceof PlayerDL) {
-                PlayerDL dl = (PlayerDL) p;
-                records.checkRecord("Career Tackles", dl.getCareerTackles(), dl.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Sacks", dl.getCareerSacks(), dl.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Fumbles Rec", dl.getCareerFumblesRec(), dl.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Interceptions", dl.getCareerInterceptions(), dl.name + "%" + abbr, league.getYear() - 1);
-            } else if (p instanceof PlayerLB) {
-                PlayerLB lb = (PlayerLB) p;
-                records.checkRecord("Career Tackles", lb.getCareerTackles(), lb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Sacks", lb.getCareerSacks(), lb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Fumbles Rec", lb.getCareerFumblesRec(), lb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Interceptions", lb.getCareerInterceptions(), lb.name + "%" + abbr, league.getYear() - 1);
-            } else if (p instanceof PlayerCB) {
-                PlayerCB cb = (PlayerCB) p;
-                records.checkRecord("Career Tackles", cb.getCareerTackles(), cb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Sacks", cb.getCareerSacks(), cb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Fumbles Rec", cb.getCareerFumblesRec(), cb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Interceptions", cb.getCareerInterceptions(), cb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Defended", cb.getCareerDefended(), cb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career KR Yards", cb.getCareerKOYards(), cb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career KR TDs", cb.getCareerKOTDs(), cb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career PR Yards", cb.getCareerPuntYards(), cb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career PR TDs", cb.getCareerPuntTDs(), cb.name + "%" + abbr, league.getYear() - 1);
-            } else if (p instanceof PlayerS) {
-                PlayerS s = (PlayerS) p;
-                records.checkRecord("Career Tackles", s.getCareerTackles(), s.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Sacks", s.getCareerSacks(), s.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Fumbles Rec", s.getCareerFumblesRec(), s.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Interceptions", s.getCareerInterceptions(), s.name + "%" + abbr, league.getYear() - 1);
-            } else if (p instanceof PlayerK) {
-                PlayerK k = (PlayerK) p;
-                records.checkRecord("Career Field Goals", k.getCareerFGMade(), k.name + "%" + abbr, league.getYear() - 1);
-            }
-        }
-    }
-
-
-    //Checks if any of the league records were broken by this team.
-    public void checkTeamRecords(TeamRecords records) {
-        records.checkRecord("Team PPG", (float)teamPoints / numGames(), name + "%" + abbr, league.getYear());
-        records.checkRecord("Team Opp PPG", (float)teamOppPoints / numGames(), name + "%" + abbr, league.getYear());
-        records.checkRecord("Team YPG", (float)teamYards / numGames(), name + "%" + abbr, league.getYear());
-        records.checkRecord("Team Opp YPG", (float)teamOppYards / numGames(), name + "%" + abbr, league.getYear());
-        records.checkRecord("Team PPG", (float)teamPoints / numGames(), name + "%" + abbr, league.getYear());
-        records.checkRecord("Team TO Diff", teamTODiff, name + "%" + abbr, league.getYear());
-
-        for (int i = 0; i < teamQBs.size(); ++i) {
-            if (getQB(i).getGamesStarted() > 6) {
-                records.checkRecord("Pass Yards", getQB(i).getPassYards(), getQB(i).name + "%" + abbr, league.getYear());
-                records.checkRecord("Pass TDs", getQB(i).getPassTD(), getQB(i).name + "%" + abbr, league.getYear());
-                records.checkRecord("Ints Thrown", getQB(i).getPassInt(), getQB(i).name + "%" + abbr, league.getYear());
-                records.checkRecord("Comp Percent", getQB(i).getPassPCT(), getQB(i).name + "%" + abbr, league.getYear());
-                records.checkRecord("QB Rating", getQB(i).getPasserRating(), getQB(i).name + "%" + abbr, league.getYear());
-                records.checkRecord("Rush Yards", getQB(i).getRushYards(), getQB(i).name + "%" + abbr, league.getYear());
-                records.checkRecord("Rush TDs", getQB(i).getRushTDs(), getQB(i).name + "%" + abbr, league.getYear());
-                records.checkRecord("Fumbles Lost", getQB(i).getFumbles(), getQB(i).name + "%" + abbr, league.getYear());
-            }
-        }
-
-
-        for (int i = 0; i < teamRBs.size(); ++i) {
-            records.checkRecord("Rush Yards", getRB(i).getRushYards(), getRB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Rush TDs", getRB(i).getRushTDs(), getRB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Fumbles Lost", getRB(i).getFumbles(), getRB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Kick Ret Yards", getRB(i).getKOYards(), getRB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Kick Ret TDs", getRB(i).getKOTDs(), getRB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Punt Ret Yards", getRB(i).getPuntYards(), getRB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Punt Ret TDs", getRB(i).getPuntTDs(), getRB(i).name + "%" + abbr, league.getYear());
-        }
-
-        for (int i = 0; i < teamWRs.size(); ++i) {
-            records.checkRecord("Receptions", getWR(i).getReceptions(), getWR(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Rec Yards", getWR(i).getRecYards(), getWR(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Rec TDs", getWR(i).getRecTDs(), getWR(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Kick Ret Yards", getWR(i).getKOYards(), getWR(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Kick Ret TDs", getWR(i).getKOTDs(), getWR(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Punt Ret Yards", getWR(i).getPuntYards(), getWR(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Punt Ret TDs", getWR(i).getPuntTDs(), getWR(i).name + "%" + abbr, league.getYear());
-        }
-
-        for (int i = 0; i < teamTEs.size(); ++i) {
-            records.checkRecord("Receptions", getTE(i).getReceptions(), getTE(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Rec Yards", getTE(i).getRecYards(), getTE(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Rec TDs", getTE(i).getRecTDs(), getTE(i).name + "%" + abbr, league.getYear());
-        }
-        for (int i = 0; i < teamDLs.size(); ++i) {
-            records.checkRecord("Tackles", getDL(i).getTackles(), getDL(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Sacks", getDL(i).getSacks(), getDL(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Fumbles Recovered", getDL(i).getFumblesRec(), getDL(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Interceptions", getDL(i).getInterceptions(), getDL(i).name + "%" + abbr, league.getYear());
-        }
-        for (int i = 0; i < teamLBs.size(); ++i) {
-            records.checkRecord("Tackles", getLB(i).getTackles(), getLB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Sacks", getLB(i).getSacks(), getLB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Fumbles Recovered", getLB(i).getFumblesRec(), getLB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Interceptions", getLB(i).getInterceptions(), getLB(i).name + "%" + abbr, league.getYear());
-        }
-        for (int i = 0; i < teamCBs.size(); ++i) {
-            records.checkRecord("Tackles", getCB(i).getTackles(), getCB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Sacks", getCB(i).getSacks(), getCB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Fumbles Recovered", getCB(i).getFumblesRec(), getCB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Interceptions", getCB(i).getInterceptions(), getCB(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Passes Defended", getCB(i).getDefended(), getCB(i).name + "%" + abbr, league.getYear());
-        }
-        for (int i = 0; i < teamSs.size(); ++i) {
-            records.checkRecord("Tackles", getS(i).getTackles(), getS(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Sacks", getS(i).getSacks(), getS(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Fumbles Recovered", getS(i).getFumblesRec(), getS(i).name + "%" + abbr, league.getYear());
-            records.checkRecord("Interceptions", getS(i).getInterceptions(), getS(i).name + "%" + abbr, league.getYear());
-        }
-        for (int i = 0; i < teamKs.size(); ++i) {
-            records.checkRecord("Field Goals", getK(i).getFGMade(), getK(i).name + "%" + abbr, league.getYear());
-        }
-    }
-
-    // Checks the career records for all the leaving players. Must be done after playersLeaving is populated.
-    public void checkCareerTeamRecords(TeamRecords records) {
-        for (Player p : playersLeaving) {
-            if (p instanceof PlayerQB) {
-                PlayerQB qb = (PlayerQB) p;
-                if (qb.getGamesStarted() > 6) {
-                    records.checkRecord("Career Pass Yards", qb.getCareerPassYards(), qb.name + "%" + abbr, league.getYear() - 1);
-                    records.checkRecord("Career Pass TDs", qb.getCareerPassTD(), qb.name + "%" + abbr, league.getYear() - 1);
-                    records.checkRecord("Career Ints Thrown", qb.getCareerPassInt(), qb.name + "%" + abbr, league.getYear() - 1);
-                    records.checkRecord("Career Comp PCT", qb.getCareerPassPCT(), qb.name + "%" + abbr, league.getYear() - 1);
-                    records.checkRecord("Career QB Rating", qb.getCareerPasserRating(), qb.name + "%" + abbr, league.getYear() - 1);
-                    records.checkRecord("Career Rush Yards", qb.getCareerRushYards(), qb.name + "%" + abbr, league.getYear() - 1);
-                    records.checkRecord("Career Rush TDs", qb.getCareerRushTDs(), qb.name + "%" + abbr, league.getYear() - 1);
-                    records.checkRecord("Career Fumbles Lost", qb.getCareerFumbles(), qb.name + "%" + abbr, league.getYear() - 1);
-                }
-            } else if (p instanceof PlayerRB) {
-                PlayerRB rb = (PlayerRB) p;
-                records.checkRecord("Career Rush Yards", rb.getCareerRushYards(), rb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Rush TDs", rb.getCareerRushTDs(), rb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Fumbles Lost", rb.getCareerFumbles(), rb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career KR Yards", rb.getCareerKOYards(), rb.name + "%" + abbr, league.getYear());
-                records.checkRecord("Career KR TDs", rb.getCareerKOTDs(), rb.name + "%" + abbr, league.getYear());
-                records.checkRecord("Career PR Yards", rb.getCareerPuntYards(), rb.name + "%" + abbr, league.getYear());
-                records.checkRecord("Career PR TDs",  rb.getCareerPuntTDs(), rb.name + "%" + abbr, league.getYear());
-            } else if (p instanceof PlayerWR) {
-                PlayerWR wr = (PlayerWR) p;
-                records.checkRecord("Career Receptions", wr.getCareerReceptions(), wr.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Rec Yards", wr.getCareerRecYards(), wr.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Rec TDs", wr.getCareerRecTDs(), wr.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career KR Yards", wr.getCareerKOYards(), wr.name + "%" + abbr, league.getYear());
-                records.checkRecord("Career KR TDs", wr.getCareerKOTDs(), wr.name + "%" + abbr, league.getYear());
-                records.checkRecord("Career PR Yards",  wr.getCareerPuntYards(), wr.name + "%" + abbr, league.getYear());
-                records.checkRecord("Career PR TDs", wr.getCareerPuntTDs(), wr.name + "%" + abbr, league.getYear());
-            } else if (p instanceof PlayerTE) {
-                PlayerTE te = (PlayerTE) p;
-                records.checkRecord("Career Receptions", te.getCareerReceptions(), te.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Rec Yards", te.getCareerRecYards(), te.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Rec TDs", te.getCareerRecTDs(), te.name + "%" + abbr, league.getYear() - 1);
-            } else if (p instanceof PlayerDL) {
-                PlayerDL dl = (PlayerDL) p;
-                records.checkRecord("Career Tackles", dl.getCareerTackles(), dl.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Sacks", dl.getCareerSacks(), dl.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Fumbles Rec", dl.getCareerFumblesRec(), dl.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Interceptions", dl.getCareerInterceptions(), dl.name + "%" + abbr, league.getYear() - 1);
-            } else if (p instanceof PlayerLB) {
-                PlayerLB lb = (PlayerLB) p;
-                records.checkRecord("Career Tackles", lb.getCareerTackles(), lb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Sacks", lb.getCareerSacks(), lb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Fumbles Rec", lb.getCareerFumblesRec(), lb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Interceptions", lb.getCareerInterceptions(), lb.name + "%" + abbr, league.getYear() - 1);
-            } else if (p instanceof PlayerCB) {
-                PlayerCB cb = (PlayerCB) p;
-                records.checkRecord("Career Tackles", cb.getCareerTackles(), cb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Sacks", cb.getCareerSacks(), cb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Fumbles Rec", cb.getCareerFumblesRec(), cb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Interceptions", cb.getCareerInterceptions(), cb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Defended", cb.getCareerDefended(), cb.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career KR Yards", cb.getCareerKOYards(), cb.name + "%" + abbr, league.getYear());
-                records.checkRecord("Career KR TDs", cb.getCareerKOTDs(), cb.name + "%" + abbr, league.getYear());
-                records.checkRecord("Career PR Yards", cb.getCareerPuntYards(), cb.name + "%" + abbr, league.getYear());
-                records.checkRecord("Career PR TDs", cb.getCareerPuntTDs(), cb.name + "%" + abbr, league.getYear());
-            } else if (p instanceof PlayerS) {
-                PlayerS s = (PlayerS) p;
-                records.checkRecord("Career Tackles", s.getCareerTackles(), s.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Sacks", s.getCareerSacks(), s.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Fumbles Rec", s.getCareerFumblesRec(), s.name + "%" + abbr, league.getYear() - 1);
-                records.checkRecord("Career Interceptions", s.getCareerInterceptions(), s.name + "%" + abbr, league.getYear() - 1);
-            } else if (p instanceof PlayerK) {
-                PlayerK k = (PlayerK) p;
-                records.checkRecord("Career Field Goals", k.getCareerFGMade(), k.name + "%" + abbr, league.getYear() - 1);
-            }
-        }
-    }
-
     public void getLeaderboard() {
         //Google Play Games Leaderboard Implementation
 
@@ -5644,8 +5318,8 @@ public class Team {
     public void setLocation(int location) { this.location = location; }
 
     // Config flags
-    public TeamRecords getTeamRecords() { return teamRecords; }
-    public void setTeamRecords(TeamRecords tr) { this.teamRecords = tr; }
+    public RecordTable getTeamRecords() { return teamRecords; }
+    public void setTeamRecords(RecordTable tr) { this.teamRecords = tr; }
     public boolean isUserControlled() { return userControlled; }
     public boolean getUserControlled() { return userControlled; }
     public void setUserControlled(boolean uc) { this.userControlled = uc; }

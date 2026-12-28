@@ -18,7 +18,7 @@ public class PlayerWR extends Player {
     }
 
 
-    
+
     //Size Config
     private final int hAvg = 73;
     private final int hMax = 4;
@@ -137,28 +137,8 @@ public class PlayerWR extends Player {
     public int getHeismanScore() {
         return getRecTDs() * 150 - getFumbles() * 75 + getReceptions() * 2 - getDrops() * 25 + (int) (getRecYards() * 2.65) + getKOYards() + getKOTDs() * 120 + getPuntYards() + getPuntTDs() * 120 + ratOvr * 10 + getConfPrestigeBonus();
     }
-    
-    @Override
-    public String getAwardStats() {
-        return "WR " + name + ": " + getHeismanScore() + " votes\n\t\t"
-                + team.strRankTeamRecord() + " - " + getYrStr() + "\n\t\t"
-                + getRecTDs() + " TDs, " + getFumbles() + " Fum, " + getRecYards() + " Yds\n\n";
-    }
-    
-    @Override
-    public String getAwardDescription() {
-        return team.getName() + " WR " + name + " [" + getYrStr() + "], who had " +
-                getRecTDs() + " TDs, " + simulation.AwardText.fewCount(getFumbles(), 3, "fumble") + ", and " +
-                getRecYards() + " receiving yards. He led " + team.getName() +
-                simulation.AwardText.recordClause(team);
-    }
 
-    @Override
-    public String getAllTeamStats() {
-        return "WR " + name + " [" + getYrStr() + "]\n \t\t" +
-                getRecTDs() + " TDs, " + getReceptions() + " Rec, " + getRecYards() + " Yds\n";
-    }
-
+    
     @Override
     public int getCareerScore() {
         return getCareerRecTDs() * 150 - getCareerFumbles() * 75 + getCareerReceptions() * 2 - getCareerDrops() * 25 + (int) (getCareerRecYards() * 2.65)

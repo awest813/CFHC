@@ -64,7 +64,6 @@ import simulation.SimulationFacade;
 import simulation.Team;
 import staff.HeadCoach;
 import staff.Staff;
-import ui.StatsRowAdapter;
 import ui.SaveFilesList;
 import ui.TeamRankingsList;
 
@@ -1088,11 +1087,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     @Override
     public void showAwardsSummary(String summaryText) {
         if (bulkQueueDialog(() -> showAwardsSummary(summaryText))) return;
-        AlertDialog.Builder builder = Dialogs.builder(this);
-        builder.setTitle("Awards Ceremony")
-                .setMessage(summaryText)
-                .setPositiveButton(R.string.action_ok, null);
-        showImmersive(builder.create());
+        AwardsDialogController.show(this, simLeague);
     }
 
     @Override
@@ -1645,10 +1640,6 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
              //Clicked League History in drop down menu
             showLeagueHistoryDialog();
-        } else if (id == R.id.action_top_25_history) {
-
-             //Clicked Top 25 History
-            showTop25History();
         } else if (id == R.id.action_coach_DB) {
 
               //Clicked User Team History in drop down menu
@@ -1675,47 +1666,21 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
     //League History
     private void showLeagueHistoryDialog() {
-        LeagueHistoryDialogController.show(this, simLeague, userTeam);
+        LeagueHistoryDialogController.show(this, simLeague);
     }
 
     private void showCoachDatabase() {
-        LeagueHistoryDialogController.showCoachDatabase(this, simLeague, userTeam);
+        LeagueHistoryDialogController.showCoaches(this, simLeague);
     }
 
 
-
-    //AP Poll History
-    private void showTop25History() {
-        HistoryDialogController.showTop25History(this, simLeague, seasonStart);
-    }
 
     private void showCurrTeamHistoryDialog() {
-        HistoryDialogController.showCurrTeamHistoryDialog(this, currentTeam, userTeam, simLeague, seasonStart);
+        HistoryDialogController.showTeam(this, currentTeam, simLeague);
     }
 
     private void showCoachHistoryDialog(Staff p) {
-        HistoryDialogController.showCoachHistoryDialog(this, p, simLeague, seasonStart);
-    }
-
-    //Open Hall of Fame Profile from Database
-    public void examineHOF(String player) {
-        if (player != null) {
-            AlertDialog.Builder builder = Dialogs.builder(this);
-
-            String[] pStatsArray = player.split("&");
-            StatsRowAdapter pStatsAdapter = new StatsRowAdapter(this, pStatsArray);
-            builder.setAdapter(pStatsAdapter, null)
-                    .setTitle("Player Card")
-                    .setPositiveButton(R.string.action_close, new DialogInterface.OnClickListener() {
-                        @Override
-                        public void onClick(DialogInterface dialog, int which) {
-                            //do nothing
-                        }
-                    });
-
-            AlertDialog dialog = builder.create(); dialog.setCancelable(false);
-            showImmersive(dialog);
-        }
+        HistoryDialogController.showCoach(this, p, simLeague);
     }
 
     //Team Stats Rankings
@@ -1735,7 +1700,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
     //Awards Nav Menu
     private void showLeagueAwards() {
-        AwardsDialogController.show(this, simLeague, userTeam);
+        AwardsDialogController.show(this, simLeague);
     }
 
     private void importDataPrompt() {

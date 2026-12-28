@@ -206,6 +206,56 @@ final class Hud {
         return page;
     }
 
+    /** A screen: its title, optional controls under it, and content that scrolls. */
+    static JPanel screen(String title, String subtitle, JComponent controls, JPanel content) {
+        JPanel screen = new JPanel(new BorderLayout(0, 8));
+        DesktopTheme.styleTabRoot(screen);
+        screen.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        JPanel top = new JPanel(new BorderLayout(0, 4));
+        top.setOpaque(false);
+        top.add(DesktopTheme.buildScreenHeader(title, subtitle), BorderLayout.NORTH);
+        if (controls != null) top.add(controls, BorderLayout.SOUTH);
+        screen.add(top, BorderLayout.NORTH);
+        screen.add(scroll(new Anchor(content)), BorderLayout.CENTER);
+        return screen;
+    }
+
+    static javax.swing.JScrollPane scroll(JComponent content) {
+        javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(content instanceof javax.swing.Scrollable ? content : new Anchor(content),
+                javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scroll.setBorder(null);
+        scroll.getViewport().setBackground(DesktopTheme.windowBackground());
+        scroll.getVerticalScrollBar().setUnitIncrement(24);
+        return scroll;
+    }
+
+    /** Cards in two columns, each going to whichever is shorter so far. */
+    static JPanel columns(java.util.List<? extends JComponent> cards) {
+        JPanel left = stack(12);
+        JPanel right = stack(12);
+        for (JComponent card : cards) {
+            (left.getPreferredSize().height <= right.getPreferredSize().height ? left : right).add(card);
+        }
+        JPanel both = new JPanel(new java.awt.GridLayout(1, 2, 12, 0));
+        both.setOpaque(false);
+        both.add(left);
+        both.add(right);
+        return both;
+    }
+
+    /** A bold line over a muted one. */
+    static JPanel twoLines(String title, String detail, boolean accent) {
+        JPanel p = stack(1);
+        p.add(text(title, ROW, true, accent ? DesktopTheme.successGreen() : DesktopTheme.textPrimary()));
+        if (!detail.isEmpty()) p.add(muted(detail));
+        return p;
+    }
+
+    /** A fixed-width rank, so the names after it line up. */
+    static JLabel rank(int rank) {
+        return fixed(figure(rank > 0 ? String.valueOf(rank) : "", DesktopTheme.textSecondary()), 28);
+    }
+
     /** Shows {@link #page} in a dialog that scrolls, with a Close button. */
     static void showPage(java.awt.Window owner, String title, JPanel page, int width, int height) {
         javax.swing.JButton close = new javax.swing.JButton("Close");
@@ -222,7 +272,7 @@ final class Hud {
         d.setLayout(new BorderLayout());
         DesktopTheme.styleDialogContentPane(d.getContentPane());
         DesktopTheme.applyWindowIcon(d);
-        javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(page,
+        javax.swing.JScrollPane scroll = new javax.swing.JScrollPane(new Anchor(page),
                 javax.swing.JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED, javax.swing.JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
         scroll.setBorder(null);
         scroll.getViewport().setBackground(DesktopTheme.windowBackground());
@@ -262,7 +312,8 @@ final class Hud {
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = smooth(g);
                 g2.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), 34));
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), getHeight(), getHeight());
+                int h = Math.min(getHeight(), getPreferredSize().height); // a tall row does not stretch it
+                g2.fillRoundRect(0, (getHeight() - h) / 2, getWidth(), h, h, h);
                 g2.dispose();
                 super.paintComponent(g);
             }
@@ -315,6 +366,40 @@ final class Hud {
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         return g2;
+    }
+
+    /** Holds content at the top of a scroll pane, exactly as wide as the pane. */
+    private static final class Anchor extends JPanel implements javax.swing.Scrollable {
+        Anchor(JComponent content) {
+            super(new BorderLayout());
+            setBackground(DesktopTheme.windowBackground());
+            add(content, BorderLayout.NORTH);
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(java.awt.Rectangle visible, int orientation, int direction) {
+            return 24;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(java.awt.Rectangle visible, int orientation, int direction) {
+            return visible.height;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
     }
 
     private record StackLayout(int gap, int inset) implements LayoutManager {

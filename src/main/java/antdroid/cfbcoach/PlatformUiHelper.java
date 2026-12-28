@@ -39,13 +39,6 @@ public final class PlatformUiHelper {
     }
 
     /**
-     * Set title and subtitle for the archive / postseason shell (bowl_ccg_dialog).
-     */
-    public static void bindArchiveDialogShell(AlertDialog dialog, String title, String subtitle) {
-        bindShell(dialog, R.id.textArchiveShellTitle, R.id.textArchiveShellSubtitle, title, subtitle);
-    }
-
-    /**
      * Set title and subtitle for the graph shell (graphview).
      */
     public static void bindGraphDialogShell(AlertDialog dialog, String title, String subtitle) {

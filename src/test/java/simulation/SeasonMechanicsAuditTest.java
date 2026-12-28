@@ -198,13 +198,10 @@ public class SeasonMechanicsAuditTest {
         assertNotNull(league.coachWinner);
         assertTrue(poty.wonHeisman);
 
-        String allAm = league.getAllAmericanStr();
-        String coach = league.getCoachAwardStr();
-        String allConf = league.getAllConfStr(0);
-        assertTrue(allAm.length() > 50);
-        assertEquals(allAm, league.getAllAmericanStr());
-        assertEquals(coach, league.getCoachAwardStr());
-        assertEquals(allConf, league.getAllConfStr(0));
+        AwardsView awards = AwardsView.of(league);
+        assertTrue(awards.decided());
+        assertEquals("the page repeats the decision", awards, AwardsView.of(league));
+        assertSame(poty, awards.races().get(0).candidates().get(0).player());
 
         Map<Player, Integer> wins = new IdentityHashMap<>();
         for (Player p : new Player[]{league.heisman, league.defPOTY, league.linemanPOTY}) wins.merge(p, 1, Integer::sum);
@@ -233,11 +230,11 @@ public class SeasonMechanicsAuditTest {
 
     @Test
     public void awardReaders_beforeDecision_doNotDecide() {
-        String s = league.getDefensePOTYStr();
-        assertNotNull(s);
+        AwardsView races = AwardsView.of(league);
+        assertFalse(races.decided());
+        assertTrue("no honor teams before the vote", races.teams().isEmpty());
         assertFalse(league.defPOTYDecided);
         assertFalse(league.seasonAwardsDecided);
-        assertEquals("", league.getAllConfStr(0));
     }
 
     // ---------------------------------------------------------------- roster cap

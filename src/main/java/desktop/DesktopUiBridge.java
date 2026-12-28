@@ -241,10 +241,10 @@ public class DesktopUiBridge implements GameUiBridge {
     @Override
     public void showAwardsSummary(String summaryText) {
         if (suppressInformationalUi()) {
-            deferOrLog("Awards", () -> SeasonAwardsDialog.show(owner, league, summaryText));
+            deferOrLog("Awards", () -> SeasonAwardsDialog.show(owner, league));
             return;
         }
-        SeasonAwardsDialog.show(owner, league, summaryText);
+        SeasonAwardsDialog.show(owner, league);
     }
 
     @Override

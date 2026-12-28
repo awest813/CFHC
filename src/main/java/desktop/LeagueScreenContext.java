@@ -2,7 +2,6 @@ package desktop;
 
 import positions.Player;
 import simulation.AudioManager;
-import simulation.DataRecord;
 import simulation.League;
 import simulation.LeagueRecord;
 import simulation.Team;
@@ -55,26 +54,5 @@ public class LeagueScreenContext {
     /** Find a live player by name and team across the league. */
     public Player findPlayerInLeague(String name, String teamName) {
         return PlayerSearch.findInLeague(league, name, teamName);
-    }
-
-    /** Format a DataRecord value as a display string. */
-    public static String formatValue(float value) {
-        if (value == (long) value) return String.valueOf((long) value);
-        return String.format(java.util.Locale.getDefault(), "%.2f", value);
-    }
-
-    /** Format a DataRecord holder field. */
-    public static String formatHolder(String raw) {
-        if (raw == null || raw.isEmpty()) return "-";
-        String[] parts = raw.split("\\(");
-        return parts[0].trim();
-    }
-
-    /**
-     * True when every leaderboard row's value is zero (unset all-time data).
-     * Canonical logic lives in {@link League#isLeaderboardAllZero}.
-     */
-    public static boolean isLeaderboardAllZero(java.util.List<String> lines) {
-        return League.isLeaderboardAllZero(lines);
     }
 }

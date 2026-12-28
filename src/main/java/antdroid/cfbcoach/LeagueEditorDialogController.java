@@ -146,10 +146,9 @@ public final class LeagueEditorDialogController {
                         simLeague.isNameValid(newConf) && activity.isNameValid(newHC) && 
                         simLeague.isInteger(newLocation)) {
                         
-                        simLeague.changeAbbrHistoryRecords(currentTeam[0].abbr, newAbbr);
-
-                        if (!newName.equals(currentTeam[0].getName())) {
-                            currentTeam[0].setName(newName);
+                        boolean renamed = !newName.equals(currentTeam[0].getName());
+                        simLeague.renameTeam(currentTeam[0], newName, newAbbr);
+                        if (renamed) {
                             teamEditorList.clear();
                             for (int i = 0; i < currentConference[0].confTeams.size(); i++) {
                                 teamEditorList.add(currentConference[0].confTeams.get(i).name);
@@ -157,7 +156,6 @@ public final class LeagueEditorDialogController {
                             editorAdaptorTeam.notifyDataSetChanged();
                         }
 
-                        currentTeam[0].abbr = newAbbr;
                         currentTeam[0].location = Integer.parseInt(newLocation);
                         currentConference[0].confName = newConf;
                         if (currentTeam[0].getHeadCoach() != null) {

@@ -30,11 +30,6 @@
         android:title="@string/action_league_history"
         app:showAsAction="never" />
     <item
-        android:id="@+id/action_top_25_history"
-        android:orderInCategory="50"
-        android:title="@string/action_top_25_history"
-        app:showAsAction="never" />
-    <item
         android:id="@+id/action_coach_DB"
         android:orderInCategory="60"
         android:title="@string/menu_coach_database"

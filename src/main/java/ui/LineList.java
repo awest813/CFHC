@@ -1,0 +1,69 @@
+package ui;
+
+import android.content.Context;
+import android.view.View;
+import android.widget.TextView;
+
+import androidx.core.content.ContextCompat;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import antdroid.cfbcoach.R;
+
+/** A list of plain lines: a lead (rank, year, position), a title over a detail, and a figure. Any part may be empty. */
+public class LineList extends RowAdapter<LineList.Line> {
+
+    /**
+     * @param yours marks the user's own school, player or coach
+     * @param open  runs on a tap; null when there is nothing to open
+     */
+    public record Line(String lead, String title, String detail, String value, boolean yours, boolean header, Runnable open) {
+
+        /** A heading over the lines that follow. */
+        public static Line header(String title) {
+            return new Line("", title, "", "", false, true, null);
+        }
+
+        /** A sentence, for a list with nothing in it yet. */
+        public static Line note(String text) {
+            return new Line("", "", text, "", false, false, null);
+        }
+    }
+
+    public LineList(Context context, List<Line> lines) {
+        super(context, R.layout.line_list_item, new ArrayList<>(lines));
+    }
+
+    @Override
+    protected void bind(RowHolder holder, int position) {
+        Line line = getItem(position);
+        text(holder.view(R.id.lineLead), line.lead());
+        text(holder.view(R.id.lineTitle), line.title());
+        text(holder.view(R.id.lineDetail), line.detail());
+        text(holder.view(R.id.lineValue), line.value());
+
+        TextView title = holder.view(R.id.lineTitle);
+        title.setTextAppearance(line.header() ? R.style.TextAppearance_Cfhc_Cf_Micro : R.style.TextAppearance_Cfhc_Cf_Title);
+        title.setAllCaps(line.header());
+        int accent = ContextCompat.getColor(context, line.yours() ? R.color.cf_emerald : R.color.cf_text_primary);
+        if (!line.header()) title.setTextColor(accent);
+        ((TextView) holder.view(R.id.lineValue)).setTextColor(accent);
+
+        View row = holder.itemView;
+        int side = row.getPaddingLeft();
+        int edge = row.getPaddingTop();
+        row.setMinimumHeight(line.header() ? 0 : context.getResources().getDimensionPixelSize(R.dimen.cf_touch_target_lg));
+        if (line.header()) row.setBackground(null);
+        else row.setBackgroundResource(line.yours() ? R.drawable.bg_cf_card_accent : R.drawable.bg_cf_card);
+        row.setPadding(side, edge, side, edge); // a new background can bring its own padding
+        row.setForeground(line.open() == null ? null : ContextCompat.getDrawable(context, R.drawable.bg_cf_ripple));
+        row.setOnClickListener(line.open() == null ? null : v -> line.open().run());
+        row.setClickable(line.open() != null);
+    }
+
+    private static void text(TextView view, String text) {
+        view.setText(text);
+        view.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+    }
+}

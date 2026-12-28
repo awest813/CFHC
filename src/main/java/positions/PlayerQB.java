@@ -138,29 +138,6 @@ public class PlayerQB extends Player {
         return getPassTD() * 150 - getPassInt() * 200 + getPassYards() + getRushTDs() * 140 + 3 * getRushYards() + ratOvr * 10 + getConfPrestigeBonus();
     }
 
-    @Override
-    public String getAwardStats() {
-        return "QB " + name + ": " + getHeismanScore() + " votes\n\t\t"
-                + team.strRankTeamRecord() + " - " + getYrStr() + "\n\t\t"
-                + getPassTD() + " TDs, " + getPassInt() + " Int, " + getPassYards() + " Yds, " + df2.format(getPasserRating()) + " QBR\n\n";
-    }
-
-    @Override
-    public String getAwardDescription() {
-        return team.getName() +
-                " QB " + name + " [" + getYrStr() + "], who had " +
-                getPassTD() + " TDs, " + simulation.AwardText.fewCount(getPassInt(), 7, "interception") + ", and " +
-                getPassYards() + " passing yards. In addition, he ran for " + getRushYards() + " rushing yards and scored " + simulation.AwardText.count(getRushTDs(), "touchdown") + ". He led " + team.getName() +
-                simulation.AwardText.recordClause(team);
-    }
-
-    @Override
-    public String getAllTeamStats() {
-        return "QB " + name + " [" + getYrStr() + "]\n \t\t" +
-                getPassTD() + " TDs, " + getPassInt() + " Int, " + getPassYards() + " Yds\n";
-    }
-
-
     //Career score for HoF :: target - 35000?
     @Override
     public int getCareerScore() {
@@ -173,7 +150,7 @@ public class PlayerQB extends Player {
     public String getPlayerRatings() {
 
         return "Pass Strength," + getRatPassPow() + ",Pass Accuracy," + getRatPassAcc() + ",Evasion," + getRatEvasion() + ",Speed," + getRatSpeed();
-        
+
     }
 
 

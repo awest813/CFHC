@@ -175,7 +175,7 @@ public class League {
     public double disciplineChance = 0.085;
     public double disciplineScrutiny = 0.035;
 
-    public LeagueRecords leagueRecords;
+    public RecordTable leagueRecords;
     public TeamStreak longestWinStreak;
     public TeamStreak yearStartLongestWinStreak;
     public TeamStreak longestActiveWinStreak;
@@ -210,17 +210,6 @@ public class League {
     //User Team
     public Team userTeam;
 
-    //Freshman Team
-    ArrayList<PlayerQB> fQBs;  // package-private; use getters / addToTransferPool
-    ArrayList<PlayerRB> fRBs;  // package-private; use getters / addToTransferPool
-    ArrayList<PlayerWR> fWRs;  // package-private; use getters / addToTransferPool
-    ArrayList<PlayerTE> fTEs;  // package-private; use getters / addToTransferPool
-    ArrayList<PlayerK> fKs;  // package-private; use getters / addToTransferPool
-    ArrayList<PlayerOL> fOLs;  // package-private; use getters / addToTransferPool
-    ArrayList<PlayerDL> fDLs;  // package-private; use getters / addToTransferPool
-    ArrayList<PlayerLB> fLBs;  // package-private; use getters / addToTransferPool
-    ArrayList<PlayerCB> fCBs;  // package-private; use getters / addToTransferPool
-    ArrayList<PlayerS> fSs;  // package-private; use getters / addToTransferPool
     //Transfer List
     ArrayList<PlayerQB> transferQBs;  // package-private; use getters / addToTransferPool
     ArrayList<PlayerRB> transferRBs;  // package-private; use getters / addToTransferPool
@@ -841,7 +830,7 @@ public class League {
             while ((line = bufferedReader.readLine()) != null && !line.equals("END_LEAGUE_RECORDS")) {
                 record = line.split(",");
                 if (!record[1].equals("-1"))
-                    leagueRecords.checkRecord(record[0], Float.parseFloat(record[1]), record[2], Integer.parseInt(record[3]));
+                    leagueRecords.addRecord(new DataRecord(record[0], Float.parseFloat(record[1]), record[2], Integer.parseInt(record[3])));
             }
 
             while ((line = bufferedReader.readLine()) != null && !line.equals("END_LEAGUE_WIN_STREAK")) {
@@ -1091,7 +1080,7 @@ public class League {
                     if (record.length > 4) {
                         leagueRecords.checkRecord(record[0], Float.parseFloat(record[1] + "." + record[2]), record[3], Integer.parseInt(record[4]));
                     } else {
-                        leagueRecords.checkRecord(record[0], Float.parseFloat(record[1]), record[2], Integer.parseInt(record[3]));
+                        leagueRecords.addRecord(new DataRecord(record[0], Float.parseFloat(record[1]), record[2], Integer.parseInt(record[3])));
                     }
                 }
             }
@@ -1112,7 +1101,7 @@ public class League {
                             if (record.length > 4) {
                                 leagueRecords.checkRecord(record[0], Float.parseFloat(record[1] + "." + record[2]), record[3], Integer.parseInt(record[4]));
                             } else {
-                                leagueRecords.checkRecord(record[0], Float.parseFloat(record[1]), record[2], Integer.parseInt(record[3]));
+                                leagueRecords.addRecord(new DataRecord(record[0], Float.parseFloat(record[1]), record[2], Integer.parseInt(record[3])));
                             }
                         }
                     }
@@ -1256,7 +1245,7 @@ public class League {
         freshmen = new ArrayList<>();
         redshirts = new ArrayList<>();
 
-        leagueRecords = new LeagueRecords();
+        leagueRecords = new RecordTable();
         longestWinStreak = new TeamStreak(getYear(), getYear(), 0, "XXX");
         yearStartLongestWinStreak = new TeamStreak(getYear(), getYear(), 0, "XXX");
         longestActiveWinStreak = new TeamStreak(getYear(), getYear(), 0, "XXX");
@@ -2580,6 +2569,11 @@ public class League {
         return seasonStart + leagueHistory.size();
     }
 
+    /** The latest season to finish: {@link #getYear()} moves on at the season summary. */
+    public int lastSeason() {
+        return getYear() - 1;
+    }
+
     public Player getHeismanWinner() {
         return heisman;
     }
@@ -3214,56 +3208,6 @@ public class League {
                 newsHeadlines.add(apNo1.getName() + " is the unanimous No. 1 in the media polls.");
             }
         }
-    }
-
-    // ------------------------------------------------------------------
-    // Lineman of the Year (follows the Defensive POTY ceremony pattern)
-    // ------------------------------------------------------------------
-
-    public ArrayList<Player> getLinemanPOTY() {
-        ArrayList<Player> candidates = new ArrayList<>();
-        for (Team team : teamList) {
-            candidates.addAll(team.getTeamDLs());
-        }
-        candidates.sort(new CompPlayerHeisman());
-        return candidates;
-    }
-
-    /**
-     * Perform the Lineman of the Year ceremony.
-     *
-     * @return string of the ceremony.
-     */
-    private String decideLinemanPOTY() {
-        if (!linemanPOTYDecided) {
-            linemanPOTYDecided = true;
-            linemanPOTYCandidates = getLinemanPOTY();
-            if (linemanPOTYCandidates.isEmpty()) {
-                linemanPOTYWinnerStrFull = "No Lineman of the Year candidates this season.";
-                return linemanPOTYWinnerStrFull;
-            }
-            linemanPOTY = linemanPOTYCandidates.get(0);
-            // Counted here, once per award (a DL can win both Defensive and Lineman
-            // of the Year); Player.addSeasonAwards does not count POTY again.
-            linemanPOTY.wonHeisman = true;
-            linemanPOTY.recordHeismans(1);
-            linemanPOTY.team.getHeadCoach().recordHeismans(1);
-
-            StringBuilder top5 = new StringBuilder("\n");
-            int topN = Math.min(5, linemanPOTYCandidates.size());
-            for (int i = 0; i < topN; ++i) {
-                top5.append(i + 1).append(". ").append(linemanPOTYCandidates.get(i).getAwardStats());
-            }
-
-            String winnerStr = "Congratulations to the Lineman of the Year, " + linemanPOTY.getAwardDescription();
-            linemanPOTYWinnerStrFull = winnerStr + "\n\nFull Results:" + top5;
-
-            newsStories.get(currentWeek + 1).add(linemanPOTY.name + " is the Lineman of the Year!>" + winnerStr);
-            newsHeadlines.add(linemanPOTY.team.getName() + " " + linemanPOTY.position + " "
-                    + linemanPOTY.name + " is the Lineman of the Year!");
-            return linemanPOTYWinnerStrFull;
-        }
-        return linemanPOTYWinnerStrFull;
     }
 
     /** Draft Night: departing players become a drafted class with per-team credit. */
@@ -4010,13 +3954,7 @@ public class League {
     public void decideSeasonAwards() {
         if (seasonAwardsDecided) return;
         seasonAwardsDecided = true;
-        decideHeismanCeremony();
-        decideDefensePOTY();
-        decideLinemanPOTY();
-        decideCoachAward();
-        decideFreshmanCeremony();
-        decideAllFreshman();
-        decideAllAmericans();
+        LeagueAwards.decide(this);
         for (Conference c : conferences) {
             if (!c.confTeams.isEmpty()) c.getAllConfPlayers();
         }
@@ -4029,7 +3967,7 @@ public class League {
      * players, as long as they have not advanced yet. v1.5b saves carry the awards
      * and the decided flag, so they are never decided twice.
      */
-    private void ensureSeasonAwardsForRead() {
+    void ensureSeasonAwardsForRead() {
         if (!seasonAwardsDecided && !restoredFullState
                 && currentWeek >= SeasonFlowOrder.bowlWeek1(regSeasonWeeks)
                 && currentWeek < SeasonFlowOrder.graduationWeek(regSeasonWeeks)) {
@@ -4043,636 +3981,10 @@ public class League {
         return heismanDecided && heismanWinnerStrFull != null ? heismanWinnerStrFull : AWARDS_NOT_YET;
     }
 
-    /** Defensive Player of the Year ceremony text; a pure reader. */
-    public String getDefensePOTYStr() {
-        ensureSeasonAwardsForRead();
-        return defPOTYDecided && defPOTYWinnerStrFull != null ? defPOTYWinnerStrFull : AWARDS_NOT_YET;
-    }
-
     /** Lineman of the Year ceremony text; a pure reader. */
     public String getLinemanPOTYStr() {
         ensureSeasonAwardsForRead();
         return linemanPOTYDecided && linemanPOTYWinnerStrFull != null ? linemanPOTYWinnerStrFull : AWARDS_NOT_YET;
-    }
-
-    /** Freshman of the Year ceremony text; a pure reader. */
-    public String getFreshmanCeremonyStr() {
-        ensureSeasonAwardsForRead();
-        return freshmanDecided && freshmanWinnerStrFull != null ? freshmanWinnerStrFull : AWARDS_NOT_YET;
-    }
-
-    /** Coach of the Year text; a pure reader. */
-    public String getCoachAwardStr() {
-        ensureSeasonAwardsForRead();
-        return coachAwardDecided && coachWinnerStrFull != null ? coachWinnerStrFull : AWARDS_NOT_YET;
-    }
-
-    /**
-     * Calculates who wins the Heisman.
-     *
-     * @return Heisman Winner
-     */
-    public ArrayList<Player> getHeisman() {
-        return LeagueAwards.getHeismanCandidates(this);
-    }
-
-    /**
-     * Perform the heisman ceremony. Congratulate winner and give top 5 vote getters.
-     *
-     * @return string of the heisman ceremony.
-     */
-    private String decideHeismanCeremony() {
-        boolean putNewsStory = false;
-        if (!heismanDecided) {
-            heismanDecided = true;
-            heismanCandidates = getHeisman();
-            // Guard against a degenerate/minimal league (e.g. a corrupted save
-            // or custom universe with no offensive players): the original code
-            // assumed >=5 candidates and would throw IOBE mid-ceremony.
-            if (heismanCandidates.isEmpty()) {
-                heismanWinnerStrFull = "No Offensive Player of the Year candidates this season.";
-                return heismanWinnerStrFull;
-            }
-            heisman = heismanCandidates.get(0);
-            // Counted here, once per award (a DL can win both Defensive and Lineman
-            // of the Year); Player.addSeasonAwards does not count POTY again.
-            heisman.wonHeisman = true;
-            heisman.recordHeismans(1);
-            heisman.team.getHeadCoach().recordHeismans(1);
-            putNewsStory = true;
-            //full results string
-            String heismanTop5 = "\n";
-            int topN = Math.min(5, heismanCandidates.size());
-            for (int i = 0; i < topN; ++i) {
-                Player p = heismanCandidates.get(i);
-                heismanTop5 += (i + 1) + ". " + p.getAwardStats();
-            }
-
-            String heismanWinnerStr = "Congratulations to the Offensive Player of the Year, " + heisman.getAwardDescription();
-            String heismanStats = heismanWinnerStr + "\n\nFull Results:" + heismanTop5;
-
-            // Add news story
-            if (putNewsStory) {
-                newsStories.get(currentWeek + 1).add(heisman.name + " is the Offensive Player of the Year!>" + heismanWinnerStr);
-                newsHeadlines.add(heisman.team.getName() + " " + " " + heisman.position + " " + heisman.name + " is the Offensive Player of the Year!");
-                heismanWinnerStrFull = heismanStats;
-            }
-
-            return heismanStats;
-        } else {
-            return heismanWinnerStrFull;
-        }
-    }
-
-    /**
-     * Calculates who wins Defensive Player of the Year.
-     *
-     * @return Defensive POTY candidates ranked
-     */
-    public ArrayList<Player> getDefPOTY() {
-        return LeagueAwards.getDefensivePotyCandidates(this);
-    }
-
-    /**
-     * Perform the heisman ceremony. Congratulate winner and give top 5 vote getters.
-     *
-     * @return string of the heisman ceremony.
-     */
-    private String decideDefensePOTY() {
-        boolean putNewsStory = false;
-        if (!defPOTYDecided) {
-            defPOTYDecided = true;
-            defPOTYCandidates = getDefPOTY();
-            // Guard against a degenerate/minimal league with no defensive players.
-            if (defPOTYCandidates.isEmpty()) {
-                defPOTYWinnerStrFull = "No Defensive Player of the Year candidates this season.";
-                return defPOTYWinnerStrFull;
-            }
-            defPOTY = defPOTYCandidates.get(0);
-            // Counted here, once per award (a DL can win both Defensive and Lineman
-            // of the Year); Player.addSeasonAwards does not count POTY again.
-            defPOTY.wonHeisman = true;
-            defPOTY.recordHeismans(1);
-            defPOTY.team.getHeadCoach().recordHeismans(1);
-            putNewsStory = true;
-            //full results string
-            String heismanTop5 = "\n";
-            int topN = Math.min(5, defPOTYCandidates.size());
-            for (int i = 0; i < topN; ++i) {
-                Player p = defPOTYCandidates.get(i);
-                heismanTop5 += (i + 1) + ". " + p.getAwardStats();
-            }
-
-            String heismanWinnerStr = "Congratulations to the Defensive Player of the Year, " + defPOTY.getAwardDescription();
-            String heismanStats = heismanWinnerStr + "\n\nFull Results:" + heismanTop5;
-
-            // Add news story
-            if (putNewsStory) {
-                newsStories.get(currentWeek + 1).add(defPOTY.name + " is the Defensive Player of the Year!>" + heismanWinnerStr);
-                newsHeadlines.add(defPOTY.team.getName() + " " + " " + defPOTY.position + " " + defPOTY.name + " is the Defensive Player of the Year!");
-                defPOTYWinnerStrFull = heismanStats;
-            }
-
-            return heismanStats;
-        } else {
-            return defPOTYWinnerStrFull;
-        }
-    }
-
-    public ArrayList<Player> getTopFreshman() {
-        freshman = null;
-        ArrayList<Player> freshmanCandidates = new ArrayList<>();
-        fQBs = new ArrayList<>();
-        fRBs = new ArrayList<>();
-        fWRs = new ArrayList<>();
-        fTEs = new ArrayList<>();
-        fKs = new ArrayList<>();
-        fOLs = new ArrayList<>();
-        fDLs = new ArrayList<>();
-        fLBs = new ArrayList<>();
-        fCBs = new ArrayList<>();
-        fSs = new ArrayList<>();
-
-        for (int i = 0; i < teamList.size(); ++i) {
-            //qb
-            for (int qb = 0; qb < teamList.get(i).getTeamQBs().size(); ++qb) {
-                if (teamList.get(i).getTeamQBs().get(qb).year == 1) {
-                    freshmanCandidates.add(teamList.get(i).getTeamQBs().get(qb));
-                    fQBs.add(teamList.get(i).getTeamQBs().get(qb));
-                }
-            }
-
-            //rb
-            for (int rb = 0; rb < teamList.get(i).getTeamRBs().size(); ++rb) {
-                if (teamList.get(i).getTeamRBs().get(rb).year == 1) {
-                    freshmanCandidates.add(teamList.get(i).getTeamRBs().get(rb));
-                    fRBs.add(teamList.get(i).getTeamRBs().get(rb));
-                }
-            }
-
-            //wr
-            for (int wr = 0; wr < teamList.get(i).getTeamWRs().size(); ++wr) {
-                if (teamList.get(i).getTeamWRs().get(wr).year == 1) {
-                    freshmanCandidates.add(teamList.get(i).getTeamWRs().get(wr));
-                    fWRs.add(teamList.get(i).getTeamWRs().get(wr));
-                }
-            }
-
-            //te
-            for (int te = 0; te < teamList.get(i).getTeamTEs().size(); ++te) {
-                if (teamList.get(i).getTeamTEs().get(te).year == 1) {
-                    freshmanCandidates.add(teamList.get(i).getTeamTEs().get(te));
-                    fTEs.add(teamList.get(i).getTeamTEs().get(te));
-                }
-            }
-
-            //ol
-            for (int ol = 0; ol < teamList.get(i).getTeamOLs().size(); ++ol) {
-                if (teamList.get(i).getTeamOLs().get(ol).year == 1) {
-                    //freshmanCandidates.add(teamList.get(i).getTeamOLs().get(ol));
-                    fOLs.add(teamList.get(i).getTeamOLs().get(ol));
-                }
-            }
-
-            //k
-            for (int k = 0; k < teamList.get(i).getTeamKs().size(); ++k) {
-                if (teamList.get(i).getTeamKs().get(k).year == 1) {
-                    freshmanCandidates.add(teamList.get(i).getTeamKs().get(k));
-                    fKs.add(teamList.get(i).getTeamKs().get(k));
-                }
-            }
-
-
-            //dl
-            for (int dl = 0; dl < teamList.get(i).getTeamDLs().size(); ++dl) {
-                if (teamList.get(i).getTeamDLs().get(dl).year == 1) {
-                    freshmanCandidates.add(teamList.get(i).getTeamDLs().get(dl));
-                    fDLs.add(teamList.get(i).getTeamDLs().get(dl));
-                }
-            }
-
-            //lb
-            for (int lb = 0; lb < teamList.get(i).getTeamLBs().size(); ++lb) {
-                if (teamList.get(i).getTeamLBs().get(lb).year == 1) {
-                    freshmanCandidates.add(teamList.get(i).getTeamLBs().get(lb));
-                    fLBs.add(teamList.get(i).getTeamLBs().get(lb));
-                }
-            }
-
-            //cb
-            for (int cb = 0; cb < teamList.get(i).getTeamCBs().size(); ++cb) {
-                if (teamList.get(i).getTeamCBs().get(cb).year == 1) {
-                    freshmanCandidates.add(teamList.get(i).getTeamCBs().get(cb));
-                    fCBs.add(teamList.get(i).getTeamCBs().get(cb));
-                }
-            }
-
-            //s
-            for (int s = 0; s < teamList.get(i).getTeamSs().size(); ++s) {
-                if (teamList.get(i).getTeamSs().get(s).year == 1) {
-                    freshmanCandidates.add(teamList.get(i).getTeamSs().get(s));
-                    fSs.add(teamList.get(i).getTeamSs().get(s));
-                }
-            }
-        }
-        Collections.sort(freshmanCandidates, new CompPlayerHeisman());
-        Collections.sort(fQBs, new CompPlayerHeisman());
-        Collections.sort(fRBs, new CompPlayerHeisman());
-        Collections.sort(fWRs, new CompPlayerHeisman());
-        Collections.sort(fTEs, new CompPlayerHeisman());
-        Collections.sort(fOLs, new CompPlayerHeisman());
-        Collections.sort(fKs, new CompPlayerHeisman());
-        Collections.sort(fDLs, new CompPlayerHeisman());
-        Collections.sort(fLBs, new CompPlayerHeisman());
-        Collections.sort(fCBs, new CompPlayerHeisman());
-        Collections.sort(fSs, new CompPlayerHeisman());
-
-        return freshmanCandidates;
-    }
-
-    /**
-     * Gets All Freshman
-     *
-     * @return string list of all americans
-     */
-    private void decideAllFreshman() {
-        if (allFreshman.isEmpty() && fQBs != null) {
-
-            if (fQBs.size() > 0) {
-                allFreshman.add(fQBs.get(0));
-                fQBs.get(0).wonAllFreshman = true;
-                fQBs.get(0).team.getHeadCoach().recordAllFreshman(1);
-            }
-
-            if (fRBs.size() > 1) {
-                allFreshman.add(fRBs.get(0));
-                fRBs.get(0).wonAllFreshman = true;
-                fRBs.get(0).team.getHeadCoach().recordAllFreshman(1);
-
-                allFreshman.add(fRBs.get(1));
-                fRBs.get(1).wonAllFreshman = true;
-                fRBs.get(1).team.getHeadCoach().recordAllFreshman(1);
-
-            }
-
-            if (fWRs.size() > 2) {
-                for (int i = 0; i < 3; ++i) {
-                    allFreshman.add(fWRs.get(i));
-                    fWRs.get(i).wonAllFreshman = true;
-                    fWRs.get(i).team.getHeadCoach().recordAllFreshman(1);
-
-                }
-            }
-
-            if (fTEs.size() > 0) {
-                allFreshman.add(fTEs.get(0));
-                fTEs.get(0).wonAllFreshman = true;
-                fTEs.get(0).team.getHeadCoach().recordAllFreshman(1);
-
-            }
-
-            if (fOLs.size() > 4) {
-                for (int i = 0; i < 5; ++i) {
-                    allFreshman.add(fOLs.get(i));
-                    fOLs.get(i).wonAllFreshman = true;
-                    fOLs.get(i).team.getHeadCoach().recordAllFreshman(1);
-                }
-            }
-
-            if (fKs.size() > 0) {
-                allFreshman.add(fKs.get(0));
-                fKs.get(0).wonAllFreshman = true;
-                fKs.get(0).team.getHeadCoach().recordAllFreshman(1);
-            }
-
-            if (fDLs.size() > 3) {
-                for (int i = 0; i < 4; ++i) {
-                    allFreshman.add(fDLs.get(i));
-                    fDLs.get(i).wonAllFreshman = true;
-                    fDLs.get(i).team.getHeadCoach().recordAllFreshman(1);
-                }
-            }
-
-            if (fLBs.size() > 2) {
-                for (int i = 0; i < 3; ++i) {
-                    allFreshman.add(fLBs.get(i));
-                    fLBs.get(i).wonAllFreshman = true;
-                    fLBs.get(i).team.getHeadCoach().recordAllFreshman(1);
-                }
-            }
-
-            if (fCBs.size() > 2) {
-                for (int i = 0; i < 3; ++i) {
-                    allFreshman.add(fCBs.get(i));
-                    fCBs.get(i).wonAllFreshman = true;
-                    fCBs.get(i).team.getHeadCoach().recordAllFreshman(1);
-                }
-            }
-            if (fSs.size() > 1) {
-                for (int i = 0; i < 2; ++i) {
-                    allFreshman.add(fSs.get(i));
-                    fSs.get(i).wonAllFreshman = true;
-                    fSs.get(i).team.getHeadCoach().recordAllFreshman(1);
-                }
-            }
-        }
-
-    }
-
-    /** All-Freshman team; a pure reader (picked once by {@link #decideSeasonAwards()}). */
-    public String getAllFreshmanStr() {
-        ensureSeasonAwardsForRead();
-        StringBuilder allFreshmanTeam = new StringBuilder();
-        for (int i = 0; i < allFreshman.size(); ++i) {
-            Player p = allFreshman.get(i);
-            allFreshmanTeam.append(p.team.getAbbr() + " (" + p.team.getWins() + "-" + p.team.getLosses() + ")" + " - ");
-            allFreshmanTeam.append(" " + p.getAllTeamStats());
-            allFreshmanTeam.append(" \t\tOverall: " + p.ratOvr + "\n\n>");
-        }
-
-        return allFreshmanTeam.toString();
-    }
-
-    /**
-     * Perform the heisman ceremony. Congratulate winner and give top 5 vote getters.
-     *
-     * @return string of the heisman ceremony.
-     */
-    private String decideFreshmanCeremony() {
-        boolean putNewsStory = false;
-        if (!freshmanDecided) {
-            freshmanDecided = true;
-            freshmanCandidates = getTopFreshman();
-            if (freshmanCandidates.isEmpty()) {
-                freshmanWinnerStrFull = "No Freshman Player of the Year candidates this season.";
-                return freshmanWinnerStrFull;
-            }
-            freshman = freshmanCandidates.get(0);
-            freshman.wonTopFreshman = true;
-            freshman.team.getHeadCoach().recordTopFreshman(1);
-            putNewsStory = true;
-            //full results string
-            String heismanTop5 = "\n";
-            for (int i = 0; i < Math.min(5, freshmanCandidates.size()); ++i) {
-                Player p = freshmanCandidates.get(i);
-                heismanTop5 += (i + 1) + ". " + p.getAwardStats();
-            }
-
-            String heismanWinnerStr = "Congratulations to the Freshman Player of the Year, " + freshman.getAwardDescription();
-            String heismanStats = heismanWinnerStr + "\n\nFull Results:" + heismanTop5;
-
-            // Add news story
-            if (putNewsStory) {
-                newsStories.get(currentWeek + 1).add(freshman.name + " is the Freshman Player of the Year!>" + heismanWinnerStr);
-                newsHeadlines.add(freshman.team.getName() + " " + " " + freshman.position + " " + freshman.name + " is the Freshman Player of the Year!");
-                freshmanWinnerStrFull = heismanStats;
-            }
-
-            return heismanStats;
-
-        } else {
-            return freshmanWinnerStrFull;
-        }
-    }
-
-    private String decideCoachAward() {
-        if (!coachAwardDecided) {
-            coachAwardDecided = true;
-            ArrayList<HeadCoach> coachCandidates = rankHC();
-            if (coachCandidates.isEmpty()) {
-                coachWinnerStrFull = "No Head Coach of the Year candidates this season.";
-                return coachWinnerStrFull;
-            }
-            coachWinner = coachCandidates.get(0);
-            String coachAwardTopList = "";
-            for (int i = 0; i < Math.min(5, coachCandidates.size()); ++i) {
-                HeadCoach p = coachCandidates.get(i);
-                HeadCoach hc = (HeadCoach) p;
-                coachAwardTopList += (i + 1) + ". " + hc.name + ": " + ((HeadCoach) p).getCoachScore() + " votes\n";
-                coachAwardTopList += p.team.getName() + " (" + p.team.getWins() + "-" + p.team.getLosses() + ")  Overall: " + hc.ratOvr + "\n\n";
-            }
-            String coachStats = "";
-            String coachWinnerStr = "";
-            coachWinnerStr = "Congratulations to the Head Coach of the Year, " + coachWinner.name + "!\n\nHe led " + coachWinner.team.getName() +
-                    AwardText.recordClause(coachWinner.team);
-            coachStats = coachWinnerStr + "\n\nFull Results:\n\n" + coachAwardTopList;
-
-            newsStories.get(currentWeek + 1).add("Head Coach of the Year Announced>This year's top head coach award was given to " + coachWinner.name +
-                    " of " + coachWinner.team.getName() + ".");
-
-            newsHeadlines.add(coachWinner.team.getName() + " " + coachWinner.name + " is the Head Coach of the Year!");
-            coachCandidates.get(0).recordCOTY(1);
-            coachWinnerStrFull = coachStats;
-            coachCandidates.get(0).wonTopHC = true;
-
-
-            return coachStats;
-        } else {
-            return coachWinnerStrFull;
-        }
-    }
-
-    /**
-     * Gets All Americans, best of all conference teams
-     *
-     * @return string list of all americans
-     */
-    private void decideAllAmericans() {
-        if (allAmericans.isEmpty()) {
-            ArrayList<PlayerQB> qbs = new ArrayList<>();
-            ArrayList<PlayerRB> rbs = new ArrayList<>();
-            ArrayList<PlayerWR> wrs = new ArrayList<>();
-            ArrayList<PlayerTE> tes = new ArrayList<>();
-            ArrayList<PlayerOL> ols = new ArrayList<>();
-            ArrayList<PlayerK> ks = new ArrayList<>();
-            ArrayList<PlayerDL> dls = new ArrayList<>();
-            ArrayList<PlayerLB> lbs = new ArrayList<>();
-            ArrayList<PlayerCB> cbs = new ArrayList<>();
-            ArrayList<PlayerS> ss = new ArrayList<>();
-
-            for (int t = 0; t < teamList.size(); t++) {
-                Team tm = teamList.get(t);
-                qbs.addAll(tm.getTeamQBs());
-                rbs.addAll(tm.getTeamRBs());
-                wrs.addAll(tm.getTeamWRs());
-                tes.addAll(tm.getTeamTEs());
-                ols.addAll(tm.getTeamOLs());
-                ks.addAll(tm.getTeamKs());
-                dls.addAll(tm.getTeamDLs());
-                lbs.addAll(tm.getTeamLBs());
-                cbs.addAll(tm.getTeamCBs());
-                ss.addAll(tm.getTeamSs());
-            }
-
-            Collections.sort(qbs, new CompPlayerHeisman());
-            Collections.sort(rbs, new CompPlayerHeisman());
-            Collections.sort(wrs, new CompPlayerHeisman());
-            Collections.sort(tes, new CompPlayerHeisman());
-            Collections.sort(ols, new CompPlayerHeisman());
-            Collections.sort(ks, new CompPlayerHeisman());
-            Collections.sort(dls, new CompPlayerHeisman());
-            Collections.sort(lbs, new CompPlayerHeisman());
-            Collections.sort(cbs, new CompPlayerHeisman());
-            Collections.sort(ss, new CompPlayerHeisman());
-
-            allAmericans.add(qbs.get(0));
-            qbs.get(0).wonAllAmerican = true;
-            qbs.get(0).team.getHeadCoach().recordAllAmericans(1);
-            allAmericans.add(rbs.get(0));
-            rbs.get(0).wonAllAmerican = true;
-            rbs.get(0).team.getHeadCoach().recordAllAmericans(1);
-            allAmericans.add(rbs.get(1));
-            rbs.get(1).wonAllAmerican = true;
-            rbs.get(1).team.getHeadCoach().recordAllAmericans(1);
-            for (int i = 0; i < 3; ++i) {
-                allAmericans.add(wrs.get(i));
-                wrs.get(i).wonAllAmerican = true;
-                wrs.get(i).team.getHeadCoach().recordAllAmericans(1);
-            }
-            allAmericans.add(tes.get(0));
-            tes.get(0).wonAllAmerican = true;
-            tes.get(0).team.getHeadCoach().recordAllAmericans(1);
-            for (int i = 0; i < 5; ++i) {
-                allAmericans.add(ols.get(i));
-                ols.get(i).wonAllAmerican = true;
-                ols.get(i).team.getHeadCoach().recordAllAmericans(1);
-            }
-            allAmericans.add(ks.get(0));
-            ks.get(0).wonAllAmerican = true;
-            ks.get(0).team.getHeadCoach().recordAllAmericans(1);
-            for (int i = 0; i < 4; ++i) {
-                allAmericans.add(dls.get(i));
-                dls.get(i).wonAllAmerican = true;
-                dls.get(i).team.getHeadCoach().recordAllAmericans(1);
-            }
-            for (int i = 0; i < 3; ++i) {
-                allAmericans.add(lbs.get(i));
-                lbs.get(i).wonAllAmerican = true;
-                lbs.get(i).team.getHeadCoach().recordAllAmericans(1);
-            }
-            for (int i = 0; i < 3; ++i) {
-                allAmericans.add(cbs.get(i));
-                cbs.get(i).wonAllAmerican = true;
-                cbs.get(i).team.getHeadCoach().recordAllAmericans(1);
-            }
-            for (int i = 0; i < 2; ++i) {
-                allAmericans.add(ss.get(i));
-                ss.get(i).wonAllAmerican = true;
-                ss.get(i).team.getHeadCoach().recordAllAmericans(1);
-            }
-            
-            allAmericans2.add(qbs.get(1));
-            qbs.get(1).wonAllAmerican = true;
-            qbs.get(1).team.getHeadCoach().recordAllAmericans(1);
-            allAmericans2.add(rbs.get(2));
-            rbs.get(2).wonAllAmerican = true;
-            rbs.get(2).team.getHeadCoach().recordAllAmericans(1);
-            allAmericans2.add(rbs.get(3));
-            rbs.get(3).wonAllAmerican = true;
-            rbs.get(3).team.getHeadCoach().recordAllAmericans(1);
-            for (int i = 3; i < 6; ++i) {
-                allAmericans2.add(wrs.get(i));
-                wrs.get(i).wonAllAmerican = true;
-                wrs.get(i).team.getHeadCoach().recordAllAmericans(1);
-            }
-            allAmericans2.add(tes.get(1));
-            tes.get(1).wonAllAmerican = true;
-            tes.get(1).team.getHeadCoach().recordAllAmericans(1);
-            for (int i = 5; i < 10; ++i) {
-                allAmericans2.add(ols.get(i));
-                ols.get(i).wonAllAmerican = true;
-                ols.get(i).team.getHeadCoach().recordAllAmericans(1);
-            }
-            allAmericans2.add(ks.get(1));
-            ks.get(1).wonAllAmerican = true;
-            ks.get(1).team.getHeadCoach().recordAllAmericans(1);
-            for (int i = 4; i < 8; ++i) {
-                allAmericans2.add(dls.get(i));
-                dls.get(i).wonAllAmerican = true;
-                dls.get(i).team.getHeadCoach().recordAllAmericans(1);
-            }
-            for (int i = 3; i < 6; ++i) {
-                allAmericans2.add(lbs.get(i));
-                lbs.get(i).wonAllAmerican = true;
-                lbs.get(i).team.getHeadCoach().recordAllAmericans(1);
-            }
-            for (int i = 3; i < 6; ++i) {
-                allAmericans2.add(cbs.get(i));
-                cbs.get(i).wonAllAmerican = true;
-                cbs.get(i).team.getHeadCoach().recordAllAmericans(1);
-            }
-            for (int i = 2; i < 4; ++i) {
-                allAmericans2.add(ss.get(i));
-                ss.get(i).wonAllAmerican = true;
-                ss.get(i).team.getHeadCoach().recordAllAmericans(1);
-            }
-        }
-
-    }
-
-    /**
-     * First and second All-American teams. A pure reader: the teams are picked
-     * once, by {@link #decideSeasonAwards()}.
-     *
-     * @return string list of all americans
-     */
-    public String getAllAmericanStr() {
-        ensureSeasonAwardsForRead();
-        StringBuilder allAmerican = new StringBuilder();
-        allAmerican.append("[FIRST TEAM ALL-AMERICANS]\n\n>");
-        for (int i = 0; i < allAmericans.size(); ++i) {
-            Player p = allAmericans.get(i);
-            allAmerican.append(p.team.getAbbr() + " (" + p.team.getWins() + "-" + p.team.getLosses() + ")" + " - ");
-            allAmerican.append(" " + p.getAllTeamStats());
-            allAmerican.append(" \t\tOverall: " + p.ratOvr + "\n\n>");
-        }
-        allAmerican.append("[SECOND TEAM ALL-AMERICANS]\n\n>");
-        for (int i = 0; i < allAmericans2.size(); ++i) {
-            Player p = allAmericans2.get(i);
-            allAmerican.append(p.team.getAbbr() + " (" + p.team.getWins() + "-" + p.team.getLosses() + ")" + " - ");
-            allAmerican.append(" " + p.getAllTeamStats());
-            allAmerican.append(" \t\tOverall: " + p.ratOvr + "\n\n>");
-        }
-        
-        
-        // Go through all the all conf players to get the all americans
-        return allAmerican.toString();
-    }
-
-    /**
-     * Get a string list of all conference team of choice
-     *
-     * @param confNum which conference
-     * @return string of the conference team
-     */
-    public String getAllConfStr(int confNum) {
-        ensureSeasonAwardsForRead();
-        if (!seasonAwardsDecided) return "";
-        ArrayList<Player> allConfPlayers = conferences.get(confNum).getAllConfPlayers();
-        ArrayList<HeadCoach> allConfCoaches = conferences.get(confNum).allConfCoach;
-
-        StringBuilder sb = new StringBuilder();
-
-        for (int i = 0; i < allConfCoaches.size(); ++i) {
-            HeadCoach p = allConfCoaches.get(i);
-            sb.append(p.team.getAbbr() + " (" + p.team.getWins() + "-" + p.team.getLosses() + ")" + " - ");
-            if (p instanceof HeadCoach) {
-                HeadCoach hc = (HeadCoach) p;
-                sb.append(" HC " + hc.name + "\n \t\tAge: " + hc.age + " Season " + hc.year + "\n");
-                sb.append(" \t\tOverall: " + ((HeadCoach) p).getStaffOverall(p.overallWt) + "\n\n>");
-            }
-        }
-
-
-        for (int i = 0; i < allConfPlayers.size(); ++i) {
-            Player p = allConfPlayers.get(i);
-            sb.append(p.team.getAbbr() + " (" + p.team.getWins() + "-" + p.team.getLosses() + ")" + " - ");
-            sb.append(" " + p.getAllTeamStats());
-            sb.append(" \t\tOverall: " + p.ratOvr + "\n\n>");
-
-        }
-
-        return sb.toString();
     }
 
     public void getExpPlayoffTeams() {
@@ -4758,12 +4070,12 @@ public class League {
         setTeamRanks();
         seasonReview = SeasonReview.of(this);
         addNewsStory(SeasonFlowOrder.seasonSummaryWeek(regSeasonWeeks) + 1, "Season Summary>" + seasonReview.text());
-        addNewsHeadline("That wraps up the " + getYear() + " season");
+        addNewsHeadline("That wraps up the " + lastSeason() + " season");
     }
 
     /** The user's season as it stood when the books closed. */
     public SeasonReview getSeasonReview() {
-        if (seasonReview == null || seasonReview.year() != getYear()) seasonReview = SeasonReview.of(this);
+        if (seasonReview == null || seasonReview.year() != lastSeason()) seasonReview = SeasonReview.of(this);
         return seasonReview;
     }
 
@@ -6051,59 +5363,28 @@ Then conferences can see if they want to add them to their list if the teams mee
         yearStartLongestWinStreak = longestWinStreak;
     }
 
-    /**
-     * Change the team abbr of the lognest win streak if the user changed it
-     *
-     * @param oldAbbr old abbreviation
-     * @param newAbbr new abbreviation
-     */
-    public void changeAbbrWinStreaks(String oldAbbr, String newAbbr) {
-        if (longestWinStreak.getTeam().equals(oldAbbr)) {
-            longestWinStreak.changeAbbr(newAbbr);
+    /** Renames a school everywhere its history mentions it. */
+    public void renameTeam(Team team, String newName, String newAbbr) {
+        String oldName = team.getName();
+        String oldAbbr = team.getAbbr();
+        team.setName(newName);
+        team.setAbbr(newAbbr);
+        leagueRecords.rename(oldName, oldAbbr, newName, newAbbr);
+        for (Team t : teamList) {
+            t.getTeamRecords().rename(oldName, oldAbbr, newName, newAbbr);
         }
-        if (yearStartLongestWinStreak.getTeam().equals(oldAbbr)) {
-            yearStartLongestWinStreak.changeAbbr(newAbbr);
+        for (TeamStreak s : Arrays.asList(longestWinStreak, yearStartLongestWinStreak, longestActiveWinStreak, team.getWinStreak())) {
+            if (s != null && s.getTeam().equals(oldName)) s.rename(newName);
         }
-    }
-
-    /**
-     * Changes all the abbrs to new abbr, in records and histories.
-     *
-     * @param oldAbbr
-     * @param newAbbr
-     */
-    public void changeAbbrHistoryRecords(String oldAbbr, String newAbbr) {
-        // check records and win streaks
-        leagueRecords.changeAbbrRecords(userTeam.getAbbr(), newAbbr);
-        changeAbbrWinStreaks(userTeam.getAbbr(), newAbbr);
-        userTeam.getWinStreak().changeAbbr(newAbbr);
-
-        // check league and POTY history
-        for (String[] yr : leagueHistory) {
-            for (int i = 0; i < yr.length; ++i) {
-                if (yr[i].split(" ")[0].equals(oldAbbr)) {
-                    yr[i] = newAbbr + " " + yr[i].split(" ")[1];
-                }
+        for (String[] poll : leagueHistory) {
+            for (int i = 0; i < poll.length; ++i) {
+                if (poll[i] != null && poll[i].startsWith(oldName + " (")) poll[i] = newName + poll[i].substring(oldName.length());
             }
         }
-
-        for (int i = 0; i < heismanHistory.size(); ++i) {
-            String p = heismanHistory.get(i);
-            String[] parts = p.split(" ");
-            // Legacy/malformed save entries may have fewer than 6 tokens; skip
-            // them rather than throwing IOBE mid-rename (which would abort the
-            // whole abbreviation change and leave history half-rewritten).
-            if (parts.length > 5 && parts[4].equals(oldAbbr)) {
-                heismanHistory.set(i,
-                        parts[0] + " " +
-                                parts[1] + " " +
-                                parts[2] + " " +
-                                parts[3] + " " +
-                                newAbbr + " " +
-                                parts[5]);
-            }
-        }
-
+        heismanHistory.replaceAll(winners -> winners.replace(", " + oldAbbr + " (", ", " + newAbbr + " ("));
+        java.util.function.UnaryOperator<PlayerRecord> renamed = p -> oldName.equals(p.teamName()) ? p.withTeamName(newName) : p;
+        leagueHoF.replaceAll(renamed);
+        team.hallOfFame.replaceAll(renamed);
     }
 
     /**
@@ -6111,22 +5392,8 @@ Then conferences can see if they want to add them to their list if the teams mee
      */
     public void checkLeagueRecords() {
         for (Team t : teamList) {
-            t.checkLeagueRecords(leagueRecords);
-            t.checkTeamRecords(t.getTeamRecords());
+            RecordBook.enterSeason(t, getYear(), leagueRecords, t.getTeamRecords());
         }
-    }
-
-    /**
-     * Gets all the league records, including the longest win streak
-     *
-     * @return string of all the records, csv
-     */
-    public String getLeagueRecordsStr() {
-        String winStreakStr = "Longest Win Streak," + longestWinStreak.getStreakLength() + "," +
-                longestWinStreak.getTeam() + "," + longestWinStreak.getStartYear() + "-" + longestWinStreak.getEndYear() + "\n";
-        String activeWinStreakStr = "Active Win Streak," + longestActiveWinStreak.getStreakLength() + "," +
-                longestActiveWinStreak.getTeam() + "," + longestActiveWinStreak.getStartYear() + "-" + longestActiveWinStreak.getEndYear() + "\n";
-        return winStreakStr + activeWinStreakStr + leagueRecords.getRecordsStr();
     }
 
     /**
@@ -6149,43 +5416,6 @@ Then conferences can see if they want to add them to their list if the teams mee
         }
         leagueHistory.add(yearTop25);
     }
-
-    public String getLeagueTop25History(int year) {
-        String hist = "";
-        hist += (seasonStart + year) + " Top 25 Rankings:\n";
-        for (int i = 0; i < 25; ++i) {
-            if (i < 9) {
-                hist += "\t 0" + (i + 1) + ":  " + leagueHistory.get(year)[i] + "\n";
-            } else {
-                hist += "\t " + (i + 1) + ":  " + leagueHistory.get(year)[i] + "\n";
-            }
-
-        }
-        return hist;
-    }
-
-    /**
-     * Get String of the league's history, year by year.
-     * Saves the NCG winner and the POTY.
-     *
-     * @return list of the league's history.
-     */
-    public String getLeagueHistoryStr() {
-        StringBuilder hist = new StringBuilder();
-        for (int i = leagueHistory.size(); i > 0; --i) {
-            hist.append(seasonStart + i - 1).append(":\n");
-            hist.append("\tChampions: ").append(leagueHistory.get(i - 1)[0]).append('\n');
-            String[] poty = heismanHistory.get(i - 1).split(">");
-            hist.append("\tOff: ").append(poty[0]).append('\n');
-            if (poty.length > 1) {
-                hist.append("\tDef: ").append(poty[1]).append("\n%");
-            } else {
-                hist.append('%');
-            }
-        }
-        return hist.toString();
-    }
-
 
     /**
      * Updates team history for each team.
@@ -6549,90 +5779,6 @@ Then conferences can see if they want to add them to their list if the teams mee
         return rankings;
     }
 
-    /**
-     * True when every "rank,name,value" leaderboard row's value parses to
-     * zero — the engine seeds all-time leaderboards at 0 before any season
-     * completes, and ranking all-zero data reads as a bug rather than an
-     * empty state. UI layers (desktop + Android) use this to swap in an
-     * empty-state message. Value may carry a % suffix; non-numeric values
-     * count as meaningful data.
-     */
-    public static boolean isLeaderboardAllZero(java.util.List<String> lines) {
-        if (lines == null || lines.isEmpty()) return false;
-        int parsed = 0;
-        for (String line : lines) {
-            String[] parts = line.split(",", 3);
-            if (parts.length < 3) continue;
-            try {
-                if (Float.parseFloat(parts[2].trim().replace("%", "")) != 0f) {
-                    return false;
-                }
-                parsed++;
-            } catch (NumberFormatException ignored) {
-                return false;
-            }
-        }
-        return parsed > 0;
-    }
-
-    public ArrayList<String> getLeagueHistoryStats(int selection) {
-        /*
-         */
-        ArrayList<Team> teams = new ArrayList<>(teamList); // a copy: screens read this
-        ArrayList<String> rankings = new ArrayList<>();
-        Team t;
-
-        ArrayList<HeadCoach> HC = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            if (teamList.get(i).getHeadCoach() != null) HC.add(teamList.get(i).getHeadCoach());
-        }
-
-        switch (selection) {
-            case 0:
-                Collections.sort(teams, new CompTeamNC());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + t.getTotalNCs());
-                }
-                break;
-            case 1:
-                Collections.sort(teams, new CompTeamCC());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + t.getTotalCCs());
-                }
-                break;
-            case 2:
-                Collections.sort(teams, new CompTeamBowls());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + t.getTotalBowls());
-                }
-                break;
-            case 3:
-                Collections.sort(teams, new CompTeamWins());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + (t.getTotalWins() + t.getWins()));
-                }
-                break;
-            case 4:
-                Collections.sort(teams, new CompTeamHoFCount());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + t.getHoFCount());
-                }
-                break;
-        }
-        return rankings;
-    }
-
-    public void createCoachDatabase() {
-        ArrayList<Staff> fresh = buildCoachDatabase();
-        coachDatabase.clear();
-        coachDatabase.addAll(fresh);
-    }
-
     /** Every coach with a record (active staffs, the coach pool, free agents), without touching league state. */
     private ArrayList<Staff> buildCoachDatabase() {
         ArrayList<Staff> coachDatabase = new ArrayList<>();
@@ -6652,107 +5798,6 @@ Then conferences can see if they want to add them to their list if the teams mee
         }
         return coachDatabase;
     }
-
-    public ArrayList<String> getCoachDatabase(int selection) {
-        /*
-         */
-        // A fresh list (shadowing the field): the screen used to rebuild and sort
-        // the league's saved coachDatabase, so opening it changed the save.
-        ArrayList<Staff> coachDatabase = buildCoachDatabase();
-        ArrayList<String> rankings = new ArrayList<>();
-        Staff c;
-
-        switch (selection) {
-            case 0:
-                Collections.sort(coachDatabase, new CompCoachNC());
-                for (int i = 0; i < coachDatabase.size(); ++i) {
-                    c = coachDatabase.get(i);
-                    rankings.add(getRankStr(i + 1) + "," + c.name + checkCoachStatus(c) + "," + c.getNCWins());
-                }
-                break;
-            case 1:
-                Collections.sort(coachDatabase, new CompCoachCC());
-                for (int i = 0; i < coachDatabase.size(); ++i) {
-                    c = coachDatabase.get(i);
-                    rankings.add(getRankStr(i + 1) + "," + c.name + checkCoachStatus(c) + "," + c.getConfWins());
-                }
-                break;
-            case 2:
-                Collections.sort(coachDatabase, new CompCoachBowlWins());
-                for (int i = 0; i < coachDatabase.size(); ++i) {
-                    c = coachDatabase.get(i);
-                    rankings.add(getRankStr(i + 1) + "," + c.name + checkCoachStatus(c) + "," + c.getBowlWins());
-                }
-                break;
-            case 3:
-                Collections.sort(coachDatabase, new CompCoachWins());
-                for (int i = 0; i < coachDatabase.size(); ++i) {
-                    c = coachDatabase.get(i);
-                    rankings.add(getRankStr(i + 1) + "," + c.name + checkCoachStatus(c) + "," + c.getWins());
-                }
-                break;
-            case 4:
-                Collections.sort(coachDatabase, new CompCoachWinPCT());
-                for (int i = 0; i < coachDatabase.size(); ++i) {
-                    c = coachDatabase.get(i);
-                    rankings.add(getRankStr(i + 1) + "," + c.name + checkCoachStatus(c) + "," + df2.format(c.getWinPCT()) + "%");
-                }
-                break;
-            case 5:
-                Collections.sort(coachDatabase, new CompCoachCOTY());
-                for (int i = 0; i < coachDatabase.size(); ++i) {
-                    c = coachDatabase.get(i);
-                    rankings.add(getRankStr(i + 1) + "," + c.name + checkCoachStatus(c) + "," + c.getCOTY());
-                }
-                break;
-            case 6:
-                Collections.sort(coachDatabase, new CompCoachConfCOTY());
-                for (int i = 0; i < coachDatabase.size(); ++i) {
-                    c = coachDatabase.get(i);
-                    rankings.add(getRankStr(i + 1) + "," + c.name + checkCoachStatus(c) + "," + c.getConfCOTY());
-                }
-                break;
-            case 7:
-                Collections.sort(coachDatabase, new CompCoachAllAmericans());
-                for (int i = 0; i < coachDatabase.size(); ++i) {
-                    c = coachDatabase.get(i);
-                    rankings.add(getRankStr(i + 1) + "," + c.name + checkCoachStatus(c) + "," + c.getAllAmericans());
-                }
-                break;
-            case 8:
-                Collections.sort(coachDatabase, new CompCoachAllConference());
-                for (int i = 0; i < coachDatabase.size(); ++i) {
-                    c = coachDatabase.get(i);
-                    rankings.add(getRankStr(i + 1) + "," + c.name + checkCoachStatus(c) + "," + c.getAllConference());
-                }
-                break;
-            case 9:
-                Collections.sort(coachDatabase, new CompCoachCareer());
-                for (int i = 0; i < coachDatabase.size(); ++i) {
-                    c = coachDatabase.get(i);
-                    rankings.add(getRankStr(i + 1) + "," + c.name + checkCoachStatus(c) + "," + c.getCoachCareerScore());
-                }
-                break;
-            case 10:
-                Collections.sort(coachDatabase, new CompCoachCareerPrestige());
-                for (int i = 0; i < coachDatabase.size(); ++i) {
-                    c = coachDatabase.get(i);
-                    rankings.add(getRankStr(i + 1) + "," + c.name + checkCoachStatus(c) + "," + c.getCumulativePrestige());
-                }
-                break;
-        }
-        return rankings;
-    }
-
-    public String checkCoachStatus(Staff c) {
-        String s = "";
-        if(c.retired) s = " [R]";
-        else if (c.team == null) s = " [U]";
-        else s = " (" + c.team.getAbbr() +")";
-
-        return s;
-    }
-
 
     /**
      * Get conference standings in an list of Strings.
@@ -7266,92 +6311,6 @@ Then conferences can see if they want to add them to their list if the teams mee
         return rankings;
     }
 
-    public ArrayList<String> getAwardsWatch(int selection) {
-        int rankNum = 40;
-        ArrayList<String> rankings = new ArrayList<>();
-        switch (selection) {
-            case 0:
-                ArrayList<HeadCoach> HC = rankHC();
-                Collections.sort(HC, new CompCoachScore());
-                for (int i = 0; i < HC.size(); ++i) {
-                    rankings.add((i + 1) + ". ," + HC.get(i).name + " (" + HC.get(i).team.getAbbr() + ")," + HC.get(i).getCoachScore());
-                }
-                break;
-            case 1:
-                ArrayList<PlayerQB> pQB = rankQB();
-                Collections.sort(pQB, new CompPlayerHeisman());
-                for (int i = 0; i < Math.min(rankNum, pQB.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pQB.get(i).name + " (" + pQB.get(i).team.getAbbr() + ")," + pQB.get(i).getHeismanScore());
-                }
-                break;
-            case 2:
-                ArrayList<PlayerRB> pRB = rankRB();
-                Collections.sort(pRB, new CompPlayerHeisman());
-                for (int i = 0; i < Math.min(rankNum, pRB.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pRB.get(i).name + " (" + pRB.get(i).team.getAbbr() + ")," + pRB.get(i).getHeismanScore());
-                }
-                break;
-            case 3:
-                ArrayList<PlayerWR> pWR = rankWR();
-                Collections.sort(pWR, new CompPlayerHeisman());
-                for (int i = 0; i < Math.min(rankNum, pWR.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pWR.get(i).name + " (" + pWR.get(i).team.getAbbr() + ")," + pWR.get(i).getHeismanScore());
-                }
-                break;
-            case 4:
-                ArrayList<PlayerTE> pTE = rankTE();
-                Collections.sort(pTE, new CompPlayerHeisman());
-                for (int i = 0; i < Math.min(rankNum, pTE.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pTE.get(i).name + " (" + pTE.get(i).team.getAbbr() + ")," + pTE.get(i).getHeismanScore());
-                }
-                break;
-            case 5:
-                ArrayList<PlayerOL> pOL = rankOL();
-                Collections.sort(pOL, new CompPlayerHeisman());
-                for (int i = 0; i < Math.min(rankNum, pOL.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pOL.get(i).name + " (" + pOL.get(i).team.getAbbr() + ")," + pOL.get(i).getHeismanScore());
-                }
-                break;
-            case 6:
-                ArrayList<PlayerK> pK = rankK();
-                Collections.sort(pK, new CompPlayerHeisman());
-                for (int i = 0; i < Math.min(rankNum, pK.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pK.get(i).name + " (" + pK.get(i).team.getAbbr() + ")," + pK.get(i).getHeismanScore());
-                }
-                break;
-            case 7:
-                ArrayList<PlayerDL> pDL = rankDL();
-                Collections.sort(pDL, new CompPlayerHeisman());
-                for (int i = 0; i < Math.min(rankNum, pDL.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pDL.get(i).name + " (" + pDL.get(i).team.getAbbr() + ")," + pDL.get(i).getHeismanScore());
-                }
-                break;
-            case 8:
-                ArrayList<PlayerLB> pLB = rankLB();
-                Collections.sort(pLB, new CompPlayerHeisman());
-                for (int i = 0; i < Math.min(rankNum, pLB.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pLB.get(i).name + " (" + pLB.get(i).team.getAbbr() + ")," + pLB.get(i).getHeismanScore());
-                }
-                break;
-            case 9:
-                ArrayList<PlayerCB> pCB = rankCB();
-                Collections.sort(pCB, new CompPlayerHeisman());
-                for (int i = 0; i < Math.min(rankNum, pCB.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pCB.get(i).name + " (" + pCB.get(i).team.getAbbr() + ")," + pCB.get(i).getHeismanScore());
-                }
-                break;
-            case 10:
-                ArrayList<PlayerS> pS = rankS();
-                Collections.sort(pS, new CompPlayerHeisman());
-                for (int i = 0; i < Math.min(rankNum, pS.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pS.get(i).name + " (" + pS.get(i).team.getAbbr() + ")," + pS.get(i).getHeismanScore());
-                }
-                break;
-        }
-        return rankings;
-    }
-
-
     /**
      * See if a team, conference or person name has illegal characters.
      *
@@ -7472,17 +6431,6 @@ Then conferences can see if they want to add them to their list if the teams mee
         }
         return avg / (teamList.size() - 1);
     }
-
-    public ArrayList<String> getUserNames() {
-        ArrayList<String> names = new ArrayList<>();
-
-        for(Staff c : coachFreeAgents) {
-            if(c.user) names.add(c.name + " [R]");
-        }
-
-        return names;
-    }
-
 
     public String getFreeAgentCoachSave() {
         for (Staff h : coachFreeAgents) {

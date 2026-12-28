@@ -171,13 +171,8 @@ public final class SeasonController {
     private void updateInSeasonStatus(SeasonAdvanceResult.Builder result) {
         if (league.currentWeek == SeasonFlowOrder.bowlWeek1(regSeasonWeeks)) {
             String awards = league.getHeismanCeremonyStr();
-            String linemanAwards = league.getLinemanPOTYStr();
-            Player heismanWinner = league.getHeismanWinner();
-            String awardsSummary = heismanWinner != null ? heismanWinner.getAwardDescription() : awards;
-            if (awardsSummary == null) awardsSummary = "";
-            awardsSummary = awardsSummary + "\n\n" + linemanAwards;
-            bridge.showAwardsSummary(awardsSummary);
-            result.needsDialog(SeasonAdvanceResult.DialogType.AWARDS_SUMMARY, awardsSummary);
+            bridge.showAwardsSummary(awards);
+            result.needsDialog(SeasonAdvanceResult.DialogType.AWARDS_SUMMARY, awards);
         }
         updateSimStatus(result, "In Season", nextLabel(), false);
     }

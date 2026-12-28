@@ -6,8 +6,6 @@
     <string name="dlg_close">Close</string>
     <string name="dlg_cancel">Cancel</string>
     <string name="dlg_score_separator">–</string>
-    <string name="dlg_coach_retired">Retired</string>
-    <string name="dlg_coach_unemployed">Unemployed</string>
     <string name="dlg_portal_count">%d in the portal</string>
 
     <!-- Box score -->
@@ -100,7 +98,6 @@
     <string name="news_show_all">Show all %1$d</string>
     <string name="news_show_less">Show less</string>
     <string name="dlg_scores_empty">No games are set for this week yet.</string>
-    <string name="dlg_history_empty">League History\nNo seasons completed yet.\nChampions and award winners appear here after the first season.</string>
 
     <!-- Contract, job offers and coordinator hires -->
     <string name="contract_years_left">Years left</string>
@@ -141,4 +138,34 @@
     <string name="retire_conf_titles">Conference titles</string>
     <string name="retire_bowls">Bowl wins</string>
     <string name="retire_seasons">Seasons</string>
+
+    <!-- History, records, awards (LinesDialog pages) -->
+    <string name="history_title">League history</string>
+    <string name="history_of">%1$s history</string>
+    <string name="history_champions">Champions</string>
+    <string name="history_records">Records</string>
+    <string name="history_hall_of_fame">Hall of Fame</string>
+    <string name="history_schools">Schools: %1$s</string>
+    <string name="history_coaches">Coaching leaders</string>
+    <string name="history_seasons">Seasons</string>
+    <string name="history_offense">Offensive player: %1$s</string>
+    <string name="history_defense">Defensive player: %1$s</string>
+    <string name="history_final_poll">%1$d final poll</string>
+    <string name="history_ranked">Ranked #%1$d</string>
+    <string name="history_prestige">Prestige %1$d (%2$+d)</string>
+    <string name="history_prestige_same">Prestige %1$d</string>
+    <string name="history_no_champions">The first champion is crowned at the end of this season.</string>
+    <string name="history_no_records">Records are entered when a season ends.</string>
+    <string name="history_no_famers">Nobody yet. Players are considered when their college careers end.</string>
+    <string name="history_no_leaders">Nobody yet. It fills in as seasons are played.</string>
+    <string name="history_no_seasons">The first season is still being played.</string>
+    <string name="history_chart_prestige">Prestige chart</string>
+    <string name="history_chart_rank">Rank chart</string>
+    <string name="history_chart_prestige_title">%1$s: prestige</string>
+    <string name="history_chart_prestige_note">Program prestige at the end of each season.</string>
+    <string name="history_chart_rank_title">%1$s: final rank</string>
+    <string name="history_chart_rank_note">Where each season ended in the poll. Higher is better.</string>
+    <string name="awards_title">Season awards</string>
+    <string name="awards_races_title">Award races</string>
+    <string name="awards_winners">Winners</string>
 </resources>

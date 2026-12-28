@@ -74,6 +74,15 @@ public record PlayerRecord(
         }
     }
 
+    /** The same card for a school that has been renamed. */
+    PlayerRecord withTeamName(String school) {
+        return new PlayerRecord(position, name, school, year, homeState, character, ratIntelligence,
+                recruitRating, isTransfer, wasRedshirt, ratPot, ratDurability, ratOvr, cost, attributes, height, weight,
+                isSuspended, weeksSuspended, troubledTimes, talentNFL, stats, careerStats, awards, isRedshirt,
+                isMedicalRS, isGradTransfer, isWalkOn, isInjured, injuryDuration, injuryDescription, archetypeTag,
+                mentorName, ratOvrStart, ratImprovement);
+    }
+
     /**
      * The same record with its own copies of the stats, career and award arrays
      * ({@link positions.Player#toRecord()} shares the player's), for records that

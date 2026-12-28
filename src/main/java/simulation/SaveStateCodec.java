@@ -355,16 +355,6 @@ final class SaveStateCodec {
             // Freshman and transfer pools.
             putPlayers("freshmen", l.freshmen);
             putPlayers("redshirts", l.redshirts);
-            putPlayers("fQBs", l.fQBs);
-            putPlayers("fRBs", l.fRBs);
-            putPlayers("fWRs", l.fWRs);
-            putPlayers("fTEs", l.fTEs);
-            putPlayers("fKs", l.fKs);
-            putPlayers("fOLs", l.fOLs);
-            putPlayers("fDLs", l.fDLs);
-            putPlayers("fLBs", l.fLBs);
-            putPlayers("fCBs", l.fCBs);
-            putPlayers("fSs", l.fSs);
             putPlayers("transferQBs", l.transferQBs);
             putPlayers("transferRBs", l.transferRBs);
             putPlayers("transferWRs", l.transferWRs);
@@ -837,16 +827,6 @@ final class SaveStateCodec {
 
             l.freshmen = playerList("freshmen");
             l.redshirts = playerList("redshirts");
-            l.fQBs = playerList("fQBs");
-            l.fRBs = playerList("fRBs");
-            l.fWRs = playerList("fWRs");
-            l.fTEs = playerList("fTEs");
-            l.fKs = playerList("fKs");
-            l.fOLs = playerList("fOLs");
-            l.fDLs = playerList("fDLs");
-            l.fLBs = playerList("fLBs");
-            l.fCBs = playerList("fCBs");
-            l.fSs = playerList("fSs");
             l.transferQBs = playerList("transferQBs");
             l.transferRBs = playerList("transferRBs");
             l.transferWRs = playerList("transferWRs");

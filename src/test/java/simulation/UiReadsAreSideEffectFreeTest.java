@@ -48,7 +48,7 @@ public class UiReadsAreSideEffectFreeTest {
         for (int target : checkWeeks) {
             while (league.currentWeek < target) controller.advanceWeek();
             String before = SimRandom.exportState();
-            for (int i = 0; i <= 12; i++) league.getAwardsWatch(i);
+            AwardsView.of(league);
             for (int i = 0; i <= 21; i++) league.getTeamRankingsStr(i);
             ArrayList<HeadCoach> coaches = new ArrayList<>();
             for (Team t : league.getTeamList()) {
@@ -105,11 +105,18 @@ public class UiReadsAreSideEffectFreeTest {
 
     static void readEverything(League l) {
         for (int i = 0; i <= 22; i++) l.getTeamRankingsStr(i);
-        for (int i = 0; i <= 4; i++) l.getLeagueHistoryStats(i);
-        for (int i = 0; i <= 10; i++) l.getCoachDatabase(i);
         for (int i = 0; i <= 21; i++) l.getPlayerRankStr(i);
-        for (int i = 0; i <= 12; i++) l.getAwardsWatch(i);
-        l.getCoachDatabase();
+        AwardsView.of(l);
+        RecordBook.league(l);
+        RecordBook.seasons(l);
+        RecordBook.hallOfFame(l, l.getLeagueHoF());
+        for (RecordBook.SchoolStat stat : RecordBook.SchoolStat.values()) RecordBook.schools(l, stat);
+        for (RecordBook.CoachStat stat : RecordBook.CoachStat.values()) RecordBook.coaches(l, stat);
+        for (Team t : l.getTeamList()) {
+            RecordBook.school(t);
+            RecordBook.campaigns(t);
+            if (t.getHeadCoach() != null) RecordBook.campaigns(t.getHeadCoach());
+        }
         l.getTeamRankings();
         l.getConfStandings();
         l.getTeamListStr();
@@ -117,15 +124,6 @@ public class UiReadsAreSideEffectFreeTest {
         GameBoard.bowlsAndPlayoff(l);
         GameBoard.conferenceChampionships(l);
         for (int w = 0; w <= l.currentWeek + 1; w++) GameBoard.week(l, w);
-        l.getHeismanCeremonyStr();
-        l.getDefensePOTYStr();
-        l.getFreshmanCeremonyStr();
-        l.getCoachAwardStr();
-        l.getAllAmericanStr();
-        l.getAllFreshmanStr();
-        for (int c = 0; c < l.getConferences().size(); c++) l.getAllConfStr(c);
-        l.getLeagueHistoryStr();
-        l.getLeagueRecordsStr();
         l.getCoachListFired(80, "");
         l.getCoachPromotionList(80, 1.0, "");
         l.getRedshirts();

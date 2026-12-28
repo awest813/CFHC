@@ -27,7 +27,7 @@ public class Player {
     public String position;
     public String archetypeTag = "";
     public String mentorName = "";
-    
+
     public Player() {}
 
     public Player(Team team, simulation.PlayerRecord record) {
@@ -1449,18 +1449,6 @@ public class Player {
     public String getMockDraftStr(int round, int selection, String nflTeam) {
         return "Round " + round + ", Pick " + selection + " : " + nflTeam + "\n" + position + " " + name + "\n" + getFullYrStr()
                 + ">\n" + team.getName() + "\n" + "Overall: " + ratOvr;
-    }
-
-    public String getAwardStats() {
-        return "";
-    }
-
-    public String getAwardDescription() {
-        return "";
-    }
-
-    public String getAllTeamStats() {
-        return "";
     }
 
     public ArrayList<String> getDetailAllStatsList() {

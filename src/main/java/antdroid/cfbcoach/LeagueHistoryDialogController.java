@@ -1,211 +1,115 @@
 package antdroid.cfbcoach;
 
-import androidx.appcompat.app.AlertDialog;
-import android.content.DialogInterface;
-import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.Spinner;
-
 import java.util.ArrayList;
+import java.util.List;
 
 import simulation.League;
-import simulation.PlayerRecord;
-import simulation.Team;
-import staff.HeadCoach;
-import staff.Staff;
-import ui.CoachDatabase;
-import ui.HallofFameList;
-import ui.LeagueHistoryList;
-import ui.LeagueRecordsList;
+import simulation.RecordBook;
+import ui.LineList;
+import ui.LineList.Line;
 
+/** The league's past: champions, records, all-time leaders and the Hall of Fame, from {@link RecordBook}. */
 final class LeagueHistoryDialogController {
+
     private LeagueHistoryDialogController() {
     }
 
-    static void show(final MainActivity activity, final League simLeague, final Team userTeam) {
-        AlertDialog.Builder builder = Dialogs.builder(activity);
-        builder.setTitle("League History / Records")
-                .setPositiveButton(R.string.action_ok, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        // Do nothing
-                    }
-                })
-                .setView(activity.getLayoutInflater().inflate(R.layout.team_rankings_dialog, null, false));
-        AlertDialog dialog = builder.create();
-        dialog.setCancelable(false);
-        PlatformUiHelper.showImmersive(dialog);
-        PlatformUiHelper.bindRankingsDialogShell(dialog, "League History", "");
-
-        String[] historySelection = {"League History", "League Records", "League Stats", "Hall of Fame", "Head Coach Database"};
-        Spinner leagueHistorySpinner = dialog.findViewById(R.id.spinnerTeamRankings);
-        PlatformUiHelper.avoidSpinnerDropdownFocus(leagueHistorySpinner);
-        ArrayAdapter<String> leagueHistorySpinnerAdapter = new ArrayAdapter<>(activity,
-                android.R.layout.simple_spinner_item, historySelection);
-        leagueHistorySpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        leagueHistorySpinner.setAdapter(leagueHistorySpinnerAdapter);
-
-        final androidx.recyclerview.widget.RecyclerView leagueHistoryList = dialog.findViewById(R.id.listViewTeamRankings);
-        final PlayerRecord[] hofPlayers = new PlayerRecord[simLeague.getLeagueHoF().size()];
-        for (int i = 0; i < simLeague.getLeagueHoF().size(); ++i) {
-            hofPlayers[i] = simLeague.getLeagueHoF().get(i);
+    static void show(MainActivity activity, League league) {
+        LinesDialog dialog = new LinesDialog(activity, activity.getString(R.string.history_title))
+                .page(activity.getString(R.string.history_champions), () -> champions(activity, league))
+                .page(activity.getString(R.string.history_records),
+                        () -> records(activity, RecordBook.league(league)))
+                .page(activity.getString(R.string.history_hall_of_fame),
+                        () -> famers(activity, league, RecordBook.hallOfFame(league, league.getLeagueHoF())));
+        for (RecordBook.SchoolStat stat : RecordBook.SchoolStat.values()) {
+            dialog.page(activity.getString(R.string.history_schools, stat.toString()),
+                    () -> leaders(activity, RecordBook.schools(league, stat)));
         }
-
-        leagueHistorySpinner.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
-                    public void onItemSelected(
-                            AdapterView<?> parent, View view, int position, long id) {
-                        if (position == 1) {
-                            final LeagueRecordsList leagueRecordsAdapter =
-                                    new LeagueRecordsList(activity, simLeague.getLeagueRecordsStr().split("\n"), userTeam.getAbbr(), userTeam.getName());
-                            ui.RecyclerLists.setAdapter(leagueHistoryList, leagueRecordsAdapter);
-                        } else if (position == 2) {
-                            showLeagueHistoryStats(activity, simLeague, userTeam);
-                        } else if (position == 3) {
-                            HallofFameList hofAdapter = new HallofFameList(activity, hofPlayers, userTeam.getName(), false, activity);
-                            ui.RecyclerLists.setAdapter(leagueHistoryList, hofAdapter);
-                        } else if (position == 4) {
-                            showCoachDatabase(activity, simLeague, userTeam);
-                        } else {
-                            final LeagueHistoryList leagueHistoryAdapter =
-                                    new LeagueHistoryList(activity, historyRows(activity, simLeague), userTeam.getAbbr());
-                            ui.RecyclerLists.setAdapter(leagueHistoryList, leagueHistoryAdapter);
-                        }
-                    }
-
-                    public void onNothingSelected(AdapterView<?> parent) {
-                        // do nothing
-                    }
-                });
+        dialog.show();
     }
 
-    static void showLeagueHistoryStats(final MainActivity activity, final League simLeague, final Team userTeam) {
-        AlertDialog.Builder builder = Dialogs.builder(activity);
-        builder.setTitle("League Stats")
-                .setPositiveButton(R.string.action_ok, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        // Do nothing
-                    }
-                })
-                .setView(activity.getLayoutInflater().inflate(R.layout.team_rankings_dialog, null, false));
-        AlertDialog dialog = builder.create();
-        dialog.setCancelable(false);
-        PlatformUiHelper.showImmersive(dialog);
-        PlatformUiHelper.bindRankingsDialogShell(dialog, "League Stat Leaders", "");
-
-        ArrayList<String> rankings = new ArrayList<>();
-        String[] rankingsSelection =
-                {"National Championships", "Conference Championships", "Bowl Victories", "Total Wins", "Hall of Famers"};
-        Spinner teamRankingsSpinner = dialog.findViewById(R.id.spinnerTeamRankings);
-        PlatformUiHelper.avoidSpinnerDropdownFocus(teamRankingsSpinner);
-        ArrayAdapter<String> teamRankingsSpinnerAdapter = new ArrayAdapter<>(activity,
-                android.R.layout.simple_spinner_item, rankingsSelection);
-        teamRankingsSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        teamRankingsSpinner.setAdapter(teamRankingsSpinnerAdapter);
-
-        final androidx.recyclerview.widget.RecyclerView teamRankingsList = dialog.findViewById(R.id.listViewTeamRankings);
-        final ui.TeamRankingsList teamRankingsAdapter =
-                new ui.TeamRankingsList(activity, rankings, userTeam.getName());
-        ui.RecyclerLists.setAdapter(teamRankingsList, teamRankingsAdapter);
-
-        teamRankingsSpinner.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
-                    public void onItemSelected(
-                            AdapterView<?> parent, View view, int position, long id) {
-                        ArrayList<String> rankings = simLeague.getLeagueHistoryStats(position);
-                        teamRankingsAdapter.setUserTeamStrRep(userTeam.getName());
-                        teamRankingsAdapter.clear();
-                        teamRankingsAdapter.addAll(emptyStateIfAllZero(rankings));
-                        teamRankingsAdapter.notifyDataSetChanged();
-                    }
-
-                    public void onNothingSelected(AdapterView<?> parent) {
-                        // do nothing
-                    }
-                });
+    static void showCoaches(MainActivity activity, League league) {
+        LinesDialog dialog = new LinesDialog(activity, activity.getString(R.string.history_coaches));
+        for (RecordBook.CoachStat stat : RecordBook.CoachStat.values()) {
+            dialog.page(stat.toString(), () -> leaders(activity, RecordBook.coaches(league, stat)));
+        }
+        dialog.show();
     }
 
-    /**
-     * The engine seeds all-time leaderboards at 0 before any season has been
-     * played; ranking all-zero rows reads as a bug. Swap in a single
-     * explanatory row (adapters render "left,center,right" columns).
-     */
-    private static ArrayList<String> emptyStateIfAllZero(ArrayList<String> rankings) {
-        if (!League.isLeaderboardAllZero(rankings)) {
-            return rankings;
+    private static List<Line> champions(MainActivity activity, League league) {
+        List<Line> lines = new ArrayList<>();
+        String user = league.userTeam == null ? "" : league.userTeam.getName();
+        for (RecordBook.Season s : RecordBook.seasons(league)) {
+            StringBuilder detail = new StringBuilder();
+            if (!s.offense().isEmpty()) detail.append(activity.getString(R.string.history_offense, s.offense()));
+            if (!s.defense().isEmpty()) detail.append('\n').append(activity.getString(R.string.history_defense, s.defense()));
+            lines.add(new Line(String.valueOf(s.year()), s.champion(), detail.toString(), s.championRecord(),
+                    s.champion().equals(user), false, () -> poll(activity, s)));
         }
-        ArrayList<String> message = new ArrayList<>();
-        message.add(",No history in this category yet \u2014 it fills in after games are played.,");
-        return message;
+        if (lines.isEmpty()) lines.add(Line.note(activity.getString(R.string.history_no_champions)));
+        return lines;
     }
 
-    static void showCoachDatabase(final MainActivity activity, final League simLeague, final Team userTeam) {
-        ArrayList<String> userNames = simLeague.getUserNames();
-        AlertDialog.Builder builder = Dialogs.builder(activity);
-        builder.setTitle("Head Coach Database")
-                .setPositiveButton(R.string.action_ok, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        // Do nothing
-                    }
-                })
-                .setView(activity.getLayoutInflater().inflate(R.layout.team_rankings_dialog, null, false));
-        AlertDialog dialog = builder.create();
-        dialog.setCancelable(false);
-        PlatformUiHelper.showImmersive(dialog);
-        PlatformUiHelper.bindRankingsDialogShell(dialog, "Head Coach Database", "");
-
-        ArrayList<String> rankings = new ArrayList<>();
-        String[] rankingsSelection =
-                {"National Championships", "Conference Championships", "Bowl Victories", "Total Wins", "Winning PCT", "Head Coach of the Year", "Conf Head Coach of Year", "All-Americans", "All-Conference", "Head Coach Career Score", "Head Coach Accumulated Prestige"};
-        Spinner teamRankingsSpinner = dialog.findViewById(R.id.spinnerTeamRankings);
-        PlatformUiHelper.avoidSpinnerDropdownFocus(teamRankingsSpinner);
-        ArrayAdapter<String> teamRankingsSpinnerAdapter = new ArrayAdapter<>(activity,
-                android.R.layout.simple_spinner_item, rankingsSelection);
-        teamRankingsSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        teamRankingsSpinner.setAdapter(teamRankingsSpinnerAdapter);
-
-        final androidx.recyclerview.widget.RecyclerView teamRankingsList = dialog.findViewById(R.id.listViewTeamRankings);
-        final CoachDatabase coachDatabase =
-                new CoachDatabase(activity, rankings, userTeam.getName(), activity, userNames);
-        ui.RecyclerLists.setAdapter(teamRankingsList, coachDatabase);
-
-        teamRankingsSpinner.setOnItemSelectedListener(
-                new AdapterView.OnItemSelectedListener() {
-                    public void onItemSelected(
-                            AdapterView<?> parent, View view, int position, long id) {
-                        ArrayList<String> rankings = simLeague.getCoachDatabase(position);
-                        coachDatabase.setupUserHC(userCoachLabel(userTeam));
-                        coachDatabase.clear();
-                        coachDatabase.addAll(emptyStateIfAllZero(rankings));
-                        coachDatabase.notifyDataSetChanged();
-                    }
-
-                    public void onNothingSelected(AdapterView<?> parent) {
-                        // do nothing
-                    }
-                });
+    private static void poll(MainActivity activity, RecordBook.Season season) {
+        List<Line> lines = new ArrayList<>();
+        for (RecordBook.Ranked r : season.top25()) {
+            lines.add(new Line(String.valueOf(r.rank()), r.team(), "", r.record(), r.yours(), false, null));
+        }
+        String title = activity.getString(R.string.history_final_poll, season.year());
+        new LinesDialog(activity, title).page(title, () -> lines).show();
     }
 
-    private static String userCoachLabel(Team userTeam) {
-        if (userTeam == null) {
-            return "";
+    static List<Line> records(MainActivity activity, List<RecordBook.Section> sections) {
+        List<Line> lines = new ArrayList<>();
+        for (RecordBook.Section section : sections) {
+            lines.add(Line.header(section.title()));
+            for (RecordBook.Entry e : section.entries()) {
+                String where = e.team().isEmpty() ? e.year() : e.team() + ", " + e.year();
+                lines.add(new Line("", e.label(), e.holder().isEmpty() ? where : e.holder() + ", " + where, e.value(),
+                        e.yours(), false, null));
+            }
         }
-        HeadCoach coach = userTeam.getHeadCoach();
-        if (coach == null) {
-            return "";
-        }
-        return coach.getName() + " (" + userTeam.getAbbr() + ")";
+        if (lines.isEmpty()) lines.add(Line.note(activity.getString(R.string.history_no_records)));
+        return lines;
     }
 
-    /** League history rows, or a three-line note before the first season is complete. */
-    private static String[] historyRows(MainActivity activity, League simLeague) {
-        String history = simLeague.getLeagueHistoryStr();
-        if (history == null || history.replace("%", "").trim().isEmpty()) {
-            return new String[]{activity.getString(R.string.dlg_history_empty)};
+    static List<Line> famers(MainActivity activity, League league, List<RecordBook.Famer> famers) {
+        List<Line> lines = new ArrayList<>();
+        for (RecordBook.Famer f : famers) {
+            lines.add(new Line(f.position(), f.name(), f.school() + "\n" + f.honors(), "", f.yours(), false,
+                    () -> PlayerProfileDialogController.showProfile(activity, f.card(league), null)));
         }
-        return history.split("%");
+        if (lines.isEmpty()) lines.add(Line.note(activity.getString(R.string.history_no_famers)));
+        return lines;
+    }
+
+    private static List<Line> leaders(MainActivity activity, List<RecordBook.Leader> leaders) {
+        List<Line> lines = new ArrayList<>();
+        for (RecordBook.Leader l : leaders) {
+            lines.add(new Line(String.valueOf(l.rank()), l.name(), l.detail(), l.value(), l.yours(), false,
+                    l.coach() == null ? null : () -> activity.openCoachProfile(l.coach())));
+        }
+        if (lines.isEmpty()) lines.add(Line.note(activity.getString(R.string.history_no_leaders)));
+        return lines;
+    }
+
+    /** The seasons of a school or a coach, the latest first. */
+    static List<Line> campaigns(MainActivity activity, List<RecordBook.Campaign> seasons) {
+        List<Line> lines = new ArrayList<>();
+        for (RecordBook.Campaign s : seasons) {
+            List<String> detail = new ArrayList<>();
+            if (!s.honor().isEmpty()) detail.add(s.honor());
+            String prestige = activity.getString(s.change() == 0 ? R.string.history_prestige_same : R.string.history_prestige,
+                    s.prestige(), s.change());
+            String rank = activity.getString(R.string.history_ranked, s.rank());
+            boolean school = s.role().isEmpty(); // its name is in the title already
+            detail.add(school ? prestige : rank + ", " + prestige.toLowerCase(java.util.Locale.ROOT));
+            detail.addAll(s.games());
+            String job = school || s.role().equals("HC") ? "" : " (" + s.role() + ")";
+            lines.add(new Line(String.valueOf(s.year()), school ? rank : s.team() + job, String.join("\n", detail), s.record(),
+                    false, false, null));
+        }
+        if (lines.isEmpty()) lines.add(Line.note(activity.getString(R.string.history_no_seasons)));
+        return lines;
     }
 }

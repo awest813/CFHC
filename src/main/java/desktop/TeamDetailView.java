@@ -1,13 +1,12 @@
 package desktop;
 
 import positions.Player;
-import simulation.DataRecord;
 import simulation.Game;
 import simulation.LeagueRecord;
 import simulation.PlayerRecord;
 import simulation.Team;
 import simulation.TeamColors;
-import simulation.TeamHistoryRecord;
+import simulation.RecordBook;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -46,8 +45,6 @@ public class TeamDetailView extends JDialog {
 
     private static final String[] ROSTER_COLUMNS   = {"Pos", "Name", "Yr", "OVR", "Pot", "IQ"};
     private static final String[] SCHEDULE_COLUMNS = {"Wk", "Opponent", "Site", "Result"};
-    private static final String[] HISTORY_COLUMNS  = {"Season", "Record", "Final Rank", "Pts For \u2013 Pts Against"};
-    private static final String[] RECORDS_COLUMNS  = {"Record", "Value", "Holder", "Year"};
     private static final String[] DEPTH_COLUMNS    = {"Depth", "Pos", "Name", "Yr", "OVR"};
 
     private final JFrame ownerFrame;
@@ -78,7 +75,7 @@ public class TeamDetailView extends JDialog {
             tabs.addTab("SCHEDULE", buildScheduleTab(liveTeam));
             tabs.addTab("DEPTH CHART", buildDepthChartTab(liveTeam));
         }
-        tabs.addTab("COACHES", buildCoachesTab(team));
+        tabs.addTab("COACHES", buildCoachesTab(team, liveTeam));
         if (liveTeam != null) {
             tabs.addTab("TEAM STATS", buildTeamStatsTab(liveTeam));
             tabs.addTab("BUDGET & FACILITIES", buildBudgetFacilitiesTab(liveTeam));
@@ -86,8 +83,8 @@ public class TeamDetailView extends JDialog {
         if (liveTeam != null && !liveTeam.getTeamHistory().isEmpty()) {
             tabs.addTab("HISTORY", buildHistoryTab(liveTeam));
         }
-        if (!team.records().isEmpty()) {
-            tabs.addTab("RECORDS", buildRecordsTab(team.records()));
+        if (liveTeam != null) {
+            tabs.addTab("RECORDS", buildRecordsTab(liveTeam));
         }
 
         JPanel footer = buildFooter(team, liveTeam);
@@ -462,30 +459,22 @@ public class TeamDetailView extends JDialog {
     // Coaches tab
     // -------------------------------------------------------------------------
 
-    private JPanel buildCoachesTab(LeagueRecord.TeamRecord team) {
-        JPanel panel = new JPanel();
-        panel.setOpaque(true);
-        panel.setBackground(DesktopTheme.windowBackground());
-        panel.setLayout(new java.awt.GridLayout(0, 1, 6, 6));
-        panel.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-
-        // A post can be vacant in the offseason (between the carousel and the
-        // coordinator hires, or after a firing): this used to throw and the team
-        // window never opened.
-        panel.add(coachLine("Head Coach", team.headCoach()));
-        panel.add(coachLine("Offensive Coordinator", team.offenseCoach()));
-        panel.add(coachLine("Defensive Coordinator", team.defenseCoach()));
-        return panel;
+    private JScrollPane buildCoachesTab(LeagueRecord.TeamRecord team, Team live) {
+        JPanel body = Hud.body(0);
+        // A post can be vacant in the offseason, between the carousel and the coordinator hires.
+        body.add(coachLine("Head coach", team.headCoach(), live == null ? null : live.getHeadCoach()));
+        body.add(coachLine("Offensive coordinator", team.offenseCoach(), live == null ? null : live.getOC()));
+        body.add(coachLine("Defensive coordinator", team.defenseCoach(), live == null ? null : live.getDC()));
+        JPanel page = Hud.page();
+        page.add(Hud.card("Coaching staff", body));
+        return Hud.scroll(page);
     }
 
-    private JLabel coachLine(String role, simulation.StaffRecord coach) {
-        String text = coach == null
-                ? String.format(Locale.ROOT, "%-25s %s", role + ":", "Vacant")
-                : String.format(Locale.ROOT, "%-25s %s  (Overall %d)", role + ":", coach.name(), coach.ratOvr());
-        JLabel label = new JLabel(text);
-        label.setFont(DesktopTheme.font(Font.PLAIN, 14));
-        label.setForeground(DesktopTheme.textPrimary());
-        return label;
+    private JPanel coachLine(String role, simulation.StaffRecord coach, staff.Staff live) {
+        if (coach == null) return Hud.line(null, Hud.twoLines("Vacant", role, false), null);
+        return Hud.linkRow(null, Hud.twoLines(coach.name(), role, false),
+                Hud.figure(String.valueOf(coach.ratOvr()), Hud.ratingColor(coach.ratOvr())), "Open " + coach.name() + "'s profile",
+                live == null ? null : () -> CoachProfilePanel.show(this, live));
     }
 
     // -------------------------------------------------------------------------
@@ -594,46 +583,17 @@ public class TeamDetailView extends JDialog {
     // -------------------------------------------------------------------------
 
     private JScrollPane buildHistoryTab(Team team) {
-        DefaultTableModel model = new DefaultTableModel(HISTORY_COLUMNS, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
-        };
-
-        List<TeamHistoryRecord> history = team.getTeamHistory();
-        for (int i = history.size() - 1; i >= 0; i--) {
-            TeamHistoryRecord hr = history.get(i);
-            String rankStr = hr.rank() > 0 ? "#" + hr.rank() : "\u2014";
-            String pts = hr.pointsFor() + " \u2013 " + hr.pointsAgainst();
-            model.addRow(new Object[]{hr.year(), hr.wins() + "-" + hr.losses(), rankStr, pts});
-        }
-
-        JTable table = new JTable(model);
-        table.setRowHeight(24);
-        StripedRowRenderer.install(table);
-        return new JScrollPane(table);
+        JPanel page = Hud.page();
+        page.add(CoachProfilePanel.campaigns("Season by season", RecordBook.campaigns(team), "The first season is still being played."));
+        return Hud.scroll(page);
     }
 
-    // -------------------------------------------------------------------------
-    // Team Records tab
-    // -------------------------------------------------------------------------
-
-    private JScrollPane buildRecordsTab(List<DataRecord> records) {
-        DefaultTableModel model = new DefaultTableModel(RECORDS_COLUMNS, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
-        };
-
-        for (DataRecord dr : records) {
-            if (dr == null) continue;
-            String holder = LeagueScreenContext.formatHolder(dr.holder());
-            String value = dr.value() == (int) dr.value()
-                    ? String.valueOf((int) dr.value())
-                    : String.format(Locale.ROOT, "%.2f", dr.value());
-            model.addRow(new Object[]{dr.key(), value, holder, dr.year()});
-        }
-
-        JTable table = new JTable(model);
-        table.setRowHeight(24);
-        StripedRowRenderer.install(table);
-        return new JScrollPane(table);
+    private JScrollPane buildRecordsTab(Team team) {
+        JPanel page = Hud.page();
+        page.add(LeagueRecordsPanel.sections(RecordBook.school(team), "Records are entered when a season ends."));
+        List<RecordBook.Famer> famers = RecordBook.hallOfFame(team.league, team.getHallOfFame());
+        if (!famers.isEmpty()) page.add(HallOfFamePanel.card(ownerFrame, team.league, famers));
+        return Hud.scroll(page);
     }
 
     // -------------------------------------------------------------------------

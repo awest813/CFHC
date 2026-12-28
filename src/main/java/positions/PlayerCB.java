@@ -134,28 +134,6 @@ public class PlayerCB extends Player {
     }
 
     @Override
-    public String getAwardStats() {
-        return "CB " + name + ": " + getHeismanScore() + " votes\n\t\t"
-                + team.strRankTeamRecord() + " - " + getYrStr() + "\n\t\t"
-                + getTackles() + " Tkl, " + getSacks() + " Sacks, " + getFumblesRec() + " Fum\n\n";
-    }
-
-    @Override
-    public String getAwardDescription() {
-        return team.getName() +
-                " CB " + name + " [" + getYrStr() + "], who had " +
-                simulation.AwardText.defense(getTackles(), getSacks(), getFumblesRec()) + ". He led " + team.getName() +
-                simulation.AwardText.recordClause(team);
-    }
-
-    @Override
-    public String getAllTeamStats() {
-        return ("CB " + name + " [" + getYrStr() + "]\n \t\t" +
-                getTackles() + " Tkl, " + getSacks() + " Sacks, " + getFumblesRec() + " Fum\n");
-    }
-
-
-    @Override
     public int getCareerScore() {
         return  getCareerTackles() * 25 + getCareerSacks() * 425 + getCareerFumblesRec() * 425 + getCareerInterceptions() * 425 + getCareerDefended() * 100
                 + getCareerKOYards() + getCareerKOTDs() * 150 + getCareerPuntYards() + getCareerPuntTDs() * 150 + ratOvr * 10 * year;
@@ -178,7 +156,7 @@ public class PlayerCB extends Player {
         pStats.add("Tackles: " + getCareerTackles() + " >Sacks: " + getCareerSacks());
         pStats.add("Fumbles: " + getCareerFumblesRec() + " >Interceptions: " + getCareerInterceptions());
         pStats.addAll(super.getCareerStatsList());
-        
+
         pStats.add("Defended: " +getCareerDefended()+ ">Shutdown Pct: " + df2.format(getCareerShutdownPCT()) + "%");
         if (getCareerKORets() > 0) {
             pStats.add("Kick Rets: " + getCareerKORets() + ">Kick Ret Yards: " + getCareerKOYards() + " yrds");

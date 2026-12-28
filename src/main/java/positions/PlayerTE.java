@@ -20,7 +20,7 @@ public class PlayerTE extends Player {
     }
 
 
-    
+
     //Size Config
     private final int hAvg = 76;
     private final int hMax = 3;
@@ -138,27 +138,6 @@ public class PlayerTE extends Player {
     @Override
     public int getHeismanScore() {
         return getRecTDs() * 220 - getFumbles() * 75 + getReceptions() * 2 - getDrops() * 25 + getRecYards() * 3 + ratOvr * 10 + getConfPrestigeBonus();
-    }
-
-    @Override
-    public String getAwardStats() {
-        return "TE " + name + ": " + getHeismanScore() + " votes\n\t\t"
-                + team.strRankTeamRecord() + " - " + getYrStr() + "\n\t\t"
-                + getRecTDs() + " TDs, " + getFumbles() + " Fum, " + getRecYards() + " Yds\n\n";
-    }
-
-    @Override
-    public String getAwardDescription() {
-        return team.getName() + " TE " + name + " [" + getYrStr() + "], who had " +
-                getRecTDs() + " TDs, " + simulation.AwardText.fewCount(getFumbles(), 3, "fumble") + ", and " +
-                getRecYards() + " receiving yards. He led " + team.getName() +
-                simulation.AwardText.recordClause(team);
-    }
-
-    @Override
-    public String getAllTeamStats() {
-        return "TE " + name + " [" + getYrStr() + "]\n \t\t" +
-                getRecTDs() + " TDs, " + getReceptions() + " Rec, " + getRecYards() + " Yds\n";
     }
 
     @Override

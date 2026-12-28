@@ -20,6 +20,14 @@ Changes since v1.5.0. Version numbers are not bumped yet.
 - **Player and coach cards.** Stats are proper tables with season and career rows. Fixed: a kicker's awards showed in the
   wrong place, tackles per game carried a percent sign, defenders' career stats vanished in the preseason, and redshirt
   seasons were missing.
+- **History worth keeping.** Champions, final polls, records, the Hall of Fame, all-time leaders among schools and coaches,
+  and every season of a school or coach have readable pages on desktop and phone, and most lines open the player, coach or
+  poll behind them.
+- **Award races all season.** The awards page ranks the contenders each week with what they have done, then shows the
+  winners, All-Americans and all-conference teams, your conference first.
+- **Fixed:** Records, coaching records and the season review were dated a year late. Renaming a school left its old name
+  in the records, streaks, polls and Hall of Fame. Lineman of the Year now goes to an offensive lineman, and a kicker can no
+  longer win Freshman of the Year.
 - **Scores and postseason you can read.** Games are grouped (yours, Top 25, then each conference) with the winner in bold, the
   playoff goes round by round, and any final opens its box score. The season summary and offseason checklist match.
 - **News worth reading.** Each week's page starts with your team, then the big stories, what is coming up, rankings,

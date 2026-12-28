@@ -55,6 +55,10 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
 - Scores and season review: `simulation.GameBoard` groups the scoreboard and postseason, `simulation.SeasonReview` is built
   once at the summary step (`League.getSeasonReview()`); both shells only draw them. Week w's scores and news are filed on
   page w + 1 of `weeklyScores` / `newsStories`; name pages with `SeasonPresentation.getWeekPageName`.
+- History and awards: `simulation.RecordBook` arranges records (`RecordTable`), past seasons, leaders and the Hall of Fame;
+  `AwardsView` is the awards page over `LeagueAwards`. `League.getYear()` moves on at the summary step, so date anything about
+  the season just played with `League.lastSeason()`. Rename a school with `League.renameTeam`. Android lists of this kind are
+  `LinesDialog` pages of `ui.LineList` lines.
 - News: `simulation.NewsPage` arranges a page of `newsStories` (`"Headline>Body"` strings) into sections and lists; its `KINDS`
   table matches headlines and rewrites bodies, so change a story's wording and its pattern together (`NewsPageTest` checks).
 - Desktop look: colours, fonts and buttons come from `DesktopTheme`, card building blocks from `Hud`, home cards from

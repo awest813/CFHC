@@ -21,7 +21,7 @@ public class PlayerLB extends Player {
     }
 
 
-    
+
     //Size Config
     private final int hAvg = 74;
     private final int hMax = 3;
@@ -139,28 +139,6 @@ public class PlayerLB extends Player {
     public int getHeismanScore() {
         return defensiveAwardScore();
     }
-
-    @Override
-    public String getAwardStats() {
-        return "LB " + name + ": " + getHeismanScore() + " votes\n\t\t"
-                + team.strRankTeamRecord() + " - " + getYrStr() + "\n\t\t"
-                + getTackles() + " Tkl, " + getSacks() + " Sacks, " + getFumblesRec() + " Fum\n\n";
-    }
-
-    @Override
-    public String getAwardDescription() {
-        return team.getName() +
-                " LB " + name + " [" + getYrStr() + "], who had " +
-                simulation.AwardText.defense(getTackles(), getSacks(), getFumblesRec()) + ". He led " + team.getName() +
-                simulation.AwardText.recordClause(team);
-    }
-
-    @Override
-    public String getAllTeamStats() {
-        return ("LB " + name + " [" + getYrStr() + "]\n \t\t" +
-                getTackles() + " Tkl, " + getSacks() + " Sacks, " + getFumblesRec() + " Fum\n");
-    }
-
 
     @Override
     public int getCareerScore() {

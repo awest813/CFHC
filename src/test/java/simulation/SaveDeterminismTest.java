@@ -283,12 +283,13 @@ public class SaveDeterminismTest {
         sb.append("awards heisman=").append(name(l.heisman)).append(" def=").append(name(l.defPOTY))
                 .append(" line=").append(name(l.linemanPOTY)).append(" fr=").append(name(l.freshman))
                 .append(" coach=").append(l.coachWinner == null ? "-" : l.coachWinner.name).append('\n');
-        sb.append(l.getHeismanCeremonyStr()).append('\n').append(l.getDefensePOTYStr()).append('\n')
-                .append(l.getLinemanPOTYStr()).append('\n').append(l.getFreshmanCeremonyStr()).append('\n')
-                .append(l.getCoachAwardStr()).append('\n').append(l.getAllAmericanStr()).append('\n')
-                .append(l.getAllFreshmanStr()).append('\n');
-        for (int c = 0; c < l.getConferences().size(); c++) {
-            sb.append(l.getAllConfStr(c)).append('\n');
+        sb.append(l.getHeismanCeremonyStr()).append('\n').append(l.getLinemanPOTYStr()).append('\n');
+        AwardsView awards = AwardsView.of(l);
+        for (AwardsView.Race r : awards.races()) {
+            for (AwardsView.Candidate c : r.candidates()) sb.append(r.title()).append(' ').append(c.name()).append(' ').append(c.line()).append('\n');
+        }
+        for (AwardsView.HonorTeam t : awards.teams()) {
+            for (AwardsView.Candidate c : t.members()) sb.append(t.title()).append(' ').append(c.name()).append(' ').append(c.line()).append('\n');
         }
         int week = 0;
         for (List<String> stories : l.getNewsStories()) {
@@ -318,8 +319,8 @@ public class SaveDeterminismTest {
         for (Staff s : l.coachStarList) sb.append("star ").append(career(s)).append('\n');
         for (Staff s : l.coachList) sb.append("fired ").append(career(s)).append('\n');
         for (Staff s : l.coachFreeAgents) sb.append("pool ").append(career(s)).append('\n');
-        sb.append("history=").append(l.getLeagueHistoryStr()).append('\n');
-        sb.append("records=").append(l.getLeagueRecordsStr()).append('\n');
+        sb.append("history=").append(RecordBook.seasons(l)).append('\n');
+        sb.append("records=").append(RecordBook.league(l)).append('\n');
         return sb.toString();
     }
 

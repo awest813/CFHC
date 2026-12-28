@@ -250,7 +250,7 @@ public class DialogGalleryTest {
 
     private static String titleOf(View root) {
         int[] ids = {androidx.appcompat.R.id.alertTitle, R.id.digestTitle, R.id.textSimpleDialogShellTitle,
-                R.id.textDialogShellTitle, R.id.textArchiveShellTitle};
+                R.id.textDialogShellTitle};
         for (int id : ids) {
             View v = root.findViewById(id);
             if (v instanceof TextView && v.getVisibility() == View.VISIBLE) {

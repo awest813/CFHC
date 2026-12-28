@@ -136,12 +136,6 @@ public class PlayerK extends Player {
     }
 
     @Override
-    public String getAllTeamStats() {
-        return ("K " + name + " [" + getYrStr() + "]\n \t\t" +
-                "FGs: " + getFGMade() + "/" + getFGAtt() + ", XPs: " + getXPMade() + "/" + getXPAtt() + "\n");
-    }
-
-    @Override
     public int getCareerScore() {
         return (getCareerFGMade() * 25 + getCareerXPMade() * 5) * (int) getCareerFGpct() / 100 + ratOvr * 10 * year;
     }

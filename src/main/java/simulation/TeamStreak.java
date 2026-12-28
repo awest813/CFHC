@@ -29,8 +29,8 @@ public class TeamStreak {
         streakLength = 0;
     }
 
-    public void changeAbbr(String newAbbr) {
-        streakTeam = newAbbr;
+    public void rename(String team) {
+        streakTeam = team;
     }
 
     public int getStreakLength() {

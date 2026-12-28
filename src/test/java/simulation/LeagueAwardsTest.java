@@ -4,13 +4,13 @@ import org.junit.Before;
 import org.junit.Test;
 import positions.Player;
 
-import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 /**
- * Guards LeagueAwards candidate-builder extraction from League.
+ * The award races of {@link LeagueAwards} in a league that has not played yet.
  */
 public class LeagueAwardsTest {
 
@@ -32,13 +32,13 @@ public class LeagueAwardsTest {
     }
 
     @Test
-    public void heismanAndDefPoty_candidatesNonEmptyAndDelegated() {
-        ArrayList<Player> heisman = LeagueAwards.getHeismanCandidates(league);
-        ArrayList<Player> def = LeagueAwards.getDefensivePotyCandidates(league);
-        assertFalse(heisman.isEmpty());
-        assertFalse(def.isEmpty());
-        assertTrue(league.getHeisman() == heisman
-                || league.getHeisman().size() == heisman.size());
-        assertTrue(league.getDefPOTY().size() == def.size());
+    public void racesAreRankedBeforeAnyGameAndHoldOnlyTheirOwnPlayers() {
+        for (Player p : LeagueAwards.offense(league)) assertTrue(List.of("QB", "RB", "WR", "TE").contains(p.position));
+        for (Player p : LeagueAwards.defense(league)) assertTrue(List.of("DL", "LB", "CB", "S").contains(p.position));
+        assertFalse(LeagueAwards.offense(league).isEmpty());
+        assertFalse(LeagueAwards.defense(league).isEmpty());
+        assertFalse(LeagueAwards.linemen(league).isEmpty());
+        assertFalse(LeagueAwards.freshmen(league).isEmpty());
+        assertFalse("looking decides nothing", league.seasonAwardsDecided);
     }
 }

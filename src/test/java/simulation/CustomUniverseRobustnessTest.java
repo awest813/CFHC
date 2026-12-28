@@ -69,7 +69,7 @@ public class CustomUniverseRobustnessTest {
             assertTrue(c.autoCompleteRecruiting());
         }
         assertEquals(startYear + 2, l.getYear());
-        assertTrue(l.getLeagueTop25History(0).contains("-"));
+        assertEquals("only the schools there are", l.getTeamList().size(), RecordBook.seasons(l).get(0).top25().size());
     }
 
     @Test

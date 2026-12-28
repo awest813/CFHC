@@ -136,28 +136,6 @@ public class PlayerS extends Player {
     }
 
     @Override
-    public String getAwardStats() {
-        return "S " + name + ": " + getHeismanScore() + " votes\n\t\t"
-                + team.strRankTeamRecord() + " - " + getYrStr() + "\n\t\t"
-                + getTackles() + " Tkl, " + getSacks() + " Sacks, " + getFumblesRec() + " Fum\n\n";
-    }
-
-    @Override
-    public String getAwardDescription() {
-        return team.getName() +
-                " S " + name + " [" + getYrStr() + "], who had " +
-                simulation.AwardText.defense(getTackles(), getSacks(), getFumblesRec()) + ". He led " + team.getName() +
-                simulation.AwardText.recordClause(team);
-    }
-
-    @Override
-    public String getAllTeamStats() {
-        return ("S " + name + " [" + getYrStr() + "]\n \t\t" +
-                getTackles() + " Tkl, " + getSacks() + " Sacks, " + getFumblesRec() + " Fum\n");
-    }
-
-
-    @Override
     public int getCareerScore() {
         return getCareerTackles() * 35 + getCareerSacks() * 425 + getCareerFumblesRec() * 425 + getCareerInterceptions() * 425 + ratOvr * year * 10;
     }

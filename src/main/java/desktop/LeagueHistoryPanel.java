@@ -1,34 +1,22 @@
 package desktop;
 
-import simulation.PlatformLog;
-import simulation.Team;
+import java.awt.BorderLayout;
+import java.awt.GridLayout;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
 
-import javax.swing.BorderFactory;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
-import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
-import javax.swing.JTable;
-import javax.swing.JTextArea;
-import javax.swing.table.DefaultTableModel;
-import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.awt.FlowLayout;
-import java.awt.Font;
-import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
-import java.util.ArrayList;
 
+import simulation.League;
+import simulation.RecordBook;
+
+/** Season champions beside the all-time leaders among schools. */
 public class LeagueHistoryPanel implements LeagueScreen {
 
-    private static final String TAG = "LeagueHistoryPanel";
-
-    private static final String[] CATEGORIES = {
-            "National Championships", "Conference Championships", "Bowl Wins",
-            "Total Wins", "Hall of Fame Players"
-    };
+    private JComboBox<?> stat;
 
     @Override
     public String title() {
@@ -37,133 +25,86 @@ public class LeagueHistoryPanel implements LeagueScreen {
 
     @Override
     public JPanel build(LeagueScreenContext ctx) {
-        JPanel panel = new JPanel(new BorderLayout(0, 8));
-        DesktopTheme.styleTabRoot(panel);
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-        panel.add(DesktopTheme.buildScreenHeader("League History",
-                "Season champions and all-time team record leaderboards."), BorderLayout.NORTH);
-
-        JTextArea historyArea = new JTextArea();
-        historyArea.setEditable(false);
-        historyArea.setFont(DesktopTheme.mono(Font.PLAIN, 12));
-        historyArea.setLineWrap(false);
-        String historyText = ctx.league().getLeagueHistoryStr();
-        boolean noHistory = historyText == null || historyText.trim().isEmpty();
-        historyText = noHistory ? "" : historyText.replace("%", "");
-        historyArea.setText(historyText);
-        historyArea.setCaretPosition(0);
-        DesktopTheme.styleTextContent(historyArea);
-        JScrollPane historyScroll = new JScrollPane(historyArea);
-        historyScroll.setBorder(DesktopTheme.titledBorder("Season Champions"));
-        historyScroll.getViewport().setBackground(DesktopTheme.textAreaEditorBackground());
-        historyScroll.setOpaque(true);
-        historyScroll.setPreferredSize(new Dimension(0, 200));
-        // Empty state matches the other screens (centered secondary text); the
-        // monospace text area is only for the column-aligned history itself.
-        JComponent championsPane = historyScroll;
-        if (noHistory) {
-            JLabel emptyHistory = new JLabel(
-                    "No season history yet \u2014 champions appear after the first full season.",
-                    JLabel.CENTER);
-            emptyHistory.setForeground(DesktopTheme.textSecondary());
-            JPanel emptyPane = new JPanel(new BorderLayout());
-            DesktopTheme.styleTabRoot(emptyPane);
-            emptyPane.setBorder(DesktopTheme.titledBorder("Season Champions"));
-            emptyPane.setPreferredSize(new Dimension(0, 200));
-            emptyPane.add(emptyHistory, BorderLayout.CENTER);
-            championsPane = emptyPane;
-        }
-
-        JPanel statsPanel = new JPanel(new BorderLayout());
-        DesktopTheme.styleTabRoot(statsPanel);
-        statsPanel.setBorder(DesktopTheme.titledBorder("All-Time Team Records"));
-
-        categoryBox = new JComboBox<>(CATEGORIES);
-        categoryBox.setFont(DesktopTheme.font(Font.PLAIN, 13));
-        categoryBox.getAccessibleContext().setAccessibleName("League history category");
-
-        String[] columns = {"Rank", "Team", "Total"};
-        DefaultTableModel model = new DefaultTableModel(columns, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
-        };
-
-        JTable table = new JTable(model);
-        table.setRowHeight(22);
-        table.setFillsViewportHeight(true);
-        table.getColumnModel().getColumn(0).setPreferredWidth(60);
-        table.getColumnModel().getColumn(0).setMaxWidth(80);
-        table.getColumnModel().getColumn(1).setPreferredWidth(280);
-        table.getColumnModel().getColumn(2).setPreferredWidth(120);
-        StripedRowRenderer.installWithTeamColors(table, ctx.teamMap(), 1);
-        StripedRowRenderer.setNumericColumns(table, 0, 2);
-        table.addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseClicked(MouseEvent e) {
-                if (e.getClickCount() == 2) {
-                    int row = table.rowAtPoint(e.getPoint());
-                    if (row >= 0) {
-                        String teamName = String.valueOf(table.getValueAt(row, 1));
-                        Team t = ctx.teamMap().get(teamName);
-                        if (t != null) ctx.nav().openTeamDetail(t);
-                    }
-                }
-            }
-        });
-
-        JScrollPane histStatsScroll = new JScrollPane(table);
-
-        javax.swing.JLabel emptyStats = new javax.swing.JLabel(
-                "No history in this category yet — it fills in after games are played.",
-                javax.swing.JLabel.CENTER);
-        emptyStats.setForeground(DesktopTheme.textSecondary());
-
-        Runnable loadHistoryStats = () -> {
-            int sel = categoryBox.getSelectedIndex();
-            model.setRowCount(0);
-            boolean allZero = false;
-            try {
-                ArrayList<String> rankings = ctx.league().getLeagueHistoryStats(sel);
-                allZero = LeagueScreenContext.isLeaderboardAllZero(rankings);
-                if (rankings != null && !allZero) {
-                    for (String line : rankings) {
-                        String[] parts = line.split(",", 3);
-                        if (parts.length >= 3) {
-                            model.addRow(new Object[]{parts[0].trim(), parts[1].trim(), parts[2].trim()});
-                        }
-                    }
-                }
-            } catch (Exception ex) {
-                PlatformLog.e(TAG, "Error loading league history stats", ex);
-            }
-            histStatsScroll.setViewportView(allZero ? emptyStats : table);
-        };
-
-        categoryBox.addActionListener(e -> loadHistoryStats.run());
-        loadHistoryStats.run();
-
-        JPanel topBar = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        topBar.add(new JLabel("Category: "));
-        topBar.add(categoryBox);
-        DesktopTheme.styleToolbar(topBar);
-        statsPanel.add(topBar, BorderLayout.NORTH);
-        DesktopTheme.styleDataTableInScroll(histStatsScroll, table, "League history");
-        emptyStats.setOpaque(true);
-        emptyStats.setBackground(table.getBackground());
-        statsPanel.add(histStatsScroll, BorderLayout.CENTER);
-
-        JSplitPane split = new JSplitPane(JSplitPane.VERTICAL_SPLIT, championsPane, statsPanel);
-        split.setDividerLocation(220);
-        split.setOpaque(true);
-        split.setBackground(DesktopTheme.windowBackground());
-        panel.add(split, BorderLayout.CENTER);
-        return panel;
+        JPanel both = new JPanel(new GridLayout(1, 2, 12, 0));
+        both.setOpaque(false);
+        both.add(top(champions(ctx)));
+        LeaderCard<RecordBook.SchoolStat> schools = new LeaderCard<>("All-time schools", RecordBook.SchoolStat.values(),
+                s -> RecordBook.schools(ctx.league(), s), l -> ctx.nav().openTeamDetail(l.team()));
+        stat = schools.choice;
+        both.add(top(schools));
+        return Hud.screen("League History", "Past champions and the programs with the most to show.", null, both);
     }
 
-    /** Filter control focused by Ctrl+F (LeagueScreen.searchTarget). */
-    private javax.swing.JComboBox<String> categoryBox;
+    private static JPanel top(JComponent card) {
+        JPanel p = new JPanel(new BorderLayout());
+        p.setOpaque(false);
+        p.add(card, BorderLayout.NORTH);
+        return p;
+    }
+
+    private static JPanel champions(LeagueScreenContext ctx) {
+        League league = ctx.league();
+        JPanel body = Hud.body(4);
+        for (RecordBook.Season s : RecordBook.seasons(league)) {
+            JPanel words = Hud.stack(1);
+            words.add(Hud.text(s.champion() + ", " + s.championRecord(), 13, true,
+                    league.userTeam != null && s.champion().equals(league.userTeam.getName())
+                            ? DesktopTheme.successGreen() : DesktopTheme.textPrimary()));
+            if (!s.offense().isEmpty()) words.add(Hud.muted("Offensive player: " + s.offense()));
+            if (!s.defense().isEmpty()) words.add(Hud.muted("Defensive player: " + s.defense()));
+            JPanel left = Hud.line(Hud.figure(String.valueOf(s.year()), DesktopTheme.warningText()),
+                    Hud.crest(ctx.teamMap().get(s.champion()), 34), null);
+            body.add(Hud.linkRow(left, words, Hud.muted("Final poll \u203A"), "See the final " + s.year() + " poll",
+                    () -> poll(ctx, s)));
+        }
+        if (body.getComponentCount() == 0) body.add(Hud.muted("The first champion is crowned at the end of this season."));
+        return Hud.card("Champions", body);
+    }
+
+    private static void poll(LeagueScreenContext ctx, RecordBook.Season season) {
+        JPanel body = Hud.body(5);
+        for (RecordBook.Ranked r : season.top25()) {
+            body.add(Hud.line(Hud.rank(r.rank()), Hud.text(r.team(), 13, r.yours(),
+                    r.yours() ? DesktopTheme.successGreen() : DesktopTheme.textPrimary()), Hud.figure(r.record(), DesktopTheme.textPrimary())));
+        }
+        JPanel page = Hud.page();
+        page.add(Hud.card("Final top 25", body));
+        Hud.showPage(ctx.parent(), season.year() + " final poll", page, 420, 760);
+    }
 
     @Override
-    public javax.swing.JComponent searchTarget() {
-        return categoryBox;
+    public JComponent searchTarget() {
+        return stat;
+    }
+
+    /** A leaderboard with a choice of stat in its title bar. */
+    static final class LeaderCard<S> extends CustomCardPanel {
+        final JComboBox<S> choice;
+
+        LeaderCard(String title, S[] stats, Function<S, List<RecordBook.Leader>> leaders,
+                   java.util.function.Consumer<RecordBook.Leader> open) {
+            super(title);
+            choice = new JComboBox<>(stats);
+            choice.setFont(DesktopTheme.font(java.awt.Font.PLAIN, 13));
+            choice.getAccessibleContext().setAccessibleName(title + " by");
+            getHeaderBar().add(choice, BorderLayout.EAST);
+            JPanel body = Hud.body(0);
+            getContentArea().add(body, BorderLayout.CENTER);
+            Runnable fill = () -> {
+                body.removeAll();
+                List<RecordBook.Leader> rows = new ArrayList<>(leaders.apply(choice.getItemAt(choice.getSelectedIndex())));
+                for (RecordBook.Leader l : rows) {
+                    body.add(Hud.linkRow(Hud.line(Hud.rank(l.rank()), Hud.crest(l.team(), 28), null),
+                            Hud.twoLines(l.name(), l.detail(), l.yours()),
+                            Hud.figure(l.value(), l.yours() ? DesktopTheme.successGreen() : DesktopTheme.textPrimary()),
+                            "Open " + l.name(), () -> open.accept(l)));
+                }
+                if (rows.isEmpty()) body.add(Hud.muted("Nobody yet. It fills in as seasons are played."));
+                body.revalidate();
+                body.repaint();
+            };
+            choice.addActionListener(e -> fill.run());
+            fill.run();
+        }
     }
 }

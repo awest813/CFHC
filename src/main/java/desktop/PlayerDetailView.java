@@ -322,7 +322,7 @@ public class PlayerDetailView extends JDialog {
         return panel;
     }
 
-    private JPanel buildStatTable(simulation.StatTable stats) {
+    static JPanel buildStatTable(simulation.StatTable stats) {
         List<String> headers = new ArrayList<>(stats.columns());
         headers.add(0, stats.title());
         DefaultTableModel model = new DefaultTableModel(headers.toArray(), 0) {

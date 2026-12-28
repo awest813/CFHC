@@ -144,12 +144,6 @@ public class PlayerOL extends Player {
     }
 
     @Override
-    public String getAllTeamStats() {
-        return "OL " + name + " [" + getYrStr() + "]\n \t\t" +
-                df2.format(getOLYardsPerRush()) + " YPR, " + df2.format(getOLYardsPerPass()) + " YPP, " + getOLSacksAllowed()+ " Sacks\n";
-    }
-
-    @Override
     public int getCareerScore() {
         return ratOvr * (year) * 50;
     }

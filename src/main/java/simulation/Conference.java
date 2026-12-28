@@ -830,95 +830,19 @@ public class Conference {
     public ArrayList<Player> getAllConfPlayers() {
         if (allConfPlayers.isEmpty() && confTeams.size() > 0) {
             ArrayList<HeadCoach> hc = new ArrayList<>();
-            ArrayList<PlayerQB> qbs = new ArrayList<>();
-            ArrayList<PlayerRB> rbs = new ArrayList<>();
-            ArrayList<PlayerWR> wrs = new ArrayList<>();
-            ArrayList<PlayerTE> tes = new ArrayList<>();
-            ArrayList<PlayerOL> ols = new ArrayList<>();
-            ArrayList<PlayerK> ks = new ArrayList<>();
-            ArrayList<PlayerDL> dls = new ArrayList<>();
-            ArrayList<PlayerLB> lbs = new ArrayList<>();
-            ArrayList<PlayerCB> cbs = new ArrayList<>();
-            ArrayList<PlayerS> ss = new ArrayList<>();
-
-
             for (Team t : confTeams) {
-                hc.add(t.getHeadCoach());
-                qbs.addAll(t.getTeamQBs());
-                rbs.addAll(t.getTeamRBs());
-                wrs.addAll(t.getTeamWRs());
-                tes.addAll(t.getTeamTEs());
-                ols.addAll(t.getTeamOLs());
-                ks.addAll(t.getTeamKs());
-                dls.addAll(t.getTeamDLs());
-                lbs.addAll(t.getTeamLBs());
-                cbs.addAll(t.getTeamCBs());
-                ss.addAll(t.getTeamSs());
-
+                if (t.getHeadCoach() != null) hc.add(t.getHeadCoach());
             }
-
             Collections.sort(hc, new CompCoachScore());
-            Collections.sort(qbs, new CompPlayerHeisman());
-            Collections.sort(rbs, new CompPlayerHeisman());
-            Collections.sort(wrs, new CompPlayerHeisman());
-            Collections.sort(tes, new CompPlayerHeisman());
-            Collections.sort(ols, new CompPlayerHeisman());
-            Collections.sort(ks, new CompPlayerHeisman());
-            Collections.sort(dls, new CompPlayerHeisman());
-            Collections.sort(lbs, new CompPlayerHeisman());
-            Collections.sort(cbs, new CompPlayerHeisman());
-            Collections.sort(ss, new CompPlayerHeisman());
-
-            allConfCoach.add(hc.get(0));
-            hc.get(0).wonConfHC = true;
-            hc.get(0).recordConfCOTY(1);
-            allConfPlayers.add(qbs.get(0));
-            qbs.get(0).wonAllConference = true;
-            qbs.get(0).team.getHeadCoach().recordAllConference(1);
-            allConfPlayers.add(rbs.get(0));
-            rbs.get(0).wonAllConference = true;
-            rbs.get(0).team.getHeadCoach().recordAllConference(1);
-            allConfPlayers.add(rbs.get(1));
-            rbs.get(1).wonAllConference = true;
-            rbs.get(1).team.getHeadCoach().recordAllConference(1);
-            for (int i = 0; i < 3; ++i) {
-                allConfPlayers.add(wrs.get(i));
-                wrs.get(i).wonAllConference = true;
-                wrs.get(i).team.getHeadCoach().recordAllConference(1);
+            if (!hc.isEmpty()) {
+                allConfCoach.add(hc.get(0));
+                hc.get(0).wonConfHC = true;
+                hc.get(0).recordConfCOTY(1);
             }
-            allConfPlayers.add(tes.get(0));
-            tes.get(0).wonAllConference = true;
-            tes.get(0).team.getHeadCoach().recordAllConference(1);
-
-            for (int i = 0; i < 5; ++i) {
-                allConfPlayers.add(ols.get(i));
-                ols.get(i).wonAllConference = true;
-                ols.get(i).team.getHeadCoach().recordAllConference(1);
-            }
-
-            allConfPlayers.add(ks.get(0));
-            ks.get(0).wonAllConference = true;
-            ks.get(0).team.getHeadCoach().recordAllConference(1);
-
-            for (int i = 0; i < 4; ++i) {
-                allConfPlayers.add(dls.get(i));
-                dls.get(i).wonAllConference = true;
-                dls.get(i).team.getHeadCoach().recordAllConference(1);
-            }
-            for (int i = 0; i < 3; ++i) {
-                allConfPlayers.add(lbs.get(i));
-                lbs.get(i).wonAllConference = true;
-                lbs.get(i).team.getHeadCoach().recordAllConference(1);
-            }
-            for (int i = 0; i < 3; ++i) {
-                allConfPlayers.add(cbs.get(i));
-                cbs.get(i).wonAllConference = true;
-                cbs.get(i).team.getHeadCoach().recordAllConference(1);
-            }
-            for (int i = 0; i < 2; ++i) {
-                allConfPlayers.add(ss.get(i));
-                ss.get(i).wonAllConference = true;
-                ss.get(i).team.getHeadCoach().recordAllConference(1);
+            for (Player p : LeagueAwards.pickTeam(confTeams, x -> true, 1)) {
+                allConfPlayers.add(p);
+                p.wonAllConference = true;
+                p.team.getHeadCoach().recordAllConference(1);
             }
         }
 

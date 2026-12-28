@@ -332,12 +332,7 @@ public class SaveRoundTripAnyWeekTest {
                 loaded.findTeam(a.getHeismanWinner().team.getName()).getAllPlayers().stream()
                         .filter(p -> p.name.equals(a.getHeismanWinner().name)).findFirst().orElse(null));
         assertEquals(a.getHeismanCeremonyStr(), loaded.getHeismanCeremonyStr());
-        assertEquals(a.getCoachAwardStr(), loaded.getCoachAwardStr());
-        assertEquals(a.getAllAmericanStr(), loaded.getAllAmericanStr());
-        assertEquals(a.getAllFreshmanStr(), loaded.getAllFreshmanStr());
-        for (int c = 0; c < a.getConferences().size(); c++) {
-            assertEquals(a.getAllConfStr(c), loaded.getAllConfStr(c));
-        }
+        assertEquals(printed(AwardsView.of(a)), printed(AwardsView.of(loaded)));
         assertEquals(playerNames(a.heismanCandidates), playerNames(loaded.heismanCandidates));
         assertEquals(playerNames(a.allAmericans), playerNames(loaded.allAmericans));
         assertEquals(count(a, p -> p.wonAllAmerican), count(loaded, p -> p.wonAllAmerican));
@@ -409,5 +404,22 @@ public class SaveRoundTripAnyWeekTest {
         assertEquals(3, result.league.currentWeek);
         File[] left = filesDir.listFiles();
         assertEquals("the staged import file is removed", 0, left == null ? 0 : left.length);
+    }
+
+    /** The award screen as text: the players and coaches behind it are other objects after a load. */
+    private static String printed(AwardsView view) {
+        StringBuilder sb = new StringBuilder(view.note());
+        for (AwardsView.Race r : view.races()) sb.append('\n').append(r.title()).append(printed(r.candidates()));
+        for (AwardsView.HonorTeam t : view.teams()) sb.append('\n').append(t.title()).append(printed(t.members()));
+        return sb.toString();
+    }
+
+    private static String printed(java.util.List<AwardsView.Candidate> candidates) {
+        StringBuilder sb = new StringBuilder();
+        for (AwardsView.Candidate c : candidates) {
+            sb.append('\n').append(c.rank()).append(' ').append(c.position()).append(' ').append(c.name())
+                    .append(", ").append(c.school()).append(", ").append(c.line()).append(c.yours());
+        }
+        return sb.toString();
     }
 }

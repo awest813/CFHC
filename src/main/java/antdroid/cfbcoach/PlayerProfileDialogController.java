@@ -15,7 +15,7 @@ public final class PlayerProfileDialogController {
         builder.setView(activity.getLayoutInflater().inflate(R.layout.player_profile, null, false))
                 .setPositiveButton(R.string.action_close, (dialog, which) -> {});
 
-        if (p.team == userTeam) {
+        if (userTeam != null && p.team == userTeam) {
             builder.setNegativeButton(R.string.profile_dev_plan, (dialog, which) -> PlayerDevelopmentDialogController.show(activity, p, userTeam));
             builder.setNeutralButton(R.string.profile_cut, (dialog, which) -> showCutDialog(activity, p, userTeam));
         }

@@ -18,7 +18,7 @@ public record SeasonReview(int year, String champion, String team, List<Fact> fa
         Team t = league.userTeam;
         String champion = championLine(league.ncg);
         if (t == null || t.prestigePts == null) {
-            return new SeasonReview(league.getYear(), champion, "", List.of(), List.of(),
+            return new SeasonReview(league.lastSeason(), champion, "", List.of(), List.of(),
                     new StatTable("Prestige", List.of("Points"), List.of()), List.of());
         }
         List<Fact> facts = new ArrayList<>();
@@ -32,11 +32,11 @@ public record SeasonReview(int year, String champion, String team, List<Fact> fa
         facts.add(new Fact("Discipline", t.teamDisciplineScore + "%"));
 
         List<String> records = new ArrayList<>();
-        if (league.getYear() > league.seasonStart) { // everything is a record in a league's first season
-            for (String r : league.leagueRecords.brokenRecords(league.getYear(), t.getAbbr())) records.add("League: " + r);
-            for (String r : t.getTeamRecords().brokenRecords(league.getYear(), t.getAbbr())) records.add("School: " + r);
+        if (league.lastSeason() > league.seasonStart) { // everything is a record in a league's first season
+            for (String r : league.leagueRecords.brokenRecords(league.lastSeason(), t.getAbbr())) records.add("League: " + r);
+            for (String r : t.getTeamRecords().brokenRecords(league.lastSeason(), t.getAbbr())) records.add("School: " + r);
         }
-        return new SeasonReview(league.getYear(), champion, t.getName(), List.copyOf(facts), notes(t), prestige(t),
+        return new SeasonReview(league.lastSeason(), champion, t.getName(), List.copyOf(facts), notes(t), prestige(t),
                 List.copyOf(records));
     }
 
