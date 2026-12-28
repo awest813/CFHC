@@ -3584,7 +3584,8 @@ public class Team {
 
     public void disciplineAction(Player player, String description, int duration, int choice) {
         //choice = 1 - good discipline 2- medium 3- ignore
-        int penalty = (65-player.character)/2;
+        // Good kids slip up too (the pool widens when nobody has poor character): never a reward.
+        int penalty = Math.max(1, (65-player.character)/2);
 
         if(choice == 1) {
             HC.ratDiscipline -= penalty*.75;
@@ -3614,8 +3615,10 @@ public class Team {
 
         if(choice == 1 || choice == 2) {
             player.isSuspended = true;
-            player.ratPot -= duration * 5;
-            player.ratIntelligence -= duration * 3;
+            // Lost practice time. This was 5 potential and 3 intelligence a week, so a long
+            // suspension ended a career (potential could go below zero).
+            player.ratPot = Math.max(0, player.ratPot - Math.min(8, duration));
+            player.ratIntelligence = Math.max(0, player.ratIntelligence - Math.min(5, duration));
             player.weeksSuspended = duration;
             player.troubledTimes++;
             if (player.ratOvr > 84) {

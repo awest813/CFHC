@@ -204,6 +204,7 @@ public class TransferPortalDialog extends JDialog {
         bottom.setPreferredSize(new Dimension(0, 80));
 
         final String hint = showResults ? "This year's transfers and where they went."
+                : view.hasRequests() ? "These players asked to join your program. Select one to answer."
                 : view.open() ? "Select a player to make an offer. Players decide when you advance. Double-click for details."
                 : "Double-click any row to view player details.";
         JLabel hintLabel = new JLabel(hint);
@@ -220,7 +221,7 @@ public class TransferPortalDialog extends JDialog {
         closePanel.setOpaque(false);
         JButton offerBtn = DesktopTheme.createGlassButton("MAKE OFFER", DesktopTheme.emerald());
         offerBtn.setEnabled(false);
-        if (view.open()) closePanel.add(offerBtn);
+        if (view.open() || view.hasRequests()) closePanel.add(offerBtn);
         closePanel.add(closeBtn);
         bottom.add(closePanel, BorderLayout.EAST);
         add(bottom, BorderLayout.SOUTH);
@@ -246,9 +247,9 @@ public class TransferPortalDialog extends JDialog {
         Runnable updateOffer = () -> {
             int row = table.getSelectedRow();
             Player p = row < 0 || showResults ? null : shown.get(table.convertRowIndexToModel(row));
-            String action = p == null ? null : view.offerAction(p);
+            String action = p == null ? null : view.isRequest(p) ? "Answer Request" : view.offerAction(p);
             offerBtn.setEnabled(action != null);
-            offerBtn.setText(action == null ? "MAKE OFFER" : action.toUpperCase(Locale.ROOT));
+            offerBtn.setText(action == null ? view.open() ? "MAKE OFFER" : "ANSWER REQUEST" : action.toUpperCase(Locale.ROOT));
             hintLabel.setText(p == null || !view.open() ? hint : view.offerNote(p));
         };
         offerBtn.addActionListener(e -> {
@@ -256,6 +257,12 @@ public class TransferPortalDialog extends JDialog {
             if (row < 0) return;
             int modelRow = table.convertRowIndexToModel(row);
             Player p = shown.get(modelRow);
+            if (view.isRequest(p)) {
+                answerRequest(p);
+                applyFilter.run();
+                updateOffer.run();
+                return;
+            }
             view.toggleOffer(p);
             applyFilter.run();
             int viewRow = table.convertRowIndexToView(modelRow);
@@ -265,6 +272,14 @@ public class TransferPortalDialog extends JDialog {
         table.getSelectionModel().addListSelectionListener(e -> updateOffer.run());
         filterBox.addActionListener(e -> applyFilter.run());
         applyFilter.run();
+    }
+
+    private void answerRequest(Player p) {
+        String[] options = {"Accept", "Decline", "Decide Later"};
+        int choice = javax.swing.JOptionPane.showOptionDialog(this,
+                DesktopTheme.messageForDialog(TransferPortalView.requestText(league, p)), "Transfer Request: " + p.name,
+                javax.swing.JOptionPane.DEFAULT_OPTION, javax.swing.JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
+        if (choice == 0 || choice == 1) view.answer(p, choice == 0);
     }
 
     private static boolean matches(String filter, String position) {

@@ -289,10 +289,6 @@ public class Game implements Serializable {
     private int merch = 2;
     private int winSales = 150;
 
-    //Injury
-    private double injuryFreq = 0.91;
-    private int injuryChance = 150;
-
     //GAME SETUP
 
     public Game(Team home, Team away, String name) {
@@ -1001,6 +997,8 @@ public class Game implements Serializable {
                 allAwayPlayers.get(i).resetGameSimData();
             }
 
+            Injuries.GameToll toll = Injuries.beforeGame(homeTeam, awayTeam, isPostseason());
+
             getReturner(awayTeam);
             getReturner(homeTeam);
 
@@ -1061,6 +1059,8 @@ public class Game implements Serializable {
                     else runPlay(awayTeam, homeTeam);
                 }
             }
+
+            toll.settle();
 
             //game over, add wins
             if (homeScore > awayScore) {
@@ -1492,13 +1492,13 @@ public class Game implements Serializable {
     }
 
     /**
-     * Whether a player may take the field today: not hurt and not serving a
+     * Whether a player may take the field today: healthy or playing hurt, and not serving a
      * suspension. Suspended players sort to the bottom of the depth chart, but a
      * hand-set depth chart (or one not re-sorted since the suspension) could
      * still put one on the field.
      */
     static boolean canPlay(Player p) {
-        return p != null && p.injury == null && !p.isSuspended;
+        return p != null && (p.injury == null || !p.isInjured) && !p.isSuspended;
     }
 
     /**
@@ -1693,16 +1693,7 @@ public class Game implements Serializable {
 
         passingPlay(offense, defense, selQB, selRB, selWR, selTE, selDL, selLB, selLB2, selCB, selS, selS2, pos);
 
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selQB, offense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selRB, offense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selWR, offense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selTE, offense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selDL, defense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selLB, defense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selLB2, defense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selCB, defense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selS, defense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selS2, defense);
+        checkInjuries(offense, defense);
 
     }
 
@@ -1814,14 +1805,7 @@ public class Game implements Serializable {
 
         rushPlay(offense, defense, selQB, selRB, selTE, selDL, selLB, selCB, selS, selS2);
 
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selQB, offense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selRB, offense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selTE, offense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selDL, defense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selLB, defense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selCB, defense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selS, defense);
-        if (SimRandom.nextDouble() > injuryFreq) checkInjury(selS2, defense);
+        checkInjuries(offense, defense);
 
     }
 
@@ -3868,84 +3852,42 @@ public class Game implements Serializable {
         }
     }
 
-    private void checkInjury(Player p, Team t) {
+    /** Who gets hurt on this snap: see {@link Injuries}. */
+    private void checkInjuries(Team offense, Team defense) {
+        boolean bench = benchStarters();
+        checkInjury(offense, true, bench);
+        checkInjury(defense, false, bench);
+    }
 
-        // Durability shields a player: the injury roll passes with chance
-        // 1 - durability/150. This was int division (always 0), so every check
-        // passed whatever the durability; injuryFreq was raised to keep the
-        // league-wide rate about where it was.
-        if ((double) p.ratDurability / injuryChance < SimRandom.nextDouble()) {
-
-            if (.5 < SimRandom.nextDouble()) {
-                if(p.gameFatigue < 50) {
-                    p.gameFatigue = -(int) (SimRandom.nextDouble() * 100);
-                    if (homeTeam.league.fullGameLog)
-                        gameEventLog.append(getEventLog()).append("Minor Injury!\n").append(t.getAbbr()).append(" ").append(p.position).append(" ").append(p.name).append(" will miss a few snaps with a minor injury.");
-                }
-            } else {
-
-                int numInjured = 0;
-                int numStarters = 0;
-                java.util.List<? extends Player> players = new ArrayList<>();
-
-                if (p.position.equals("QB")) {
-                    players = new ArrayList<>(t.getTeamQBs());
-                    numStarters = t.startersQB + t.subQB;
-                } else if (p.position.equals("RB")) {
-                    players = new ArrayList<>(t.getTeamRBs());
-                    numStarters = t.startersRB + t.subRB;
-                } else if (p.position.equals("WR")) {
-                    players = new ArrayList<>(t.getTeamWRs());
-                    numStarters = t.startersWR + t.subWR;
-                } else if (p.position.equals("TE")) {
-                    players = new ArrayList<>(t.getTeamTEs());
-                    numStarters = t.startersTE + t.subTE;
-                } else if (p.position.equals("OL")) {
-                    players = new ArrayList<>(t.getTeamOLs());
-                    numStarters = t.startersOL + t.subOL;
-                } else if (p.position.equals("K")) {
-                    players = new ArrayList<>(t.getTeamKs());
-                    numStarters = t.startersK + t.subK;
-                } else if (p.position.equals("DL")) {
-                    players = new ArrayList<>(t.getTeamDLs());
-                    numStarters = t.startersDL + t.subDL;
-                } else if (p.position.equals("LB")) {
-                    players = new ArrayList<>(t.getTeamLBs());
-                    numStarters = t.startersLB + t.subLB;
-                } else if (p.position.equals("CB")) {
-                    players = new ArrayList<>(t.getTeamCBs());
-                    numStarters = t.startersCB + t.subCB;
-                } else if (p.position.equals("S")) {
-                    players = new ArrayList<>(t.getTeamSs());
-                    numStarters = t.startersS + t.subS;
-                }
-
-
-                for (Player z : players) {
-                    if (z.injury != null && !z.isSuspended && !z.isTransfer) {
-                        numInjured++;
-                    }
-                }
-
-                // Only injure if there are people left to injure
-                if (numInjured < numStarters) {
-                    if (SimRandom.nextDouble() < Math.pow(1 - (double) p.ratDurability / 125, 3) && numInjured < numStarters) {
-                        // injury!
-                        p.injury = new Injury(p);
-                        t.addPlayerInjured(p);
-                        //Collections.sort(players, new CompPlayer());
-                        Collections.sort(players, new CompPlayerPosDepth());
-                        gameEventLog.append(getEventLog()).append("MAJOR INJURY!\n").append(t.getAbbr()).append(" ").append(p.position).append(" ").append(p.name).append(" is out of the game with an injury.");
-
-                        if(awayKickReturner != null && awayKickReturner.name.equals(p.name)) {
-                            getReturner(awayTeam);
-                        } else if(homeKickReturner != null && homeKickReturner.name.equals(p.name)) {
-                            getReturner(homeTeam);
-                        }
-                    }
-                }
+    private void checkInjury(Team t, boolean offense, boolean bench) {
+        Player knocked = Injuries.rollKnock(t, offense, bench);
+        if (knocked != null && knocked.gameFatigue < 50) {
+            knocked.gameFatigue = -(int) (SimRandom.nextDouble() * 100);
+            if (homeTeam.league.fullGameLog) {
+                logInjury("Minor Injury!", t, knocked, " will miss a few snaps with a minor injury.");
             }
         }
+
+        Player p = Injuries.rollInjury(t, offense, bench);
+        if (p == null) return;
+        if (Injuries.isPlayingHurt(p)) {
+            Injuries.makeWorse(p);
+        } else {
+            p.injury = new Injury(p);
+            t.addPlayerInjured(p);
+        }
+        logInjury("MAJOR INJURY!", t, p, " is out of the game with an injury.");
+
+        if (awayKickReturner != null && awayKickReturner.name.equals(p.name)) {
+            getReturner(awayTeam);
+        } else if (homeKickReturner != null && homeKickReturner.name.equals(p.name)) {
+            getReturner(homeTeam);
+        }
+    }
+
+    private void logInjury(String heading, Team t, Player p, String what) {
+        gameEventLog.append(getEventLog()).append(heading).append("\n").append(t.getAbbr()).append(" ")
+                .append(p.position).append(" ").append(p.name).append(what);
     }
 
 

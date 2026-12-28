@@ -44,7 +44,7 @@ public class DepthChart extends RowAdapter<Player> {
 
         TextView playerInfo = holder.view(R.id.textViewLineupPlayerInfo);
 
-        if (players.get(position).injury == null && !players.get(position).isTransfer && !players.get(position).isSuspended) {
+        if (!players.get(position).isInjured && !players.get(position).isTransfer && !players.get(position).isSuspended) {
             playerInfo.setText(players.get(position).getInfoForLineup());
         } else if (players.get(position).isInjured) {
             playerInfo.setText(players.get(position).getInfoLineupInjury());

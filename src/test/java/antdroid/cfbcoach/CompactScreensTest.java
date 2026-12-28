@@ -33,7 +33,7 @@ public class CompactScreensTest {
             R.id.nav_schedule, R.id.nav_standings, R.id.nav_rankings};
     private static final int[] DIALOGS = {
             R.id.nav_scores, R.id.nav_news, R.id.nav_strategy, R.id.nav_settings, R.id.nav_my_coach,
-            R.id.nav_coach_program, R.id.nav_transfers, R.id.nav_depth_chart};
+            R.id.nav_coach_program, R.id.nav_transfers, R.id.nav_depth_chart, R.id.nav_injuries};
 
     @Test
     public void smallPhoneLargeFont_dark() throws Exception {

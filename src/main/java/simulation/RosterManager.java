@@ -60,9 +60,9 @@ public class RosterManager {
     public void healInjury(int weeks) {
         ArrayList<Player> teamPlayers = getAllPlayers();
         for (Player z : teamPlayers) {
-            if (z.injury != null && !z.isSuspended && !z.isTransfer) {
+            if (z.injury != null) {
                 z.injury.advanceGame(weeks);
-                if (z.injury == null || !z.isInjured) {
+                if (z.injury == null) {
                     team.removePlayerInjured(z);
                     sortByPosition(z);
                 }

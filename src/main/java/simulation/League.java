@@ -3677,10 +3677,10 @@ public class League {
 
         if (userTeam != null) {
             ArrayList<String> injuries = new ArrayList<>();
-            for (positions.Player p : userTeam.getAllPlayers()) {
-                if (p.isInjured && p.injury != null) {
-                    injuries.add(p.position + " " + p.name + " (" + p.injury.getDuration() + " wks)");
-                }
+            for (positions.Player p : new InjuryReportView(userTeam).players()) {
+                injuries.add(p.position + " " + p.name + ": " + p.injury.getDescription() + " ("
+                        + PlayerStatusCopy.injuryWeeks(p.injury) + ")"
+                        + (Injuries.isPlayingHurt(p) ? ", playing hurt" : Injuries.canPlayHurt(p) ? ", can play hurt" : ""));
             }
             if (!injuries.isEmpty()) {
                 sb.append("Injury Report\n");

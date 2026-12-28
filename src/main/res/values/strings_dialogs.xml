@@ -10,6 +10,7 @@
     <string name="dlg_pill_profile">Player File</string>
     <string name="dlg_pill_staff">Staff File</string>
     <string name="dlg_pill_front_office">Front Office</string>
+    <string name="dlg_pill_medical">Medical</string>
     <string name="dlg_pill_portal">Portal</string>
     <string name="dlg_pill_carousel">Carousel</string>
     <string name="dlg_coach_retired">Retired</string>

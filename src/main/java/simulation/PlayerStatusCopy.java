@@ -10,6 +10,14 @@ public final class PlayerStatusCopy {
     private PlayerStatusCopy() {
     }
 
+    /** Injuries this long or longer read "season". */
+    static final int SEASON_WEEKS = 20;
+
+    /** Time left on an injury: "2 wks", or "season". */
+    public static String injuryWeeks(Injury injury) {
+        return injury.isSeasonEnding() ? "season" : weeksLabel(injury.getDuration());
+    }
+
     public static String weeksLabel(int weeks) {
         return weeks == 1 ? "1 wk" : weeks + " wks";
     }
@@ -30,6 +38,9 @@ public final class PlayerStatusCopy {
         }
         if (p.isInjured) {
             return "Injured";
+        }
+        if (p.injury != null) {
+            return "Playing hurt";
         }
         if (p.isSuspended) {
             return "Suspended";
@@ -58,10 +69,13 @@ public final class PlayerStatusCopy {
             return " [RS]";
         }
         if (p.isInjured && p.injury != null) {
-            return " [INJ - " + weeksLabel(p.injury.duration) + "]";
+            return " [INJ - " + injuryWeeks(p.injury) + "]";
         }
         if (p.isInjured) {
             return " [INJ]";
+        }
+        if (p.injury != null) {
+            return " [Playing hurt]";
         }
         return "";
     }
@@ -71,7 +85,7 @@ public final class PlayerStatusCopy {
         if (injury == null) {
             return "";
         }
-        String base = injury.getDescription() + " (" + weeksLabel(injury.duration) + ")";
+        String base = injury.getDescription() + " (" + injuryWeeks(injury) + ")";
         return medicalRedshirt ? base + " Med RS" : base;
     }
 }

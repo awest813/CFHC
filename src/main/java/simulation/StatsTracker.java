@@ -554,7 +554,7 @@ public class StatsTracker {
             data.append("No Injuries\n");
         } else {
             for (Player p : team.getPlayersInjured()) {
-                if (p.isInjured) data.append(p.position + " " + p.name + " [" + p.ratOvr + "] " + p.injury.duration + "wk\n");
+                if (p.isInjured) data.append(p.position + " " + p.name + " [" + p.ratOvr + "] " + (p.injury.isSeasonEnding() ? "season" : p.injury.duration + "wk") + "\n");
             }
         }
 

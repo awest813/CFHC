@@ -255,7 +255,7 @@ public class GameRulesTest {
     @Test
     public void injuredQuarterback_takesNoSnaps() {
         PlayerQB starter = homeTeam.getTeamQBs().get(0);
-        starter.injury = new Injury(starter);
+        starter.injury = new Injury(4, "Shoulder sprain", starter); // too long to play through
         Game g = new Game(homeTeam, awayTeam, "OOC");
         g.playGame();
         assertEquals(0, starter.gameSnaps);

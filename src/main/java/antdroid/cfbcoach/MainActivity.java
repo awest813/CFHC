@@ -445,6 +445,8 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             viewRoster();
         } else if (id == R.id.nav_depth_chart) {
             depthChartDialog();
+        } else if (id == R.id.nav_injuries) {
+            showInjuryReport();
         } else if (id == R.id.nav_mock_draft) {
             RecruitingOptionsDialogController.showMockDraft(this, simLeague, userTeam);
         } else if (id == R.id.nav_gameday_plan) {
@@ -2315,6 +2317,17 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         final TeamRankingsList teamRankingsAdapter =
                 new TeamRankingsList(this, simLeague.getTeamRankingsStr(19), userTeam.getName());
         ui.RecyclerLists.setAdapter(teamRankingsList, teamRankingsAdapter);
+    }
+
+    /** The user's injury report, also opened from the injuries line on the home page. */
+    public void showInjuryReport() {
+        InjuryReportDialogController.show(this, userTeam);
+    }
+
+    /** The injuries card on a team's home page: the report for the user's team, the roster for others. */
+    public void onInjuriesTapped() {
+        if (currentTeam == userTeam) showInjuryReport();
+        else viewRoster();
     }
 
     private void transfers() {

@@ -42,6 +42,8 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
   only at `SeasonFlowOrder.transferPortalWeek`; screens use `TransferPortalView`. Move players with
   `Team.adoptPlayer` (`Team.addPlayer` makes a copy). Hosts answer `GameUiBridge.transferPlayer` with
   `TransferPortal.accept` / `decline`; unanswered requests lapse in `League.recruitPlayers()`.
+- Injuries: `simulation.Injuries` owns who gets hurt and who plays hurt; screens use `InjuryReportView`. `isInjured` means
+  out; an `injury` without it means playing hurt. Ratings drop only between `Injuries.beforeGame` and `GameToll.settle`.
 - `League.penalizeTeams()` and other loops that may fire a coach must iterate a copy of `teamList`: firings re-sort it.
 - Without the Android SDK, `python3 scripts/verify_android_res.py` checks resources and every `R.*` reference.
 - Android screen tests (Robolectric, `src/test/java/antdroid/**`): `./gradlew :app:testDebugUnitTest --tests 'antdroid.cfbcoach.*'`.

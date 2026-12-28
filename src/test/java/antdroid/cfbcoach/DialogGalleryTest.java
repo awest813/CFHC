@@ -27,7 +27,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import positions.Player;
 import simulation.Game;
+import simulation.Injury;
 import simulation.SeasonFlowOrder;
 import simulation.Team;
 import simulation.TransferPortal;
@@ -78,6 +80,7 @@ public class DialogGalleryTest {
                         captureAndDismiss(tag, seen, week);
                         if (week == 6) {
                             captureGameDialogs(activity, tag, seen);
+                            captureInjuryReport(activity, nav, tag, seen);
                             openFromNav(activity, nav, R.id.nav_postseason);
                             captureAndDismiss(tag + "_nav", seen, week);
                         }
@@ -130,6 +133,31 @@ public class DialogGalleryTest {
                 }
             });
         }
+    }
+
+    /** The injury report with a player who can play hurt, and the prompt that sends him out. */
+    private static void captureInjuryReport(MainActivity activity, NavigationView nav, String tag, Set<String> seen)
+            throws Exception {
+        Team user = activity.simLeague.userTeam;
+        Player back = user.getTeamRBs().get(0);
+        if (back.injury == null) {
+            back.injury = new Injury(1, "Ankle sprain", back);
+            user.addPlayerInjured(back);
+        }
+        openFromNav(activity, nav, R.id.nav_injuries);
+        Dialog report = ShadowDialog.getLatestDialog();
+        layoutDialog(report.getWindow().getDecorView());
+        ShadowLooper.idleMainLooper();
+        RecyclerView list = report.findViewById(R.id.listInjuries);
+        list.findViewHolderForAdapterPosition(0).itemView.performClick();
+        ShadowLooper.idleMainLooper();
+        AlertDialog prompt = (AlertDialog) ShadowDialog.getLatestDialog();
+        View root = prompt.getWindow().getDecorView();
+        layoutDialog(root);
+        Screenshots.capture(root, "gallery_" + tag + "_injury_prompt_w6");
+        prompt.dismiss();
+        report.show();
+        captureAndDismiss(tag + "_injuries", seen, 6);
     }
 
     /** The open portal, and the prompt that makes an offer to its first player. */

@@ -35,6 +35,11 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   bigger collectives get more offers, and good morale and NIL money keep players home. Sophomores can leave too.
 - **Transfers play right away.** Only dismissed players sit out a year. Players you release in season age like everyone
   else, and never come back to the team that cut them. Transfer requests nobody answered no longer delete the player.
+- **Real injuries.** Injuries now have names that fit how long they last, from an ankle sprain to a torn ACL. Everybody on
+  the field can get hurt (linemen never did), season-ending injuries happen, and an early one earns a medical redshirt.
+- **Playing hurt.** The new Injury Report shows who is out and who is close. You can ask a player within two weeks of
+  healthy to play: his ratings drop, and he might make it worse. CPU coaches make the same call in games that matter.
+- **Fairer suspensions.** A long suspension used to wipe out a player's potential; it now costs a little.
 - **Home field and backfields.** Home teams win about 57% of games between FBS schools (was 53%). A third running
   back spells the starters, so 1,000-yard rushers are less common.
 

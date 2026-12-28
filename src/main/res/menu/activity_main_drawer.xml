@@ -50,6 +50,10 @@
                     android:icon="@drawable/ic_menu_depth"
                     android:title="@string/main_depth_chart" />
                 <item
+                    android:id="@+id/nav_injuries"
+                    android:icon="@drawable/ic_menu_injury"
+                    android:title="@string/menu_injuries" />
+                <item
                     android:id="@+id/nav_strategy"
                     android:icon="@drawable/ic_menu_schemes"
                     android:title="@string/main_playbook" />

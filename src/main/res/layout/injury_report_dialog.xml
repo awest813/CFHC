@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Injury report shell: header card, summary line, player list, close.
+     ids bound by InjuryReportDialogController. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_dialog_surface"
+    android:orientation="vertical"
+    android:paddingStart="@dimen/cf_space_lg"
+    android:paddingTop="@dimen/cf_space_lg"
+    android:paddingEnd="@dimen/cf_space_lg"
+    android:paddingBottom="@dimen/cf_space_lg">
+
+    <!-- Header Panel -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_dialog_section"
+        android:orientation="vertical"
+        android:paddingStart="@dimen/cf_card_padding_h"
+        android:paddingTop="@dimen/cf_card_padding_v"
+        android:paddingEnd="@dimen/cf_card_padding_h"
+        android:paddingBottom="@dimen/cf_card_padding_v">
+
+        <TextView
+            style="@style/Widget.Cfhc.Pill.Emerald"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/dlg_pill_medical" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cf_space_sm"
+            android:text="@string/injury_report_title"
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Display" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/cf_space_xxs"
+            android:text="@string/injury_report_subtitle"
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption" />
+    </LinearLayout>
+
+    <!-- Summary line -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/cf_space_sm"
+        android:layout_marginBottom="@dimen/cf_space_xs"
+        android:gravity="center_vertical"
+        android:minHeight="@dimen/cf_chip_height_sm"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/cf_space_xs"
+        android:paddingEnd="@dimen/cf_space_xs">
+
+        <TextView
+            android:id="@+id/textInjurySummary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatAccent"
+            tools:text="5 hurt, 2 can play" />
+    </LinearLayout>
+
+    <!-- Player list -->
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/listInjuries"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scrollbarStyle="insideInset" />
+
+        <TextView
+            android:id="@+id/textInjuryEmpty"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_dialog_section"
+            android:gravity="center"
+            android:padding="@dimen/cf_space_lg"
+            android:text="@string/injury_report_empty"
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body"
+            android:visibility="gone" />
+    </FrameLayout>
+
+    <!-- Close Button -->
+    <Button
+        android:id="@+id/buttonCloseInjuries"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:minHeight="@dimen/cf_touch_target_lg"
+        android:layout_marginTop="@dimen/cf_space_sm"
+        android:background="@drawable/bg_action_secondary"
+        android:fontFamily="@font/inter"
+        android:text="@string/dlg_close"
+        android:textAllCaps="false"
+        android:textColor="@color/cf_text_primary"
+        android:textSize="@dimen/cf_text_body"
+        android:textStyle="bold" />
+</LinearLayout>

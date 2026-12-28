@@ -143,6 +143,7 @@
 
     <!-- Parity & Navigation Drawer strings -->
     <string name="menu_my_coach">My Coach</string>
+    <string name="menu_injuries">Injury Report</string>
     <string name="menu_redshirts">Redshirts</string>
     <string name="menu_player_search">Player Search</string>
     <string name="menu_transfer_portal">Transfer Portal</string>
@@ -197,6 +198,9 @@
     <string name="player_search_tap_hint">Tap any player to inspect ratings and career stats.</string>
 
     <!-- Transfer Portal strings -->
+    <string name="injury_report_title">Injury Report</string>
+    <string name="injury_report_subtitle">Players close to healthy can play hurt: at a lower rating, and at the risk of making it worse.</string>
+    <string name="injury_report_empty">Nobody on your team is hurt.</string>
     <string name="transfer_portal_title">Transfer Portal</string>
     <string name="transfer_portal_subtitle">See who is leaving, why, and make offers before players decide.</string>
     <string name="transfer_tab_registry">Portal Registry</string>

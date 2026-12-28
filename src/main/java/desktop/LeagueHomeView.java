@@ -422,6 +422,12 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         coachProgramItem.setEnabled(leagueCore.userTeam != null);
         team.add(coachProgramItem);
 
+        JMenuItem injuryItem = new JMenuItem("Injury Report\u2026");
+        injuryItem.setMnemonic(KeyEvent.VK_I);
+        injuryItem.addActionListener(e -> InjuryReportDialog.show(this, leagueCore.userTeam, this::markDirty));
+        injuryItem.setEnabled(leagueCore.userTeam != null);
+        team.add(injuryItem);
+
         JMenuItem redshirtItem = new JMenuItem("Redshirt Management\u2026");
         redshirtItem.addActionListener(e -> RedshirtDialog.show(this, leagueCore));
         redshirtItem.setEnabled(leagueCore.userTeam != null);
@@ -1730,7 +1736,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         area.setEditable(false);
         area.setWrapStyleWord(true);
         area.setLineWrap(true);
-        area.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 12));
+        area.setFont(new Font("SansSerif", Font.PLAIN, 12));
         DesktopTheme.styleTextContent(area);
         area.setCaretPosition(0);
         JScrollPane scroll = new JScrollPane(area);
@@ -1777,7 +1783,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
                 """;
         JTextArea area = new JTextArea(text);
         area.setEditable(false);
-        area.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
+        area.setFont(new Font("Monospaced", Font.PLAIN, 13));
         DesktopTheme.styleTextContent(area);
         area.setCaretPosition(0);
         JScrollPane scroll = new JScrollPane(area);
@@ -2215,7 +2221,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         }
 
         JLabel info = new JLabel();
-        info.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 14));
+        info.setFont(new Font("SansSerif", Font.PLAIN, 14));
         String html;
         if (leagueCore.userTeam == null) {
             html = "<html><div style='width:520px'><b>No program selected.</b><br><br>"

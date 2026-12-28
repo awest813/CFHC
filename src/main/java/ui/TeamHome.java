@@ -96,7 +96,7 @@ public class TeamHome extends RowAdapter<String> {
         textInjuries.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                mainAct.viewRoster();
+                mainAct.onInjuriesTapped();
             }
         });
 

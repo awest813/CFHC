@@ -77,7 +77,7 @@ public final class TransferDialogController {
         spinnerPos.setAdapter(posAdapter);
 
         final List<Player> displayedPlayers = new ArrayList<>();
-        final TransferPlayerAdapter playerAdapter = new TransferPlayerAdapter(activity, displayedPlayers, view);
+        final TransferPlayerAdapter playerAdapter = new TransferPlayerAdapter(activity, displayedPlayers, view::statusLine);
         ui.RecyclerLists.setAdapter(listPlayers, playerAdapter);
 
         final Runnable updateRegistryList = () -> {
@@ -86,7 +86,7 @@ public final class TransferDialogController {
             playerAdapter.notifyDataSetChanged();
             textCount.setText(activity.getString(R.string.dlg_portal_count, displayedPlayers.size()));
             if (textHint != null) {
-                textHint.setText(view.open() ? view.offersLine() : activity.getString(R.string.player_search_tap_hint));
+                textHint.setText(view.open() || view.hasRequests() ? view.offersLine() : activity.getString(R.string.player_search_tap_hint));
             }
             if (displayedPlayers.isEmpty()) {
                 textEmpty.setText(view.players(null).isEmpty() ? R.string.dlg_portal_empty : R.string.dlg_portal_no_match);
@@ -102,7 +102,9 @@ public final class TransferDialogController {
             activity.uiSounds().play(AudioEvent.UI_CLICK);
             if (index < 0 || index >= displayedPlayers.size()) return;
             Player p = displayedPlayers.get(index);
-            if (view.open()) {
+            if (view.isRequest(p)) {
+                showRequestPrompt(activity, simLeague, view, p, userTeam, updateRegistryList);
+            } else if (view.open()) {
                 showOfferPrompt(activity, view, p, userTeam, updateRegistryList);
             } else {
                 PlayerProfileDialogController.showProfile(activity, p, userTeam);
@@ -159,6 +161,26 @@ public final class TransferDialogController {
             boolean mine = TransferSummaryLine.playerCount(TransferSummaryLine.parse(simLeague.userTransfers)) > 0;
             spinnerMode.setSelection(mine ? 1 : 2);
         }
+    }
+
+    /** Answers a player who asked to join: the requests left open when the game was last closed. */
+    private static void showRequestPrompt(MainActivity activity, League league, TransferPortalView view, Player p,
+                                          Team userTeam, Runnable refresh) {
+        AlertDialog.Builder builder = Dialogs.builder(activity);
+        builder.setTitle("Transfer Request")
+                .setMessage(TransferPortalView.requestText(league, p))
+                .setNeutralButton("Profile", (d, which) ->
+                        PlayerProfileDialogController.showProfile(activity, p, userTeam))
+                .setNegativeButton("Decline", (d, which) -> {
+                    view.answer(p, false);
+                    refresh.run();
+                })
+                .setPositiveButton("Accept", (d, which) -> {
+                    view.answer(p, true);
+                    refresh.run();
+                    activity.resetUI();
+                });
+        activity.showImmersive(builder.create());
     }
 
     /** Offer, withdraw or read more about one portal player. */
@@ -222,7 +244,7 @@ public final class TransferDialogController {
         } else {
             textEmpty.setVisibility(View.GONE);
             listResults.setVisibility(View.VISIBLE);
-            final TransferPlayerAdapter adapter = new TransferPlayerAdapter(activity, redshirtPlayers, null);
+            final TransferPlayerAdapter adapter = new TransferPlayerAdapter(activity, redshirtPlayers, p -> "Redshirt");
             ui.RecyclerLists.setAdapter(listResults, adapter);
             ui.RecyclerLists.setOnItemClickListener(listResults, (parent, view, position, id) -> {
                 activity.uiSounds().play(AudioEvent.UI_CLICK);
@@ -316,17 +338,26 @@ public final class TransferDialogController {
         }
     }
 
-    private static class TransferPlayerAdapter extends ArrayAdapter<Player> {
+    /** Player rows: position, class, a tag (his school by default), rating, name and a status. */
+    static class TransferPlayerAdapter extends ArrayAdapter<Player> {
         private final Context context;
         private final List<Player> players;
-        private final TransferPortalView view;
+        private final java.util.function.Function<Player, String> tag;
+        private final java.util.function.Function<Player, String> status;
 
-        /** @param view the portal the players are in, or null for a plain roster list */
-        TransferPlayerAdapter(Context context, List<Player> players, TransferPortalView view) {
+        /** @param status the text beside the name */
+        TransferPlayerAdapter(Context context, List<Player> players,
+                              java.util.function.Function<Player, String> status) {
+            this(context, players, p -> p.team != null ? p.team.getName() : "Transfer Portal", status);
+        }
+
+        TransferPlayerAdapter(Context context, List<Player> players, java.util.function.Function<Player, String> tag,
+                              java.util.function.Function<Player, String> status) {
             super(context, R.layout.player_search_row, players);
             this.context = context;
             this.players = players;
-            this.view = view;
+            this.tag = tag;
+            this.status = status;
         }
 
         @Override
@@ -347,18 +378,11 @@ public final class TransferDialogController {
 
             textPos.setText(p.position);
             textClass.setText(yearToAbbr(p.year));
-            textTeam.setText(p.team != null ? p.team.getName() : "Transfer Portal");
+            textTeam.setText(tag.apply(p));
             textOvr.setText(p.ratOvr + " OVR");
             textName.setText(p.name);
 
-            if (view != null) {
-                textStatus.setText(view.statusLine(p));
-            } else if (p.isRedshirt) {
-                textStatus.setText("Redshirt");
-            } else {
-                String arch = p.getArchetypeDisplayName();
-                textStatus.setText(arch != null && !arch.isEmpty() ? arch : "Transfer Portal");
-            }
+            textStatus.setText(status.apply(p));
 
             return row;
         }

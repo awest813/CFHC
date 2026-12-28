@@ -71,15 +71,23 @@ public final class TransferPortalView {
         return TransferPortal.hasOffer(league, p);
     }
 
+    public boolean hasRequests() {
+        for (Player p : players) {
+            if (isRequest(p)) return true;
+        }
+        return false;
+    }
+
     /** "2 of 5 offers out", or a line saying when offers can be made. */
     public String offersLine() {
-        if (!open()) return "Offers open after graduation";
+        if (!open()) return hasRequests() ? "Waiting for your answer" : "Offers open after graduation";
         int limit = TransferPortal.offerLimit(league.userTeam);
         return (limit - TransferPortal.offersLeft(league)) + " of " + limit + " offers out";
     }
 
     /** Short enough to sit beside a name: the prompt has the rest. */
     public String statusLine(Player p) {
+        if (isRequest(p)) return "Wants to join";
         if (open() && hasOffer(p)) return "Offer out";
         if (!open() || p.team == league.userTeam) return reason(p);
         return interest(p).label() + " interest";
@@ -110,6 +118,18 @@ public final class TransferPortalView {
         if (problem != null) return problem;
         return p.team == league.userTeam ? "An offer asks him to stay. He decides when you advance."
                 : "He decides when you advance, and other schools are calling too.";
+    }
+
+    /** Whether he asked to join the user's team and is still waiting. */
+    public boolean isRequest(Player p) {
+        return TransferPortal.isWaiting(league, p);
+    }
+
+    /** Answers his request; either way he is out of the portal. */
+    public void answer(Player p, boolean accept) {
+        if (accept ? TransferPortal.accept(league, p) : TransferPortal.decline(league, p)) {
+            players.removeIf(q -> q == p);
+        }
     }
 
     /** Label for the offer button, or null when there is nothing to press. */
