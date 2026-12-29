@@ -118,7 +118,8 @@ class GameStatRecorder {
         return defender;
     }
 
-    void recordRushFumble(Team offense, PlayerQB selQB, PlayerRB selRB, PlayerDL selDL, PlayerLB selLB, PlayerCB selCB, PlayerS selS) {
+    /** Records a lost fumble on a run and returns who recovered it. */
+    String recordRushFumble(Team offense, PlayerQB selQB, PlayerRB selRB, PlayerDL selDL, PlayerLB selLB, PlayerCB selCB, PlayerS selS) {
         String defender;
         ArrayList<Player> def = new ArrayList<>();
         def.add(selDL);
@@ -173,7 +174,7 @@ class GameStatRecorder {
         } else {
             game.gameEventLog.append(game.getEventLog()).append("FUMBLE!\n").append(offense.getAbbr()).append(" QB ").append(selQB.name).append(" fumbled on the run. Recovered by ").append(defender).append(".");
         }
-
+        return defender;
     }
 
     void recordPassingTD(Team offense, PlayerQB selQB, PlayerRB selRB, PlayerWR selWR, PlayerTE selTE, int yardsGain, String pos) {
@@ -467,7 +468,8 @@ class GameStatRecorder {
         return new SackResult(sackloss, defender);
     }
 
-    void recordRecFumble(Team offense, PlayerRB selRB, PlayerWR selWR, PlayerTE selTE, PlayerDL selDL, PlayerLB selLB, PlayerCB selCB, PlayerS selS, String pos) {
+    /** Records a fumble lost after a catch and returns who recovered it. */
+    String recordRecFumble(Team offense, PlayerRB selRB, PlayerWR selWR, PlayerTE selTE, PlayerDL selDL, PlayerLB selLB, PlayerCB selCB, PlayerS selS, String pos) {
         String defender;
         String fumblerName;
         ArrayList<Player> def = new ArrayList<>();
@@ -524,6 +526,7 @@ class GameStatRecorder {
         }
 
         game.gameEventLog.append(game.getEventLog()).append("FUMBLE!\n").append(offense.getAbbr()).append(" receiver ").append(fumblerName).append(" fumbled the ball after a catch. It was recovered by ").append(defender).append(".");
+        return defender;
     }
 
     void recordReturnStats() {

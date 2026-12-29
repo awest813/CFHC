@@ -72,6 +72,9 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
   (`SeasonAdvanceResult.getWeekReview()`). Desktop draws them with `MatchCards`. Coaching choices are a `GameCoachPlan`: desktop
   asks during games ("Coach Games Live"), Android keeps a standing `GamedayPlan`. An opponent saved from a lower division
   can share its name with a school promoted since, so match saved opponents by slot before looking them up by name.
+- Snap by snap: `Game.playGame()` is `kickOffGame()` then `playNext()` until false. After `recordPlays()`, `takePlays()` gives a
+  `PlayRecord` per play for a view to draw. A new kind of play needs `tape.snap` / `tape.end` calls; `PlayTape` must never use
+  `SimRandom`. The desktop 3D game plan is in `docs/play-calling-3d-plan.md`.
 - History and awards: `simulation.RecordBook` arranges records (`RecordTable`), past seasons, leaders and the Hall of Fame;
   `AwardsView` is the awards page over `LeagueAwards`. `League.getYear()` moves on at the summary step, so date anything about
   the season just played with `League.lastSeason()`. Rename a school with `League.renameTeam`. Android lists of this kind are

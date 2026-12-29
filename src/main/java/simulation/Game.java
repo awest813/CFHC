@@ -163,6 +163,8 @@ public class Game implements Serializable {
     int awayRushYards;
 
     final StringBuilder gameEventLog = new StringBuilder(4096);
+    /** Play records for a screen that draws the game; off unless {@link #recordPlays} is called. */
+    private final transient PlayTape tape = new PlayTape(this);
     String tdInfo;
 
     //private variables used when simming games
@@ -277,6 +279,8 @@ public class Game implements Serializable {
     double hkReturnAvg = 0, akReturnAvg = 0, hpReturnAvg = 0, apReturnAvg = 0;
 
     private int returnYards;
+    /** Where the last kick came down, from the receiving side's goal line; negative in or past its end zone. */
+    private int kickLanding;
 
     private int homeOffense, homeDefense, awayOffense, awayDefense;
     private boolean playbooksStashed;
@@ -568,6 +572,7 @@ public class Game implements Serializable {
     private void applyPreSnapPenalty(PenaltyCall call, Team offense, Team defense) {
         // Header shows the down and distance the flag was thrown on, not the
         // spot after enforcement (it read "1 and 10" for a 2nd-and-7 flag).
+        tape.snap(PlayRecord.Kind.PENALTY);
         String header = getEventLog();
         if (call.onOffense()) {
             int yards = Math.min(call.yards(), gameYardLine / 2);
@@ -603,6 +608,7 @@ public class Game implements Serializable {
                         .append(call.name()).append(", ").append(yards).append(" yards. Replay the down.");
             }
         }
+        tape.end(PlayRecord.Result.FLAG, gameYardLine);
         gameTime -= timePerPlay * SimRandom.nextDouble();
     }
 
@@ -840,7 +846,40 @@ public class Game implements Serializable {
 
     //GAME SIMULATION
 
+    private enum Stage { PREGAME, REGULATION, OVERTIME, OVER }
+
+    private Stage stage = Stage.PREGAME;
+    private Injuries.GameToll toll;
+
+    /** Plays the game, or what is left of one started with {@link #kickOffGame}. */
     public void playGame() {
+        if (stage == Stage.PREGAME) kickOffGame();
+        while (playNext()) {
+            // One snap at a time.
+        }
+    }
+
+    /** Keeps a {@link PlayRecord} of each play from here on, for {@link #takePlays}. Changes nothing in the game. */
+    public void recordPlays() {
+        tape.turnOn();
+    }
+
+    /** The plays recorded since the last call, in order. One snap can bring several: a touchdown, its try and the kickoff. */
+    public List<PlayRecord> takePlays() {
+        return tape.take();
+    }
+
+    /** Whether the game has kicked off and is not over: {@link #playNext} has a snap to play. */
+    public boolean isUnderway() {
+        return stage == Stage.REGULATION || stage == Stage.OVERTIME;
+    }
+
+    /**
+     * Everything up to and including the opening kickoff. Play on with {@link #playNext} until it
+     * returns false. Nothing else in the league may be simulated in between: every game draws from
+     * the same random numbers.
+     */
+    public void kickOffGame() {
         homeChemCache = Double.NaN; // rosters may have changed since a previous call
         lastLoggedClock = Integer.MAX_VALUE;
         if (gameName.equals(BYE_WEEK_NAME) && !hasPlayed) {
@@ -851,7 +890,9 @@ public class Game implements Serializable {
             awayTeam.healInjury(1);
         }
 
-        if (!hasPlayed) {
+        if (hasPlayed) {
+            stage = Stage.OVER;
+        } else {
             weather = Weather.forGame(homeTeam.getLocation(), week,
                     homeTeam.league != null ? homeTeam.league.regSeasonWeeks : 13);
             momentum.reset();
@@ -893,7 +934,7 @@ public class Game implements Serializable {
                 allAwayPlayers.get(i).resetGameSimData();
             }
 
-            Injuries.GameToll toll = Injuries.beforeGame(homeTeam, awayTeam, isPostseason());
+            toll = Injuries.beforeGame(homeTeam, awayTeam, isPostseason());
 
             getReturner(awayTeam);
             getReturner(homeTeam);
@@ -917,9 +958,15 @@ public class Game implements Serializable {
                 kickOff(homeTeam, awayTeam);
             }
 
-            // Regulation
-            while (gameTime > 0) {
-                //play ball!
+            stage = Stage.REGULATION;
+        }
+    }
+
+    /** Plays one snap, with any try and kickoff that follow it, and returns whether the game goes on. */
+    public boolean playNext() {
+        if (!isUnderway()) return false;
+        if (stage == Stage.REGULATION) {
+            if (gameTime > 0) {
                 Team offense = gamePoss ? homeTeam : awayTeam;
                 int clockBefore = gameTime;
                 boolean possBefore = gamePoss;
@@ -927,135 +974,137 @@ public class Game implements Serializable {
                 else runPlay(awayTeam, homeTeam);
                 approachTempo(offense, possBefore, clockBefore);
                 clockTimeout(offense, possBefore, clockBefore);
+                if (gameTime > 0) return true;
             }
-
-            // Add last play
-            if (homeScore != awayScore) {
-                gameEventLog.append(getEventLogScore()).append("\nTime has expired! The game is over.");
-            } else {
-                gameEventLog.append(getEventLogScore()).append("\nOVERTIME!\nTie game at 0:00, overtime begins!");
-            }
-
-            //Overtime (if needed)
-            if (gameTime <= 0 && homeScore == awayScore) {
-                playingOT = true;
-                gamePoss = false;
-                gameYardLine = 75;
-                numOT++;
-                gameTime = -1;
-                gameDown = 1;
-                gameYardsNeed = 10;
-
-                while (playingOT) {
-                    if (numOT >= 3) {
-                        overtimeConversionRound();
-                        continue;
-                    }
-                    if (gamePoss) runPlay(homeTeam, awayTeam);
-                    else runPlay(awayTeam, homeTeam);
-                }
-            }
-
-            toll.settle();
-
-            //game over, add wins
-            if (homeScore > awayScore) {
-                homeTeam.incrementWins();
-                homeTeam.addToGameWLSchedule("W");
-                awayTeam.incrementLosses();
-                awayTeam.addToGameWLSchedule("L");
-                homeTeam.addGameWinAgainst(awayTeam);
-                awayTeam.addGameLossAgainst(homeTeam);
-                homeTeam.getWinStreak().addWin(homeTeam.league.getYear());
-                homeTeam.league.checkLongestWinStreak(homeTeam.getWinStreak());
-                awayTeam.getWinStreak().resetStreak(awayTeam.league.getYear());
-                if (homeTeam.getHeadCoach() != null) homeTeam.getHeadCoach().recordWins(1);
-                if (awayTeam.getHeadCoach() != null) awayTeam.getHeadCoach().recordLosses(1);
-            } else {
-                homeTeam.incrementLosses();
-                homeTeam.addToGameWLSchedule("L");
-                awayTeam.incrementWins();
-                awayTeam.addToGameWLSchedule("W");
-                awayTeam.addGameWinAgainst(homeTeam);
-                homeTeam.addGameLossAgainst(awayTeam);
-                awayTeam.getWinStreak().addWin(awayTeam.league.getYear());
-                awayTeam.league.checkLongestWinStreak(awayTeam.getWinStreak());
-                homeTeam.getWinStreak().resetStreak(homeTeam.league.getYear());
-                if (awayTeam.getHeadCoach() != null) awayTeam.getHeadCoach().recordWins(1);
-                if (homeTeam.getHeadCoach() != null) homeTeam.getHeadCoach().recordLosses(1);
-            }
-
-            // Add points/opp points
-            homeTeam.addGamePlayedPlayers();
-            awayTeam.addGamePlayedPlayers();
-
-            homeTeam.setTeamPoints(homeTeam.getTeamPoints() + homeScore);
-            awayTeam.setTeamPoints(awayTeam.getTeamPoints() + awayScore);
-
-            homeTeam.setTeamOppPoints(homeTeam.getTeamOppPoints() + awayScore);
-            awayTeam.setTeamOppPoints(awayTeam.getTeamOppPoints() + homeScore);
-
-            homeYards = getPassYards(false) + getRushYards(false);
-            awayYards = getPassYards(true) + getRushYards(true);
-
-            homeTeam.setTeamYards(homeTeam.getTeamYards() + homeYards);
-            awayTeam.setTeamYards(awayTeam.getTeamYards() + awayYards);
-
-            homeTeam.setTeamOppYards(homeTeam.getTeamOppYards() + awayYards);
-            awayTeam.setTeamOppYards(awayTeam.getTeamOppYards() + homeYards);
-
-            homeTeam.setTeamOppPassYards(homeTeam.getTeamOppPassYards() + getPassYards(true));
-            awayTeam.setTeamOppPassYards(awayTeam.getTeamOppPassYards() + getPassYards(false));
-            homeTeam.setTeamOppRushYards(homeTeam.getTeamOppRushYards() + getRushYards(true));
-            awayTeam.setTeamOppRushYards(awayTeam.getTeamOppRushYards() + getRushYards(false));
-            homePassYards = getPassYards(false);
-            awayPassYards = getPassYards(true);
-            homeRushYards = getRushYards(false);
-            awayRushYards = getRushYards(true);
-
-            homeTeam.setTeamTODiff(homeTeam.getTeamTODiff() + awayTurnovers - homeTurnovers);
-            awayTeam.setTeamTODiff(awayTeam.getTeamTODiff() + homeTurnovers - awayTurnovers);
-
-            gameStatistics();
-
-            //Reset Strategies — restore the season-long playbooks; counter-books apply to this game only
-
-            homeTeam.setPlaybookOffNum(homeOffense);
-            homeTeam.setPlaybookDefNum(homeDefense);
-            awayTeam.setPlaybookOffNum(awayOffense);
-            awayTeam.setPlaybookDefNum(awayDefense);
-
-            hasPlayed = true;
-
-            addNewsStory();
-            processRivalryResult();
-
-            //homeTeam.checkForInjury();
-            //awayTeam.checkForInjury();
-            homeTeam.healInjury(1);
-            awayTeam.healInjury(1);
-
-            {
-                // Gate revenue. The branch test used to send everything but "Conference"
-                // and "OOC" games (bowls, playoffs, the CCG, division games) to a small
-                // flat formula, so the postseason multipliers below were unreachable.
-                int attendance = ((homeTeam.getTeamPrestige() * 2 + awayTeam.getTeamPrestige()) / 3);
-                if (homecomingGame) attendance = (int) (attendance * 1.15);
-                attendance = (int) (attendance * 2 * postseasonGateMultiplier());
-                int homeAdd = (int) (1.25 * tickets * .50 * attendance) + (int) (2 * merch * SimRandom.nextDouble() * homeTeam.getTeamPrestige());
-                homeAdd = (int) (homeAdd * homeTeam.getHomeGameRevenueMultiplier());
-                int demand = AthleticDepartment.ticketDemand(homeTeam)
-                        + (homecomingGame ? 2500 : 0) + (rivalryGame ? 3000 : 0);
-                homeAdd = (int) (homeAdd * AthleticDepartment.gateMultiplier(homeTeam, demand));
-                homeTeam.setTeamBudget(homeTeam.getTeamBudget() + homeAdd);
-                awayTeam.setTeamBudget(awayTeam.getTeamBudget() + (int) (1.25 * tickets * .50 * attendance) + (int) (2 * merch * SimRandom.nextDouble() * awayTeam.getTeamPrestige()));
-            }
-
-            if (homeScore > awayScore) homeTeam.setTeamBudget(homeTeam.getTeamBudget() + winSales);
-            if (awayScore > homeScore) awayTeam.setTeamBudget(awayTeam.getTeamBudget() + winSales);
-
-
+            return endRegulation();
         }
+        if (numOT >= 3) overtimeConversionRound();
+        else if (gamePoss) runPlay(homeTeam, awayTeam);
+        else runPlay(awayTeam, homeTeam);
+        if (playingOT) return true;
+        finishGame();
+        return false;
+    }
+
+    /** Overtime when the score is level, otherwise the end. Returns whether the game goes on. */
+    private boolean endRegulation() {
+        if (homeScore != awayScore) {
+            gameEventLog.append(getEventLogScore()).append("\nTime has expired! The game is over.");
+            finishGame();
+            return false;
+        }
+        gameEventLog.append(getEventLogScore()).append("\nOVERTIME!\nTie game at 0:00, overtime begins!");
+        playingOT = true;
+        gamePoss = false;
+        gameYardLine = 75;
+        numOT++;
+        gameTime = -1;
+        gameDown = 1;
+        gameYardsNeed = 10;
+        stage = Stage.OVERTIME;
+        return true;
+    }
+
+    /** Books the result: records, statistics, news, injuries and gate money. */
+    private void finishGame() {
+        stage = Stage.OVER;
+        toll.settle();
+
+        //game over, add wins
+        if (homeScore > awayScore) {
+            homeTeam.incrementWins();
+            homeTeam.addToGameWLSchedule("W");
+            awayTeam.incrementLosses();
+            awayTeam.addToGameWLSchedule("L");
+            homeTeam.addGameWinAgainst(awayTeam);
+            awayTeam.addGameLossAgainst(homeTeam);
+            homeTeam.getWinStreak().addWin(homeTeam.league.getYear());
+            homeTeam.league.checkLongestWinStreak(homeTeam.getWinStreak());
+            awayTeam.getWinStreak().resetStreak(awayTeam.league.getYear());
+            if (homeTeam.getHeadCoach() != null) homeTeam.getHeadCoach().recordWins(1);
+            if (awayTeam.getHeadCoach() != null) awayTeam.getHeadCoach().recordLosses(1);
+        } else {
+            homeTeam.incrementLosses();
+            homeTeam.addToGameWLSchedule("L");
+            awayTeam.incrementWins();
+            awayTeam.addToGameWLSchedule("W");
+            awayTeam.addGameWinAgainst(homeTeam);
+            homeTeam.addGameLossAgainst(awayTeam);
+            awayTeam.getWinStreak().addWin(awayTeam.league.getYear());
+            awayTeam.league.checkLongestWinStreak(awayTeam.getWinStreak());
+            homeTeam.getWinStreak().resetStreak(homeTeam.league.getYear());
+            if (awayTeam.getHeadCoach() != null) awayTeam.getHeadCoach().recordWins(1);
+            if (homeTeam.getHeadCoach() != null) homeTeam.getHeadCoach().recordLosses(1);
+        }
+
+        // Add points/opp points
+        homeTeam.addGamePlayedPlayers();
+        awayTeam.addGamePlayedPlayers();
+
+        homeTeam.setTeamPoints(homeTeam.getTeamPoints() + homeScore);
+        awayTeam.setTeamPoints(awayTeam.getTeamPoints() + awayScore);
+
+        homeTeam.setTeamOppPoints(homeTeam.getTeamOppPoints() + awayScore);
+        awayTeam.setTeamOppPoints(awayTeam.getTeamOppPoints() + homeScore);
+
+        homeYards = getPassYards(false) + getRushYards(false);
+        awayYards = getPassYards(true) + getRushYards(true);
+
+        homeTeam.setTeamYards(homeTeam.getTeamYards() + homeYards);
+        awayTeam.setTeamYards(awayTeam.getTeamYards() + awayYards);
+
+        homeTeam.setTeamOppYards(homeTeam.getTeamOppYards() + awayYards);
+        awayTeam.setTeamOppYards(awayTeam.getTeamOppYards() + homeYards);
+
+        homeTeam.setTeamOppPassYards(homeTeam.getTeamOppPassYards() + getPassYards(true));
+        awayTeam.setTeamOppPassYards(awayTeam.getTeamOppPassYards() + getPassYards(false));
+        homeTeam.setTeamOppRushYards(homeTeam.getTeamOppRushYards() + getRushYards(true));
+        awayTeam.setTeamOppRushYards(awayTeam.getTeamOppRushYards() + getRushYards(false));
+        homePassYards = getPassYards(false);
+        awayPassYards = getPassYards(true);
+        homeRushYards = getRushYards(false);
+        awayRushYards = getRushYards(true);
+
+        homeTeam.setTeamTODiff(homeTeam.getTeamTODiff() + awayTurnovers - homeTurnovers);
+        awayTeam.setTeamTODiff(awayTeam.getTeamTODiff() + homeTurnovers - awayTurnovers);
+
+        gameStatistics();
+
+        //Reset Strategies — restore the season-long playbooks; counter-books apply to this game only
+
+        homeTeam.setPlaybookOffNum(homeOffense);
+        homeTeam.setPlaybookDefNum(homeDefense);
+        awayTeam.setPlaybookOffNum(awayOffense);
+        awayTeam.setPlaybookDefNum(awayDefense);
+
+        hasPlayed = true;
+
+        addNewsStory();
+        processRivalryResult();
+
+        //homeTeam.checkForInjury();
+        //awayTeam.checkForInjury();
+        homeTeam.healInjury(1);
+        awayTeam.healInjury(1);
+
+        {
+            // Gate revenue. The branch test used to send everything but "Conference"
+            // and "OOC" games (bowls, playoffs, the CCG, division games) to a small
+            // flat formula, so the postseason multipliers below were unreachable.
+            int attendance = ((homeTeam.getTeamPrestige() * 2 + awayTeam.getTeamPrestige()) / 3);
+            if (homecomingGame) attendance = (int) (attendance * 1.15);
+            attendance = (int) (attendance * 2 * postseasonGateMultiplier());
+            int homeAdd = (int) (1.25 * tickets * .50 * attendance) + (int) (2 * merch * SimRandom.nextDouble() * homeTeam.getTeamPrestige());
+            homeAdd = (int) (homeAdd * homeTeam.getHomeGameRevenueMultiplier());
+            int demand = AthleticDepartment.ticketDemand(homeTeam)
+                    + (homecomingGame ? 2500 : 0) + (rivalryGame ? 3000 : 0);
+            homeAdd = (int) (homeAdd * AthleticDepartment.gateMultiplier(homeTeam, demand));
+            homeTeam.setTeamBudget(homeTeam.getTeamBudget() + homeAdd);
+            awayTeam.setTeamBudget(awayTeam.getTeamBudget() + (int) (1.25 * tickets * .50 * attendance) + (int) (2 * merch * SimRandom.nextDouble() * awayTeam.getTeamPrestige()));
+        }
+
+        if (homeScore > awayScore) homeTeam.setTeamBudget(homeTeam.getTeamBudget() + winSales);
+        if (awayScore > homeScore) awayTeam.setTeamBudget(awayTeam.getTeamBudget() + winSales);
     }
 
     // PRE-SNAP DECISIONS
@@ -1173,6 +1222,7 @@ public class Game implements Serializable {
             // when that is sure to end the game (a fourth-down kneel used to hand the
             // ball over on downs with time left), otherwise it plays fourth down as usual.
             if (gameTime > 20 && canKneelOut(offense)) {
+                tape.snap(PlayRecord.Kind.KNEEL);
                 Team kneelDefense = defense;
                 if (timeoutsLeft(kneelDefense) > 0) {
                     if (kneelDefense == homeTeam) homeTimeouts--; else awayTimeouts--;
@@ -1186,6 +1236,7 @@ public class Game implements Serializable {
                 return;
             }
             if (gameTime <= 20 && !playingOT && offenseLeading && (gameDown < 4 || gameTime <= timePerPlay)) {
+                tape.snap(PlayRecord.Kind.KNEEL);
                 gameTime -= timePerPlay + timePerPlay * SimRandom.nextDouble();
                 gameEventLog.append(getEventLog()).append(offense.getAbbr()).append(" kneels to run out the clock.");
                 kneelLoss();
@@ -1202,6 +1253,7 @@ public class Game implements Serializable {
                     // from here risks a pick-six, so run out the clock to overtime
                     // (it used to throw a Hail Mary from anywhere).
                     if (gameDown < 4) {
+                        tape.snap(PlayRecord.Kind.KNEEL);
                         gameTime -= timePerPlay + timePerPlay * SimRandom.nextDouble();
                         gameEventLog.append(getEventLog()).append(offense.getAbbr())
                                 .append(" kneels and takes its chances in overtime.");
@@ -1589,6 +1641,11 @@ public class Game implements Serializable {
 
         String pos = receiver.get(0).position;
 
+        tape.snap(PlayRecord.Kind.PASS);
+        tape.passer(selQB);
+        tape.offense(List.of(selQB), RunningBack, wrs, TightEnd, teamOLs);
+        tape.defense(teamDLs, Linebacker, cbs, Safety);
+
         passingPlay(offense, defense, selQB, selRB, selWR, selTE, selDL, selLB, selLB2, selCB, selS, selS2, pos);
 
         checkInjuries(offense, defense);
@@ -1701,6 +1758,14 @@ public class Game implements Serializable {
         selS.gameFatigue -= fatigueDropMed + Math.round((100 - selS.ratDurability) / 10);
         selS2.gameFatigue -= Math.round((100 - selS2.ratDurability) / 10);
 
+        tape.snap(PlayRecord.Kind.RUN);
+        if (tape.isOn()) {
+            // The receivers only block on a run, so the sim does not pick them.
+            tape.offense(List.of(selQB), RunningBack,
+                    lineup(offense.getTeamWRs(), offense.startersWR, x * offense.startersWR), List.of(selTE), teamOLs);
+            tape.defense(teamDLs, Linebacker, Cornerback, Safety);
+        }
+
         rushPlay(offense, defense, selQB, selRB, selTE, selDL, selLB, selCB, selS, selS2);
 
         checkInjuries(offense, defense);
@@ -1729,6 +1794,7 @@ public class Game implements Serializable {
                 //ESCAPE SACK
                 selQB.gameSim = 1;
                 selRB.gameSim = 0;
+                tape.becomes(PlayRecord.Kind.SCRAMBLE);
                 rushPlay(offense, defense, selQB, selRB, selTE, selDL, selLB, selCB, selS2, selS);
             } else {
                 //sacked!
@@ -1748,6 +1814,8 @@ public class Game implements Serializable {
 
             //Throw  Ball
             recordPassAttempt(selQB, selRB, selWR, selTE, selLB, selCB, pos);
+            tape.carrier(pos.equals("WR") ? selWR : pos.equals("TE") ? selTE : selRB);
+            tape.defender(pos.equals("WR") ? selCB : pos.equals("TE") ? selLB : selLB2);
 
             //check for int
             if (!pos.equals("RB")) {
@@ -1820,6 +1888,7 @@ public class Game implements Serializable {
 
                         gameDown++;
                         recordDrop(selRB, selTE, selWR, selCB, selLB, pos);
+                        tape.end(PlayRecord.Result.DROPPED, gameYardLine);
                         //Drop ball = inc pass, so run time for the play, stop clock until next play, move on (aka return;)
 
                         gameTime -= timePerPlay * SimRandom.nextDouble();
@@ -1834,6 +1903,7 @@ public class Game implements Serializable {
 
                         gameDown++;
                         recordDrop(selRB, selTE, selWR, selCB, selLB, pos);
+                        tape.end(PlayRecord.Result.DROPPED, gameYardLine);
                         //Drop ball = inc pass, so run time for the play, stop clock until next play, move on (aka return;)
 
                         gameTime -= timePerPlay * SimRandom.nextDouble();
@@ -1848,6 +1918,7 @@ public class Game implements Serializable {
 
                         gameDown++;
                         recordDrop(selRB, selTE, selWR, selCB, selLB, pos);
+                        tape.end(PlayRecord.Result.DROPPED, gameYardLine);
                         //Drop ball = inc pass, so run time for the play, stop clock until next play, move on (aka return;)
 
                         gameTime -= timePerPlay * SimRandom.nextDouble();
@@ -1871,6 +1942,7 @@ public class Game implements Serializable {
                 } else if (pos.equals("RB")) {
                     recordDefendedLB2(selRB, selLB2);
                 }
+                tape.end(PlayRecord.Result.INCOMPLETE, gameYardLine);
                 return;
 
 
@@ -1905,6 +1977,8 @@ public class Game implements Serializable {
                             + offense.getPlaybookOffense().getPassPotential() - defense.getPlaybookDefense().getPassCoverage()
                             + getArchetypeYacBonus(selRB);
                 }
+
+                tape.airSpot(Math.min(gameYardLine + yardsGain, 109));
 
                 //BIG GAIN
                 if (escapeChance > 92 || SimRandom.nextDouble() > 0.95) {
@@ -1947,6 +2021,7 @@ public class Game implements Serializable {
 
                 if (safety) {
                     String tackler = recordPassCompletion(offense, selQB, selRB, selWR, selTE, selLB, selCB, selS, yardsGain, pos, false);
+                    tape.defender(tackler, selLB, selCB, selS);
                     gameTime -= timePerPlay * SimRandom.nextDouble();
                     awardSafety(offense.getAbbr() + " " + pos + " " + receiverName(pos, selRB, selWR, selTE), tackler);
                     return;
@@ -1991,7 +2066,10 @@ public class Game implements Serializable {
                 }
 
                 //stats management
-                recordPassCompletion(offense, selQB, selRB, selWR, selTE, selLB, selCB, selS, yardsGain, pos, gotTD);
+                String tackler = recordPassCompletion(offense, selQB, selRB, selWR, selTE, selLB, selCB, selS, yardsGain, pos, gotTD);
+                tape.defender(tackler, selLB, selCB, selS);
+                if (gotTD) tape.touchdown(PlayRecord.Result.ADVANCED, 100);
+                else if (!gotFumble) tape.end(PlayRecord.Result.ADVANCED, gameYardLine);
             }
 
         }
@@ -2015,7 +2093,8 @@ public class Game implements Serializable {
                 selS.gameSim = selS.getRatTackle() * SimRandom.nextDouble() * 35;
                 selLB.gameSim = selLB.getRatTackle() * SimRandom.nextDouble() * 65;
             }
-            recordRecFumble(offense, selRB, selWR, selTE, selDL, selLB, selCB, selS, pos);
+            tape.defender(recordRecFumble(offense, selRB, selWR, selTE, selDL, selLB, selCB, selS, pos), selDL, selLB, selCB, selS);
+            tape.end(PlayRecord.Result.FUMBLED, gameYardLine);
             momentum.turnover(!gamePoss); // the defense recovers
 
             if (gamePoss) { // home possession
@@ -2118,6 +2197,9 @@ public class Game implements Serializable {
 
         //stats management
         String tackler = recordRushAttempt(offense, selQB, selRB, selDL, selLB, selCB, selS, yardsGain, gotTD);
+        int stoppedAt = gotTD ? 100 : gameYardLine;
+        tape.carrier(rbCarries ? selRB : selQB);
+        tape.defender(tackler, selDL, selLB, selCB, selS);
 
         if (!gotTD && gameYardLine <= 0) {
             // Tackled in the offense's own end zone. Runs from the 1 or 2 used to
@@ -2141,6 +2223,7 @@ public class Game implements Serializable {
 
 
         if (gotTD) {
+            tape.touchdown(PlayRecord.Result.ADVANCED, stoppedAt);
             gameTime -= 5 + timePerPlay * SimRandom.nextDouble(); // Clock stops for the TD, just burn time for the play
             kickXP(offense, defense);
             if (!playingOT) kickOff(offense, defense);
@@ -2169,7 +2252,8 @@ public class Game implements Serializable {
                     selLB.gameSim = selLB.getRatTackle() * SimRandom.nextDouble() * 75;
                 }
 
-                recordRushFumble(offense, selQB, selRB, selDL, selLB, selCB, selS);
+                tape.defender(recordRushFumble(offense, selQB, selRB, selDL, selLB, selCB, selS), selDL, selLB, selCB, selS);
+                tape.end(PlayRecord.Result.FUMBLED, stoppedAt);
                 momentum.turnover(!gamePoss); // the defense recovers
 
                 if (!playingOT) {
@@ -2178,7 +2262,9 @@ public class Game implements Serializable {
                     gamePoss = !gamePoss;
                     gameYardLine = 100 - gameYardLine;
                 } else resetForOT();
+                return;
             }
+            tape.end(PlayRecord.Result.ADVANCED, stoppedAt);
         }
     }
 
@@ -2319,6 +2405,7 @@ public class Game implements Serializable {
             gameYardLine--;
             gameYardsNeed++;
         }
+        tape.end(PlayRecord.Result.ADVANCED, gameYardLine);
     }
 
     /** "1 yard", "7 yards" (play-by-play used to print "1 yards"). */
@@ -2618,6 +2705,8 @@ public class Game implements Serializable {
             return;
         }
         selK.gameSnaps++;
+        tape.snap(PlayRecord.Kind.FIELD_GOAL);
+        tape.carrier(selK);
         gameYardLine -= 7;
         {
             CallStats cs = calls(offense);
@@ -2631,6 +2720,7 @@ public class Game implements Serializable {
         if (!playingOT && SimRandom.nextDouble() < 0.012) {
             gameEventLog.append(getEventLog()).append("BLOCKED! ").append(defense.getAbbr())
                     .append(" breaks through and blocks the field goal attempt!");
+            tape.end(PlayRecord.Result.BLOCKED, gameYardLine + 7);
             // A blocked kick is still an attempt (it used to count nowhere).
             selK.recordFGAtt(1);
             selK.gameFGAttempts++;
@@ -2662,6 +2752,7 @@ public class Game implements Serializable {
                 }
                 gameEventLog.append(getEventLogScoring()).append(offense.getAbbr()).append(" K ").append(selK.name).append(" made the ").append(110 - gameYardLine).append(" yard FG.");
                 addPointsQuarter(3);
+                tape.end(PlayRecord.Result.GOOD, 110);
                 calls(offense).fgMade++;
 
                 selK.recordFGAtt(1);
@@ -2676,6 +2767,7 @@ public class Game implements Serializable {
             } else {
                 //miss
                 gameEventLog.append(getEventLog()).append(offense.getAbbr()).append(" K ").append(selK.name).append(" missed the ").append(110 - gameYardLine).append(" yard FG.");
+                tape.end(PlayRecord.Result.NO_GOOD, 110);
                 selK.recordFGAtt(1);
                 selK.gameFGAttempts++;
                 if (!playingOT) {
@@ -2700,6 +2792,7 @@ public class Game implements Serializable {
                 }
                 gameEventLog.append(getEventLogScoring()).append(offense.getAbbr()).append(" K ").append(selK.name).append(" made the ").append(110 - gameYardLine).append(" yard FG.");
                 addPointsQuarter(3);
+                tape.end(PlayRecord.Result.GOOD, 110);
                 calls(offense).fgMade++;
                 selK.recordFGMade(1);
                 selK.recordFGAtt(1);
@@ -2713,6 +2806,7 @@ public class Game implements Serializable {
             } else {
                 //miss
                 gameEventLog.append(getEventLog()).append(offense.getAbbr()).append(" K ").append(selK.name).append(" missed the ").append(110 - gameYardLine).append(" yard FG.");
+                tape.end(PlayRecord.Result.NO_GOOD, 110);
                 selK.recordFGAtt(1);
                 selK.gameFGAttempts++; // overtime misses used to skip the game line
                 if (!playingOT) {
@@ -2761,6 +2855,8 @@ public class Game implements Serializable {
                 gameEventLog.append(getEventLogScoring()).append(lead)
                         .append(" 2pt conversion failed — no available rusher.");
             } else {
+                tape.snap(PlayRecord.Kind.TWO_POINT_RUN, 97);
+                tape.carrier(rushBack);
                 int blockAdv = (int) offense.getCompositeOLRush() - (int) defense.getCompositeDLRush();
                 int yardsGain = (int) ((rushBack.getRatSpeed() + blockAdv) * SimRandom.nextDouble() / 6);
                 // Needs a clean 3 yards against a goal-line defense: FBS converts
@@ -2777,11 +2873,16 @@ public class Game implements Serializable {
                 } else {
                     gameEventLog.append(getEventLogScoring()).append(lead).append(" ").append(rushBack.name).append(" was stopped short on the 2pt conversion.");
                 }
+                tape.end(successConversion ? PlayRecord.Result.GOOD : PlayRecord.Result.NO_GOOD, successConversion ? 100 : 98);
             }
         } else if (qb == null || wr == null || cb == null) {
             gameEventLog.append(getEventLogScoring()).append(lead)
                     .append(" 2pt conversion failed — depleted skill-position depth.");
         } else {
+            tape.snap(PlayRecord.Kind.TWO_POINT_PASS, 97);
+            tape.passer(qb);
+            tape.carrier(wr);
+            tape.defender(cb);
             int pressureOnQB = (int) defense.getCompositeDLPass() * 2 - (int) offense.getCompositeOLPass();
             // Compressed field: no room to work, so far below a normal completion rate.
             double completion = ((qb.getRatPassAcc()) + wr.getRatCatch() - cb.getRatCoverage()) / 2 + 12 - pressureOnQB / 20;
@@ -2797,6 +2898,7 @@ public class Game implements Serializable {
             } else {
                 gameEventLog.append(getEventLogScoring()).append(lead).append(" ").append(qb.name).append("'s pass incomplete to ").append(wr.name).append(" for the failed 2pt conversion.");
             }
+            tape.end(successConversion ? PlayRecord.Result.GOOD : PlayRecord.Result.NO_GOOD, successConversion ? 100 : 97);
         }
         return successConversion;
     }
@@ -2826,6 +2928,10 @@ public class Game implements Serializable {
                 attemptTwoPoint(offense, defense, "TOUCHDOWN!\n" + tdInfo);
             } else {
                 //kick XP
+                if (selK != null) {
+                    tape.snap(PlayRecord.Kind.EXTRA_POINT, 97);
+                    tape.carrier(selK);
+                }
                 if (selK == null) {
                     gameEventLog.append(getEventLogScoring()).append("TOUCHDOWN!\n").append(tdInfo)
                             .append(" Extra point skipped — no kicker available.");
@@ -2838,12 +2944,14 @@ public class Game implements Serializable {
                     }
                     gameEventLog.append(getEventLogScoring()).append("TOUCHDOWN!\n").append(tdInfo).append(" ").append(selK.name).append(" made the XP.");
                     addTryPoints(1);
+                    tape.end(PlayRecord.Result.GOOD, 110);
                     selK.recordXPMade(1);
                     selK.gameXPMade++;
                     selK.recordXPAtt(1);
                     selK.gameXPAttempts++;
                 } else {
                     gameEventLog.append(getEventLogScoring()).append("TOUCHDOWN!\n").append(tdInfo).append(" ").append(selK.name).append(" missed the XP.");
+                    tape.end(PlayRecord.Result.NO_GOOD, 110);
                     selK.recordXPAtt(1);
                     selK.gameXPAttempts++;
                 }
@@ -2862,6 +2970,9 @@ public class Game implements Serializable {
             // Onside when trailing late (see wantsOnsideKick).
             if (kicker != null && wantsOnsideKick()) {
                 // Yes, do onside
+                boolean kickers = gamePoss;
+                tape.snap(PlayRecord.Kind.ONSIDE_KICK, 35);
+                tape.carrier(kicker);
                 if (SimRandom.nextDouble() < onsideRecoveryChance(kicker.getRatKickFum())) {
                     //Success!
                     gameEventLog.append(getEventLog()).append(offense.getAbbr()).append(" K ").append(kicker.name).append(" successfully executes onside kick! ").append(offense.getAbbr()).append(" has possession!");
@@ -2871,6 +2982,8 @@ public class Game implements Serializable {
                     gamePoss = !gamePoss;
                 }
                 gameYardLine = (gameYardLine - 10) - (int) (10 * SimRandom.nextDouble());
+                boolean kept = gamePoss == kickers;
+                tape.end(kept ? PlayRecord.Result.RECOVERED : PlayRecord.Result.LOST, kept ? gameYardLine : 100 - gameYardLine);
                 gameDown = 1;
                 gameYardsNeed = 10;
 
@@ -2878,6 +2991,8 @@ public class Game implements Serializable {
             } else {
                 // Just regular kick off
 
+                tape.snap(PlayRecord.Kind.KICKOFF, 35);
+                tape.carrier(kicker);
                 gameYardLine = returnPlay(gameYardLine, kicker, returner, specialTeams, true);
 
                 gameDown = 1;
@@ -2894,6 +3009,7 @@ public class Game implements Serializable {
                     }
                     tdInfo = returner.team + " " + returner.position + " " + returner.name + " returns the kick " + yards(returnYards) + " for a TOUCHDOWN!";
                     returner.kTD++;
+                    endKick(returner);
                     kickXP(defense, offense);
                     if (!playingOT) kickOff(defense, offense);
                     else resetForOT();
@@ -2909,6 +3025,7 @@ public class Game implements Serializable {
                         if (homeTeam.league.fullGameLog)
                             gameEventLog.append("\n\nKick-off!\n").append(returner.team).append(" ").append(returner.name).append(" returns the kickoff to the ").append(gameYardLine).append(" yard line.");
                     }
+                    endKick(returner);
                 }
             }
 
@@ -2926,6 +3043,9 @@ public class Game implements Serializable {
             // Onside when trailing late (see wantsOnsideKick).
             if (kicker != null && wantsOnsideKick()) {
                 // Yes, do onside
+                boolean kickers = gamePoss;
+                tape.snap(PlayRecord.Kind.ONSIDE_KICK, 20);
+                tape.carrier(kicker);
                 if (SimRandom.nextDouble() < onsideRecoveryChance(kicker.getRatKickFum())) {
                     //Success!
                     gameEventLog.append(getEventLog()).append(offense.getAbbr()).append(" K ").append(kicker.name).append(" successfully executes onside kick! ").append(offense.getAbbr()).append(" has possession!");
@@ -2941,9 +3061,13 @@ public class Game implements Serializable {
                     gameYardsNeed = 10;
                 }
 
+                boolean kept = gamePoss == kickers;
+                tape.end(kept ? PlayRecord.Result.RECOVERED : PlayRecord.Result.LOST, 35);
                 gameTime -= 4 + 4 * SimRandom.nextDouble(); //Onside kicks are very fast, unless there's a weird fight for the ball. Chance to burn a lot of time, odds are you'll burn a little time.
             } else {
                 gameYardLine = 80;
+                tape.snap(PlayRecord.Kind.FREE_KICK, 20);
+                tape.carrier(kicker);
                 gameYardLine = returnPlay(gameYardLine, kicker, returner, specialTeams, true);
 
                 gameDown = 1;
@@ -2960,6 +3084,7 @@ public class Game implements Serializable {
                     }
                     tdInfo = returner.team + " " + returner.position + " " + returner.name + " returns the kick " + yards(returnYards) + " for a TOUCHDOWN!";
                     returner.kTD++;
+                    endKick(returner);
                     kickXP(defense, offense);
                     if (!playingOT) kickOff(defense, offense);
                     else resetForOT();
@@ -2975,6 +3100,7 @@ public class Game implements Serializable {
                         if (homeTeam.league.fullGameLog)
                             gameEventLog.append("\n\nFree-Kick!\n").append(returner.team).append(" ").append(returner.name).append(" returns the free-kick to the ").append(gameYardLine).append(" yard line.");
                     }
+                    endKick(returner);
                 }
 
                 gameTime -= timePerPlay * SimRandom.nextDouble();
@@ -3013,7 +3139,10 @@ public class Game implements Serializable {
         if (!playingOT && offenseTrailing && deficit >= 9 && gameTime < 540
                 && gameYardLine < 55 && SimRandom.nextDouble() < 0.08) {
             int gain = 2 + (int) (SimRandom.nextDouble() * 12);
+            tape.snap(PlayRecord.Kind.FAKE_PUNT);
+            tape.carrier(kicker(offense));
             gameYardLine += gain;
+            int fakeSpot = gameYardLine;
             gameTime -= timePerPlay + timePerPlay * SimRandom.nextDouble();
             if (gain >= gameYardsNeed) {
                 gameDown = 1;
@@ -3029,8 +3158,12 @@ public class Game implements Serializable {
                 gameDown = 1;
                 gameYardsNeed = 10;
             }
+            tape.end(PlayRecord.Result.ADVANCED, fakeSpot);
             return;
         }
+
+        tape.snap(PlayRecord.Kind.PUNT);
+        tape.carrier(kicker(offense));
 
         // Rare blocked punt: the return team breaks through for great field position.
         if (SimRandom.nextDouble() < BLOCKED_PUNT_CHANCE) {
@@ -3038,6 +3171,7 @@ public class Game implements Serializable {
                     .append(" gets a hand on it!");
             gamePoss = !gamePoss;
             gameYardLine = Math.min(99, 100 - gameYardLine + (int) (SimRandom.nextDouble() * 12));
+            tape.end(PlayRecord.Result.BLOCKED, 100 - gameYardLine);
             gameDown = 1;
             gameYardsNeed = 10;
             momentum.turnover(gamePoss);
@@ -3066,6 +3200,7 @@ public class Game implements Serializable {
             }
             tdInfo = returner.team + " " + returner.position + " " + returner.name + " returns the punt " + yards(returnYards) + " for a TOUCHDOWN!";
             returner.pTD++;
+            endKick(returner);
             kickXP(defense, offense);
             if (!playingOT) kickOff(defense, offense);
             else resetForOT();
@@ -3081,11 +3216,35 @@ public class Game implements Serializable {
                 if (homeTeam.league.fullGameLog)
                     gameEventLog.append("\n\nPunt!\n").append(puntFrom).append(returner.team).append(" ").append(returner.name).append(" returns the punt to the ").append(gameYardLine).append(" yard line.");
             }
+            endKick(returner);
         }
 
         gameDown = 1;
         gameYardsNeed = 10;
         gameTime -= timePerPlay + timePerPlay * SimRandom.nextDouble();
+    }
+
+    /**
+     * Records how a kick ended, once the receiving side has the ball at gameYardLine. The kick's
+     * landing spot is where the return began: on a touchback or a fair catch, where the ball is dead.
+     */
+    private void endKick(PlayerReturner by) {
+        int endSpot = 100 - gameYardLine;
+        PlayRecord.Result result = kickReturned ? PlayRecord.Result.RETURNED
+                : kickLanding < 0 ? PlayRecord.Result.TOUCHBACK : PlayRecord.Result.NOT_RETURNED;
+        tape.airSpot(100 - kickLanding);
+        if (kickReturned && by != null) tape.returner(returnerPlayer(by));
+        if (gameYardLine >= 100) tape.touchdown(result, 0);
+        else tape.end(result, endSpot);
+    }
+
+    /** The player behind a returner's stat line, or null for the stand-in a depleted roster sends out. */
+    private Player returnerPlayer(PlayerReturner by) {
+        Team t = by == homeKickReturner ? homeTeam : awayTeam;
+        for (Player p : t.getAllPlayers()) {
+            if (p.name.equals(by.name) && p.position.equals(by.position)) return p;
+        }
+        return null;
     }
 
     private PlayerReturner selectReturner() {
@@ -3102,6 +3261,7 @@ public class Game implements Serializable {
     private int returnPlay(int startYards, PlayerK kicker, PlayerReturner returner, int ST, boolean kickoff) {
         returnYards = 0;
         kickReturned = false;
+        kickLanding = -4;
 
         // Missing kicker — treat as a touchback rather than crashing.
         if (kicker == null) {
@@ -3114,6 +3274,7 @@ public class Game implements Serializable {
             // enough for a touchback (FBS: about half of kickoffs). The old 42-66
             // yards almost never reached the end zone (~5% touchbacks).
             landing = startYards - kickoffDistance(kicker.getRatKickPow());
+            kickLanding = landing;
             if (landing < -3) return landing;
             if (returner == null) return -4;
             if (landing <= 10 && SimRandom.nextDouble() < KICKOFF_FAIR_CATCH) {
@@ -3122,10 +3283,14 @@ public class Game implements Serializable {
             }
         } else {
             landing = startYards - puntDistance(kicker.getRatKickPow());
+            kickLanding = landing;
             if (landing < 0) {
                 // Out-kicks the field. From plus territory the punter aims short and the
                 // coverage downs it inside the 15 more often than not.
-                if (startYards <= 60 && SimRandom.nextDouble() < PUNT_PIN_CHANCE) return 4 + (int) (SimRandom.nextDouble() * 12);
+                if (startYards <= 60 && SimRandom.nextDouble() < PUNT_PIN_CHANCE) {
+                    kickLanding = 4 + (int) (SimRandom.nextDouble() * 12);
+                    return kickLanding;
+                }
                 return -4;
             }
             if (returner == null) return landing;
@@ -3226,8 +3391,8 @@ public class Game implements Serializable {
         return statRecorder.recordRushAttempt(offense, selQB, selRB, selDL, selLB, selCB, selS, yardsGain, gotTD);
     }
 
-    private void recordRushFumble(Team offense, PlayerQB selQB, PlayerRB selRB, PlayerDL selDL, PlayerLB selLB, PlayerCB selCB, PlayerS selS) {
-        statRecorder.recordRushFumble(offense, selQB, selRB, selDL, selLB, selCB, selS);
+    private String recordRushFumble(Team offense, PlayerQB selQB, PlayerRB selRB, PlayerDL selDL, PlayerLB selLB, PlayerCB selCB, PlayerS selS) {
+        return statRecorder.recordRushFumble(offense, selQB, selRB, selDL, selLB, selCB, selS);
     }
 
     private void recordPassingTD(Team offense, PlayerQB selQB, PlayerRB selRB, PlayerWR selWR, PlayerTE selTE, int yardsGain, String pos) {
@@ -3263,8 +3428,10 @@ public class Game implements Serializable {
         // Rule-engine state change (kept out of the stat recorder). The defense made
         // the pick: it used to be credited to the offense, before possession flipped.
         momentum.turnover(!gamePoss);
+        tape.defender(interceptor);
         gameTime -= timePerPlay * SimRandom.nextDouble();
         if (playingOT) {
+            tape.end(PlayRecord.Result.INTERCEPTED, gameYardLine);
             resetForOT();
             return;
         }
@@ -3273,6 +3440,7 @@ public class Game implements Serializable {
         int depth = 5 + (int) (SimRandom.nextDouble() * 15);
         boolean inEndZone = gameYardLine + depth >= 100;
         int pickedAt = Math.min(99, gameYardLine + depth);
+        tape.airSpot(gameYardLine + depth);
         int returnYards = interceptionReturnYards(returnSpeed(interceptor));
         gameDown = 1;
         gameYardsNeed = 10;
@@ -3294,6 +3462,7 @@ public class Game implements Serializable {
             }
             tdInfo = defense.getAbbr() + " " + interceptor.position + " " + interceptor.name + " returned the interception "
                     + returnYards + " yards for a TOUCHDOWN!";
+            tape.touchdown(PlayRecord.Result.INTERCEPTED, 0);
             kickXP(defense, offense);
             kickOff(defense, offense);
             return;
@@ -3301,6 +3470,7 @@ public class Game implements Serializable {
         if (returnYards > 0) {
             gameEventLog.append(" Returned ").append(yards(returnYards)).append(".");
         }
+        tape.end(PlayRecord.Result.INTERCEPTED, 100 - gameYardLine);
     }
 
     private void recordSack(Team offense, Team defense, PlayerQB selQB, PlayerDL selDL, PlayerLB selLB, PlayerCB selCB, PlayerS selS) {
@@ -3309,7 +3479,10 @@ public class Game implements Serializable {
         gameDown++;
         gameYardsNeed += sack.loss();
         gameYardLine -= sack.loss();
-        if (gameYardLine <= 0) {
+        tape.defender(sack.defender(), selDL, selLB, selCB, selS);
+        if (gameYardLine > 0) {
+            tape.end(PlayRecord.Result.SACKED, gameYardLine);
+        } else {
             gameTime -= 10 * SimRandom.nextDouble();
             awardSafety(offense.getAbbr() + " QB " + selQB.name, sack.defender());
             return;
@@ -3317,8 +3490,8 @@ public class Game implements Serializable {
         gameTime -= timePerPlay + timePerPlay * SimRandom.nextDouble();
     }
 
-    private void recordRecFumble(Team offense, PlayerRB selRB, PlayerWR selWR, PlayerTE selTE, PlayerDL selDL, PlayerLB selLB, PlayerCB selCB, PlayerS selS, String pos) {
-        statRecorder.recordRecFumble(offense, selRB, selWR, selTE, selDL, selLB, selCB, selS, pos);
+    private String recordRecFumble(Team offense, PlayerRB selRB, PlayerWR selWR, PlayerTE selTE, PlayerDL selDL, PlayerLB selLB, PlayerCB selCB, PlayerS selS, String pos) {
+        return statRecorder.recordRecFumble(offense, selRB, selWR, selTE, selDL, selLB, selCB, selS, pos);
     }
 
     /**
@@ -3376,6 +3549,7 @@ public class Game implements Serializable {
         gameEventLog.append(getEventLogScoring()).append("SAFETY!\n").append(ballCarrier)
                 .append(" was tackled in the end zone").append(defender.isEmpty() ? "" : " by " + defender)
                 .append(" for a safety. ").append(scoring.getAbbr()).append(" gets the ball.");
+        tape.end(PlayRecord.Result.SAFETY, gameYardLine);
         if (playingOT) {
             // No free kick in overtime (the clock reads -1, so freeKick did nothing and
             // the offense snapped again from its own end zone): the possession is over.
@@ -3482,6 +3656,20 @@ public class Game implements Serializable {
 
     /** Clock of the latest play-by-play stamp; refunds never rewind past it. */
     private int lastLoggedClock = Integer.MAX_VALUE;
+
+    /** The clock as the play-by-play would print it, without marking it as printed. */
+    String peekClock() {
+        int logged = lastLoggedClock;
+        String clock = convGameTime();
+        lastLoggedClock = logged;
+        return clock;
+    }
+
+    /** The quarter a snap now would belong to; 5 is the first overtime. */
+    int playPeriod() {
+        if (playingOT) return 4 + numOT;
+        return !QT1 ? 1 : !QT2 ? 2 : !QT3 ? 3 : 4;
+    }
 
     private String convGameTime() {
         lastLoggedClock = gameTime;
