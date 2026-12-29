@@ -27,20 +27,20 @@ public enum PracticeFocus {
     public String displayName() {
         return switch (this) {
             case BALANCED -> "Balanced";
-            case FOOTBALL_IQ -> "Football IQ & film";
+            case FOOTBALL_IQ -> "Football IQ and film";
             case FUNDAMENTALS -> "Position fundamentals";
-            case ATHLETICISM -> "Speed & athleticism";
-            case PHYSICAL -> "Strength & durability";
+            case ATHLETICISM -> "Physical skills";
+            case PHYSICAL -> "Durability";
         };
     }
 
     public String shortDescription() {
         return switch (this) {
-            case BALANCED -> "Even development across all traits.";
-            case FOOTBALL_IQ -> "More growth in awareness and football IQ, a little less elsewhere.";
-            case FUNDAMENTALS -> "More growth in core position skills (ratings 1\u20132), a little less elsewhere.";
-            case ATHLETICISM -> "More growth in movement traits (ratings 3\u20134), a little less elsewhere.";
-            case PHYSICAL -> "More growth in durability and physical traits, a little less elsewhere.";
+            case BALANCED -> "Every rating grows at its usual rate.";
+            case FOOTBALL_IQ -> "Football IQ grows faster. Overall ratings grow a little slower.";
+            case FUNDAMENTALS -> "Each position's two main skills grow faster, so overall ratings climb the most. Football IQ and durability slip.";
+            case ATHLETICISM -> "Each position's supporting skills, such as speed, strength or vision, grow faster. Football IQ and durability slip.";
+            case PHYSICAL -> "Players hold up better, so fewer get hurt. Overall ratings grow a little slower.";
         };
     }
 
@@ -72,7 +72,7 @@ public enum PracticeFocus {
 
         public String displayName() {
             return switch (this) {
-                case ALL -> "All Positions";
+                case ALL -> "All positions";
                 case QB -> "QB";
                 case RB -> "RB";
                 case WR -> "WR";
@@ -86,9 +86,14 @@ public enum PracticeFocus {
             };
         }
 
-        public boolean matches(String position) {
-            if (this == ALL) return true;
-            return name().equals(position);
+        /**
+         * How much of the practice focus a position gets. Work on one group comes out of
+         * everyone else's time; the group used to get no more than a whole-team practice
+         * gives it, so picking one only cost the others.
+         */
+        public double share(String position) {
+            if (this == ALL) return 1.0;
+            return name().equals(position) ? 1.5 : 2.0 / 3.0;
         }
     }
 
@@ -112,14 +117,14 @@ public enum PracticeFocus {
         public String displayName() {
             return switch (this) {
                 case NORMAL -> "Normal";
-                case INTENSE -> "Intense (+50% focus growth, more practice injuries)";
+                case INTENSE -> "Intense";
             };
         }
 
         public String shortDescription() {
             return switch (this) {
-                case NORMAL -> "Standard practice intensity.";
-                case INTENSE -> "Focused traits grow half again as fast, but about one player in a hundred gets hurt in practice each week.";
+                case NORMAL -> "Nobody gets hurt in practice.";
+                case INTENSE -> "The focus works half again as well, but about one player in a hundred gets hurt in practice each week.";
             };
         }
 

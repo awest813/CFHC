@@ -3,7 +3,13 @@ package antdroid.cfbcoach;
 import android.app.Activity;
 import androidx.appcompat.app.AlertDialog;
 import android.content.DialogInterface;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.view.View;
+import android.view.ViewGroup;
+import androidx.core.content.ContextCompat;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -15,8 +21,11 @@ import android.widget.Toast;
 
 import simulation.FcsPromotionMode;
 import simulation.League;
+import simulation.LeagueRule;
 import simulation.LeagueSettingsOptions;
-import simulation.PracticeFocus;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 /**
  * Controller for the League Settings dialog (parity with desktop {@code SettingsDialog}).
@@ -48,45 +57,27 @@ public final class SettingsDialogController {
             footerHint.setVisibility(isNewGameSetup ? View.GONE : View.VISIBLE);
         }
 
-        final CheckBox checkboxShowPotential = dialog.findViewById(R.id.checkboxShowPotential);
-        checkboxShowPotential.setChecked(simLeague.showPotential);
-
-        final CheckBox checkboxGameLog = dialog.findViewById(R.id.checkboxShowFullGameLog);
-        checkboxGameLog.setChecked(simLeague.fullGameLog);
-
-        final CheckBox checkboxCareerMode = dialog.findViewById(R.id.checkboxCareerMode);
-        checkboxCareerMode.setChecked(simLeague.isCareerMode());
-
-        final CheckBox checkboxNeverRetire = dialog.findViewById(R.id.checkboxNeverRetire);
-        checkboxNeverRetire.setChecked(simLeague.neverRetire);
-
-        final CheckBox checkboxTV = dialog.findViewById(R.id.checkboxTV);
-        checkboxTV.setChecked(simLeague.enableTV);
-
-        final CheckBox checkboxPlayoffs = dialog.findViewById(R.id.checkboxPlayoffs);
-        final TextView textPlayoffs = dialog.findViewById(R.id.textPlayoffs);
-        if(isNewGameSetup || simLeague.currentWeek < simLeague.regSeasonWeeks) {
-            checkboxPlayoffs.setChecked(simLeague.expPlayoffs);
-        } else {
-            if (textPlayoffs != null) textPlayoffs.setVisibility(View.INVISIBLE);
-            checkboxPlayoffs.setVisibility(View.INVISIBLE);
+        final LeagueSettingsOptions now = LeagueSettingsOptions.fromLeague(simLeague);
+        final Map<LeagueRule, CheckBox> boxes = new EnumMap<>(LeagueRule.class);
+        for (LeagueRule rule : LeagueRule.values()) {
+            CheckBox box = dialog.findViewById(boxId(rule));
+            box.setChecked(rule.isOn(now));
+            String locked = isNewGameSetup ? null : rule.lockedReason(simLeague);
+            box.setEnabled(locked == null);
+            describe(box, rule.title, locked == null ? rule.detail : rule.detail + " " + locked);
+            boxes.put(rule, box);
         }
-
-        final CheckBox checkboxRealignment = dialog.findViewById(R.id.checkboxConfRealignment);
-        final TextView textRealignment = dialog.findViewById(R.id.textConfRealignment);
-        if(!isNewGameSetup && simLeague.enableUnivProRel) {
-            if (textRealignment != null) textRealignment.setVisibility(View.INVISIBLE);
-            checkboxRealignment.setVisibility(View.INVISIBLE);
+        final CheckBox checkboxRealignment = boxes.get(LeagueRule.REALIGNMENT);
+        final CheckBox checkboxAdvRealignment = boxes.get(LeagueRule.WIDE_REALIGNMENT);
+        final CheckBox checkboxProRelegation = boxes.get(LeagueRule.PROMOTION);
+        if (!isNewGameSetup) {
+            // Mid-career the league converts through its own button, which redraws the season.
+            row(checkboxProRelegation).setVisibility(View.GONE);
+            if (simLeague.enableUnivProRel) {
+                row(checkboxRealignment).setVisibility(View.GONE);
+                row(checkboxAdvRealignment).setVisibility(View.GONE);
+            }
         }
-        checkboxRealignment.setChecked(simLeague.confRealignment);
-
-        final CheckBox checkboxAdvRealignment = dialog.findViewById(R.id.checkboxAdvConfRealignment);
-        final TextView textAdvRealignment = dialog.findViewById(R.id.textAdvConfRealignment);
-        if(!isNewGameSetup && simLeague.enableUnivProRel) {
-            if (textAdvRealignment != null) textAdvRealignment.setVisibility(View.INVISIBLE);
-            checkboxAdvRealignment.setVisibility(View.INVISIBLE);
-        }
-        checkboxAdvRealignment.setChecked(simLeague.advancedRealignment);
 
         // FCS promotion: none / capped / unlimited, with the cap row shown only when capped.
         final View rowFcsPromotion = dialog.findViewById(R.id.rowFcsPromotion);
@@ -123,131 +114,36 @@ public final class SettingsDialogController {
                 textFcsPromotionCap.setText(activity.getString(R.string.settings_fcs_promotion_cap)
                         + " \u00b7 " + simLeague.fcsPromotionsUsed + " used");
             }
-
-            if (rowFcsPromotionCap != null) {
-                rowFcsPromotionCap.setVisibility(
-                        currentMode == FcsPromotionMode.CAPPED ? View.VISIBLE : View.GONE);
-            }
-            spinnerFcsPromotion.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                @Override
-                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                    if (rowFcsPromotionCap != null) {
-                        rowFcsPromotionCap.setVisibility(
-                                position == FcsPromotionMode.CAPPED.ordinal() ? View.VISIBLE : View.GONE);
-                    }
-                }
-
-                @Override
-                public void onNothingSelected(AdapterView<?> parent) {
-                }
-            });
         }
-        if (!isNewGameSetup && simLeague.enableUnivProRel) {
-            // Promotion/relegation leagues don't run realignment, so FCS promotion never applies.
-            if (rowFcsPromotion != null) rowFcsPromotion.setVisibility(View.GONE);
-            if (rowFcsPromotionCap != null) rowFcsPromotionCap.setVisibility(View.GONE);
-        }
-
-        final CheckBox checkboxProRelegation = dialog.findViewById(R.id.checkboxProRelegation);
-        checkboxProRelegation.setChecked(simLeague.enableUnivProRel);
-        
-        final TextView textProRel = dialog.findViewById(R.id.textEnableProRel);
 
         if (isNewGameSetup) {
             final TextView textSettingsSublead = dialog.findViewById(R.id.textSettingsSublead);
-            if (textSettingsSublead != null) textSettingsSublead.setText("Set the tone for your first season, choose whether your coach is on the hot seat, and decide if this universe opens with the modern 12-team playoff.");
+            if (textSettingsSublead != null) textSettingsSublead.setText(R.string.settings_sublead_setup);
         } else {
             // In-season: the header card was left blank (only setup filled it in).
             final TextView textSettingsSublead = dialog.findViewById(R.id.textSettingsSublead);
             if (textSettingsSublead != null) textSettingsSublead.setText(R.string.settings_sublead_season);
-            checkboxProRelegation.setVisibility(View.INVISIBLE);
-            if (textProRel != null) textProRel.setVisibility(View.INVISIBLE);
         }
 
-        final View sectionPracticeFocus = dialog.findViewById(R.id.sectionPracticeFocus);
-        final Spinner spinnerPracticeFocus = dialog.findViewById(R.id.spinnerPracticeFocus);
-        final TextView textPracticeFocusDesc = dialog.findViewById(R.id.textPracticeFocusDesc);
-        final Spinner spinnerPositionGroup = dialog.findViewById(R.id.spinnerPositionGroup);
-        final Spinner spinnerFocusIntensity = dialog.findViewById(R.id.spinnerFocusIntensity);
-        final TextView textFocusIntensityDesc = dialog.findViewById(R.id.textFocusIntensityDesc);
-        if (!isNewGameSetup && simLeague.userTeam != null && sectionPracticeFocus != null
-                && spinnerPracticeFocus != null && textPracticeFocusDesc != null) {
-            sectionPracticeFocus.setVisibility(View.VISIBLE);
-
-            // Practice focus selector
-            PracticeFocus[] values = PracticeFocus.values();
-            String[] labels = new String[values.length];
-            for (int i = 0; i < values.length; i++) {
-                labels[i] = values[i].displayName();
-            }
-            ArrayAdapter<String> pfAdapter = new ArrayAdapter<>(activity,
-                    android.R.layout.simple_spinner_item, labels);
-            pfAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-            spinnerPracticeFocus.setAdapter(pfAdapter);
-            PracticeFocus currentPf = simLeague.userTeam.practiceFocus != null
-                    ? simLeague.userTeam.practiceFocus
-                    : PracticeFocus.BALANCED;
-            spinnerPracticeFocus.setSelection(currentPf.ordinal());
-            textPracticeFocusDesc.setText(currentPf.shortDescription());
-            spinnerPracticeFocus.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                @Override
-                public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                    textPracticeFocusDesc.setText(PracticeFocus.values()[position].shortDescription());
-                }
-
-                @Override
-                public void onNothingSelected(AdapterView<?> parent) {
-                }
-            });
-
-            // Position group sub-focus selector
-            if (spinnerPositionGroup != null) {
-                PracticeFocus.PositionGroup[] pgValues = PracticeFocus.PositionGroup.values();
-                String[] pgLabels = new String[pgValues.length];
-                for (int i = 0; i < pgValues.length; i++) {
-                    pgLabels[i] = pgValues[i].displayName();
-                }
-                ArrayAdapter<String> pgAdapter = new ArrayAdapter<>(activity,
-                        android.R.layout.simple_spinner_item, pgLabels);
-                pgAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-                spinnerPositionGroup.setAdapter(pgAdapter);
-                PracticeFocus.PositionGroup curPg = simLeague.userTeam.practicePositionGroup != null
-                        ? simLeague.userTeam.practicePositionGroup
-                        : PracticeFocus.PositionGroup.ALL;
-                spinnerPositionGroup.setSelection(curPg.ordinal());
+        // Lower-division schools only move up under wider realignment.
+        final Runnable syncFcs = () -> {
+            boolean on = checkboxAdvRealignment.isChecked();
+            boolean capped = spinnerFcsPromotion.getSelectedItemPosition() == FcsPromotionMode.CAPPED.ordinal();
+            rowFcsPromotion.setVisibility(on ? View.VISIBLE : View.GONE);
+            rowFcsPromotionCap.setVisibility(on && capped ? View.VISIBLE : View.GONE);
+        };
+        checkboxAdvRealignment.setOnCheckedChangeListener((view, on) -> syncFcs.run());
+        spinnerFcsPromotion.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                syncFcs.run();
             }
 
-            // Focus intensity selector
-            if (spinnerFocusIntensity != null && textFocusIntensityDesc != null) {
-                PracticeFocus.FocusIntensity[] fiValues = PracticeFocus.FocusIntensity.values();
-                String[] fiLabels = new String[fiValues.length];
-                for (int i = 0; i < fiValues.length; i++) {
-                    fiLabels[i] = fiValues[i].displayName();
-                }
-                ArrayAdapter<String> fiAdapter = new ArrayAdapter<>(activity,
-                        android.R.layout.simple_spinner_item, fiLabels);
-                fiAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-                spinnerFocusIntensity.setAdapter(fiAdapter);
-                PracticeFocus.FocusIntensity curFi = simLeague.userTeam.focusIntensity != null
-                        ? simLeague.userTeam.focusIntensity
-                        : PracticeFocus.FocusIntensity.NORMAL;
-                spinnerFocusIntensity.setSelection(curFi.ordinal());
-                textFocusIntensityDesc.setText(curFi.shortDescription());
-                spinnerFocusIntensity.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                    @Override
-                    public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                        textFocusIntensityDesc.setText(
-                                PracticeFocus.FocusIntensity.values()[position].shortDescription());
-                    }
-
-                    @Override
-                    public void onNothingSelected(AdapterView<?> parent) {
-                    }
-                });
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
             }
-        } else if (sectionPracticeFocus != null) {
-            sectionPracticeFocus.setVisibility(View.GONE);
-        }
+        });
+        syncFcs.run();
 
         checkboxAdvRealignment.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -266,6 +162,8 @@ public final class SettingsDialogController {
                 activity.uiSounds().play(simulation.AudioEvent.UI_TOGGLE);
                 if (checkboxRealignment.isChecked()) {
                     checkboxProRelegation.setChecked(false);
+                } else {
+                    checkboxAdvRealignment.setChecked(false);
                 }
             }
         });
@@ -314,8 +212,9 @@ public final class SettingsDialogController {
         // Toggle clicks for the plain checkboxes (listeners attached after
         // the initial setChecked calls above, so init is silent). The
         // realignment trio uses click listeners instead — wired inline.
-        wireToggleSounds(activity, checkboxShowPotential, checkboxGameLog,
-                checkboxCareerMode, checkboxNeverRetire, checkboxTV, checkboxPlayoffs);
+        wireToggleSounds(activity, boxes.get(LeagueRule.POTENTIAL), boxes.get(LeagueRule.FULL_LOG),
+                boxes.get(LeagueRule.CAREER), boxes.get(LeagueRule.NEVER_DECLINE), boxes.get(LeagueRule.TV),
+                boxes.get(LeagueRule.EXPANDED_PLAYOFF));
 
         Button cancelButton = dialog.findViewById(R.id.buttonCancelSettings);
         Button okButton = dialog.findViewById(R.id.buttonOkSettings);
@@ -372,15 +271,7 @@ public final class SettingsDialogController {
                     boolean proRelRequested = checkboxProRelegation.isChecked();
 
                     LeagueSettingsOptions options = LeagueSettingsOptions.fromLeague(simLeague);
-                    options.showPotential = checkboxShowPotential.isChecked();
-                    options.fullGameLog = checkboxGameLog.isChecked();
-                    options.careerMode = checkboxCareerMode.isChecked();
-                    options.neverRetire = checkboxNeverRetire.isChecked();
-                    options.universalProRel = proRelRequested;
-                    options.conferenceRealignment = checkboxRealignment.isChecked();
-                    options.advancedRealignment = checkboxAdvRealignment.isChecked();
-                    options.expandedPlayoffs = checkboxPlayoffs.isChecked();
-                    options.enableTv = checkboxTV.isChecked();
+                    for (LeagueRule rule : LeagueRule.values()) rule.set(options, boxes.get(rule).isChecked());
                     if (spinnerFcsPromotion != null) {
                         int modePos = spinnerFcsPromotion.getSelectedItemPosition();
                         if (modePos >= 0 && modePos < fcsModes.length) {
@@ -391,30 +282,8 @@ public final class SettingsDialogController {
                         options.fcsPromotionCap = spinnerFcsPromotionCap.getSelectedItemPosition() + 1;
                     }
 
-                    boolean allowPlayoffChange = isNewGameSetup || simLeague.currentWeek < simLeague.regSeasonWeeks;
+                    boolean allowPlayoffChange = isNewGameSetup || LeagueRule.EXPANDED_PLAYOFF.lockedReason(simLeague) == null;
                     options.applyTo(simLeague, allowPlayoffChange, isNewGameSetup, false);
-
-                    if (!isNewGameSetup && simLeague.userTeam != null && spinnerPracticeFocus != null) {
-                        int pos = spinnerPracticeFocus.getSelectedItemPosition();
-                        PracticeFocus[] vals = PracticeFocus.values();
-                        if (pos >= 0 && pos < vals.length) {
-                            simLeague.userTeam.practiceFocus = vals[pos];
-                        }
-                        if (spinnerPositionGroup != null) {
-                            int pgPos = spinnerPositionGroup.getSelectedItemPosition();
-                            PracticeFocus.PositionGroup[] pgVals = PracticeFocus.PositionGroup.values();
-                            if (pgPos >= 0 && pgPos < pgVals.length) {
-                                simLeague.userTeam.practicePositionGroup = pgVals[pgPos];
-                            }
-                        }
-                        if (spinnerFocusIntensity != null) {
-                            int fiPos = spinnerFocusIntensity.getSelectedItemPosition();
-                            PracticeFocus.FocusIntensity[] fiVals = PracticeFocus.FocusIntensity.values();
-                            if (fiPos >= 0 && fiPos < fiVals.length) {
-                                simLeague.userTeam.focusIntensity = fiVals[fiPos];
-                            }
-                        }
-                    }
 
                     if (isNewGameSetup) {
                         if (proRelRequested && !proRelWasEnabled) {
@@ -427,6 +296,37 @@ public final class SettingsDialogController {
                 }
             });
         }
+    }
+
+    private static int boxId(LeagueRule rule) {
+        switch (rule) {
+            case CAREER: return R.id.checkboxCareerMode;
+            case NEVER_DECLINE: return R.id.checkboxNeverRetire;
+            case POTENTIAL: return R.id.checkboxShowPotential;
+            case FULL_LOG: return R.id.checkboxShowFullGameLog;
+            case TV: return R.id.checkboxTV;
+            case EXPANDED_PLAYOFF: return R.id.checkboxPlayoffs;
+            case REALIGNMENT: return R.id.checkboxConfRealignment;
+            case WIDE_REALIGNMENT: return R.id.checkboxAdvConfRealignment;
+            default: return R.id.checkboxProRelegation;
+        }
+    }
+
+    private static View row(CheckBox box) {
+        return (View) box.getParent();
+    }
+
+    /** Fills the label beside a box: what the rule is called, over what it does. */
+    private static void describe(CheckBox box, String title, String detail) {
+        TextView label = (TextView) ((ViewGroup) row(box)).getChildAt(0);
+        SpannableString text = new SpannableString(title + "\n" + detail);
+        int from = title.length() + 1;
+        text.setSpan(new RelativeSizeSpan(0.85f), from, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new ForegroundColorSpan(ContextCompat.getColor(box.getContext(), R.color.cf_text_secondary)),
+                from, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        label.setText(text);
+        int gap = Math.round(6 * box.getResources().getDisplayMetrics().density);
+        label.setPadding(0, gap, 0, gap);
     }
 
     /** Plays a UI toggle click whenever any of these boxes changes. */

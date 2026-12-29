@@ -58,6 +58,10 @@
                     android:icon="@drawable/ic_menu_schemes"
                     android:title="@string/main_playbook" />
                 <item
+                    android:id="@+id/nav_practice"
+                    android:icon="@drawable/ic_menu_program"
+                    android:title="@string/menu_practice" />
+                <item
                     android:id="@+id/nav_gameday_plan"
                     android:icon="@drawable/ic_menu_schemes"
                     android:title="@string/menu_gameday_plan" />

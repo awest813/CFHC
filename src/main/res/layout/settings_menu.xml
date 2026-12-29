@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Settings shell: one line of help, then one bg_dialog_section card per settings_section_* group
-     (Gameplay, Sound, Your program, Universe Rules), footer hint, gold Apply + secondary Cancel,
+     (Gameplay, Sound, Universe Rules), footer hint, gold Apply + secondary Cancel,
      league tools as secondary buttons and Resign as the single danger action.
      Every id is bound by SettingsDialogController; several are toggled INVISIBLE at runtime. -->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
@@ -52,27 +52,27 @@
                 android:text="@string/settings_section_gameplay" />
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/cf_space_xs" android:gravity="center_vertical" android:minHeight="@dimen/cf_touch_target" android:orientation="horizontal">
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxShowPotential" android:text="@string/settings_show_potential" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxShowPotential" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
                 <CheckBox android:id="@+id/checkboxShowPotential" android:layout_width="wrap_content" android:layout_height="wrap_content" android:buttonTint="@color/cf_emerald" android:minWidth="@dimen/cf_touch_target" android:minHeight="@dimen/cf_touch_target" />
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="@dimen/cf_touch_target" android:orientation="horizontal">
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxShowFullGameLog" android:text="@string/settings_full_game_log" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxShowFullGameLog" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
                 <CheckBox android:id="@+id/checkboxShowFullGameLog" android:layout_width="wrap_content" android:layout_height="wrap_content" android:buttonTint="@color/cf_emerald" android:minWidth="@dimen/cf_touch_target" android:minHeight="@dimen/cf_touch_target" />
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="@dimen/cf_touch_target" android:orientation="horizontal">
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxCareerMode" android:text="@string/settings_career_mode" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxCareerMode" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
                 <CheckBox android:id="@+id/checkboxCareerMode" android:layout_width="wrap_content" android:layout_height="wrap_content" android:buttonTint="@color/cf_emerald" android:minWidth="@dimen/cf_touch_target" android:minHeight="@dimen/cf_touch_target" />
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="@dimen/cf_touch_target" android:orientation="horizontal">
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxNeverRetire" android:text="@string/settings_never_retire" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxNeverRetire" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
                 <CheckBox android:id="@+id/checkboxNeverRetire" android:layout_width="wrap_content" android:layout_height="wrap_content" android:buttonTint="@color/cf_emerald" android:minWidth="@dimen/cf_touch_target" android:minHeight="@dimen/cf_touch_target" />
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="@dimen/cf_touch_target" android:orientation="horizontal">
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxTV" android:text="@string/settings_tv_contracts" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxTV" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
                 <CheckBox android:id="@+id/checkboxTV" android:layout_width="wrap_content" android:layout_height="wrap_content" android:buttonTint="@color/cf_emerald" android:minWidth="@dimen/cf_touch_target" android:minHeight="@dimen/cf_touch_target" />
             </LinearLayout>
         </LinearLayout>
@@ -107,94 +107,6 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Your program (practice focus) — shown by the controller for an active save -->
-        <LinearLayout
-            android:id="@+id/sectionPracticeFocus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/cf_space_sm"
-            android:background="@drawable/bg_dialog_section"
-            android:orientation="vertical"
-            android:paddingStart="@dimen/cf_card_padding_h"
-            android:paddingTop="@dimen/cf_card_padding_v"
-            android:paddingEnd="@dimen/cf_card_padding_h"
-            android:paddingBottom="@dimen/cf_card_padding_v"
-            android:visibility="gone">
-
-            <TextView
-                style="@style/Widget.Cfhc.CardTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/dlg_settings_section_program" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/cf_space_sm"
-                android:labelFor="@+id/spinnerPracticeFocus"
-                android:text="@string/dlg_settings_practice_focus"
-                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body"
-                android:textColor="@color/cf_text_primary" />
-
-            <Spinner
-                android:id="@+id/spinnerPracticeFocus"
-                style="@style/Widget.Cfhc.Spinner"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/cf_space_xs"
-                android:minHeight="@dimen/cf_touch_target" />
-
-            <TextView
-                android:id="@+id/textPracticeFocusDesc"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/cf_space_xs"
-                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption"
-                tools:text="Balanced reps across every unit." />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/cf_space_md"
-                android:labelFor="@+id/spinnerPositionGroup"
-                android:text="@string/dlg_settings_position_group"
-                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body"
-                android:textColor="@color/cf_text_primary" />
-
-            <Spinner
-                android:id="@+id/spinnerPositionGroup"
-                style="@style/Widget.Cfhc.Spinner"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/cf_space_xs"
-                android:minHeight="@dimen/cf_touch_target" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/cf_space_md"
-                android:labelFor="@+id/spinnerFocusIntensity"
-                android:text="@string/dlg_settings_intensity"
-                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body"
-                android:textColor="@color/cf_text_primary" />
-
-            <Spinner
-                android:id="@+id/spinnerFocusIntensity"
-                style="@style/Widget.Cfhc.Spinner"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/cf_space_xs"
-                android:minHeight="@dimen/cf_touch_target" />
-
-            <TextView
-                android:id="@+id/textFocusIntensityDesc"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/cf_space_xs"
-                android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption"
-                tools:text="Standard practice load." />
-        </LinearLayout>
-
         <!-- Universe rules -->
         <LinearLayout
             android:layout_width="match_parent"
@@ -214,17 +126,17 @@
                 android:text="@string/settings_section_universe_rules" />
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/cf_space_xs" android:gravity="center_vertical" android:minHeight="@dimen/cf_touch_target" android:orientation="horizontal">
-                <TextView android:id="@+id/textPlayoffs" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxPlayoffs" android:text="@string/settings_expanded_playoffs" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxPlayoffs" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
                 <CheckBox android:id="@+id/checkboxPlayoffs" android:layout_width="wrap_content" android:layout_height="wrap_content" android:buttonTint="@color/cf_emerald" android:minWidth="@dimen/cf_touch_target" android:minHeight="@dimen/cf_touch_target" />
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="@dimen/cf_touch_target" android:orientation="horizontal">
-                <TextView android:id="@+id/textConfRealignment" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxConfRealignment" android:text="@string/settings_conf_realignment" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxConfRealignment" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
                 <CheckBox android:id="@+id/checkboxConfRealignment" android:layout_width="wrap_content" android:layout_height="wrap_content" android:buttonTint="@color/cf_emerald" android:minWidth="@dimen/cf_touch_target" android:minHeight="@dimen/cf_touch_target" />
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="@dimen/cf_touch_target" android:orientation="horizontal">
-                <TextView android:id="@+id/textAdvConfRealignment" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxAdvConfRealignment" android:text="@string/settings_adv_realignment" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxAdvConfRealignment" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
                 <CheckBox android:id="@+id/checkboxAdvConfRealignment" android:layout_width="wrap_content" android:layout_height="wrap_content" android:buttonTint="@color/cf_emerald" android:minWidth="@dimen/cf_touch_target" android:minHeight="@dimen/cf_touch_target" />
             </LinearLayout>
 
@@ -239,7 +151,7 @@
             </LinearLayout>
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="@dimen/cf_touch_target" android:orientation="horizontal">
-                <TextView android:id="@+id/textEnableProRel" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxProRelegation" android:text="@string/settings_universal_pro_rel" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxProRelegation" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
                 <CheckBox android:id="@+id/checkboxProRelegation" android:layout_width="wrap_content" android:layout_height="wrap_content" android:buttonTint="@color/cf_emerald" android:minWidth="@dimen/cf_touch_target" android:minHeight="@dimen/cf_touch_target" />
             </LinearLayout>
         </LinearLayout>

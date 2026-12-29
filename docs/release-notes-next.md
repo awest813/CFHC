@@ -45,6 +45,11 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   by side with what your staff sees; and your result, next game, poll moves and injuries after each week.
 - **Schemes you can weigh.** Each offense and defense shows what it does and what it is worth in points against your next
   opponent, your staff's know-how included. "This week" tells you when another scheme would help a lot.
+- **A practice page.** Practice moves out of the settings to a page of its own, in the menu and from "This week", with your
+  team's average in everything it can work on. Picking one position now helps it (it used to cost the others for nothing).
+- **Clearer settings.** Every league rule says what it does, and why it is locked if it is. On desktop the window drew
+  wrongly once the season was underway, and new leagues now start with the twelve-team playoff, as on Android.
+- **Wider realignment stays off when you turn it off.** It used to switch itself back on every season.
 - **Team rankings and stat leaders.** One set of tables on desktop and phone: 23 team measures and 20 player stats, tied rows
   sharing a rank, and your own players listed however far down they are. Rates need enough tries to count, so a kicker who
   is one for one no longer leads the nation. A click or tap opens the player.

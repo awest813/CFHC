@@ -41,6 +41,27 @@ public class LeagueSettingsOptionsTest {
     }
 
     @Test
+    public void everyRuleReadsBackWhatItSet() {
+        for (LeagueRule rule : LeagueRule.values()) {
+            LeagueSettingsOptions options = new LeagueSettingsOptions();
+            for (boolean on : new boolean[]{true, false}) {
+                rule.set(options, on);
+                org.junit.Assert.assertEquals(rule.name(), on, rule.isOn(options));
+            }
+        }
+    }
+
+    /** Starting a season used to switch wider realignment on whenever a conference had an odd number of teams. */
+    @Test
+    public void aNewSeasonLeavesRealignmentAsTheUserSetIt() {
+        League league = newLeague();
+        assertTrue(league.conferences.stream().anyMatch(c -> c.confTeams.size() % 2 != 0));
+        league.advancedRealignment = false;
+        league.setupSeason();
+        assertFalse(league.advancedRealignment);
+    }
+
+    @Test
     public void applyTo_updatesSharedGameplaySettings() {
         League league = newLeague();
         LeagueSettingsOptions options = LeagueSettingsOptions.fromLeague(league);

@@ -25,10 +25,6 @@
     <!-- Settings -->
     <string name="dlg_settings_section_sound">Sound</string>
     <string name="dlg_settings_music">Background music</string>
-    <string name="dlg_settings_section_program">Your program</string>
-    <string name="dlg_settings_practice_focus">Practice focus</string>
-    <string name="dlg_settings_position_group">Position group focus</string>
-    <string name="dlg_settings_intensity">Practice intensity</string>
     <string name="dlg_settings_game_editor">Game Editor (Beta)</string>
     <string name="dlg_settings_fix_bowls">Fix Bowl Names</string>
     <string name="dlg_settings_convert_pro_rel">Convert to Pro-Rel</string>
@@ -62,6 +58,7 @@
     <!-- Editor -->
     <string name="dlg_editor_target">Target program</string>
     <string name="dlg_editor_identity">School identity</string>
+    <string name="settings_sublead_setup">Choose the rules, then pick your school. Most can change later.</string>
     <string name="settings_sublead_season">Some league rules lock once the season is underway.</string>
     <string name="dlg_postseason_empty">There are not enough teams for a postseason.</string>
     <string name="season_review_records">Records broken</string>

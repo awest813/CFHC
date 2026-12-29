@@ -1,7 +1,6 @@
 package desktop;
 
 import javax.swing.BorderFactory;
-import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JFileChooser;
@@ -859,29 +858,6 @@ _selectionAccent = highContrast
         list.setForeground(textPrimary());
         list.setSelectionBackground(selectionAccent());
         list.setSelectionForeground(Color.WHITE);
-    }
-
-    /** Settings tab checkboxes and plain labels. */
-    public static void styleLeagueSettingsPanel(JPanel panel) {
-        styleTabRoot(panel);
-        applyLeagueSettingsTheme(panel);
-    }
-
-    private static void applyLeagueSettingsTheme(Container root) {
-        if (root == null) {
-            return;
-        }
-        for (Component ch : root.getComponents()) {
-            if (ch instanceof JCheckBox cb) {
-                cb.setOpaque(false);
-                cb.setForeground(textPrimary());
-            } else if (ch instanceof JLabel jl) {
-                jl.setForeground(textPrimary());
-            }
-            if (ch instanceof Container inner) {
-                applyLeagueSettingsTheme(inner);
-            }
-        }
     }
 
     /**

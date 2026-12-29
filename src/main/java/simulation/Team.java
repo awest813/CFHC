@@ -70,7 +70,7 @@ public class Team {
     public static final int OFFENSE_PLAYBOOKS = 6;
     public static final int DEFENSE_PLAYBOOKS = 5;
 
-    /** User-team practice emphasis; CPU teams use {@link PracticeFocus#BALANCED}. */
+    /** What practice works on; the user picks with {@link PracticePlan}, CPU staffs with {@link #chooseCpuPracticeFocus()}. */
     public PracticeFocus practiceFocus;
 
     /** Position-group sub-focus; narrows weekly & seasonal bonuses to one group. */

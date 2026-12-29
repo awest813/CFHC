@@ -727,49 +727,23 @@ public class Player {
         if (focus == null || focus == PracticeFocus.BALANCED || games <= 0) {
             return;
         }
-        Team t = team;
-        PracticeFocus.PositionGroup posGroup = (t != null && t.practicePositionGroup != null)
-                ? t.practicePositionGroup : PracticeFocus.PositionGroup.ALL;
-        PracticeFocus.FocusIntensity intensity = (t != null && t.focusIntensity != null)
-                ? t.focusIntensity : PracticeFocus.FocusIntensity.NORMAL;
-        double mult = intensity.growthMultiplier();
-        boolean matchesGroup = posGroup.matches(position);
-
-        double scale = games * 0.42 * mult;
+        double scale = games * 0.42 * practiceMultiplier();
         switch (focus) {
             case FOOTBALL_IQ:
-                ratIntelligence += matchesGroup
-                        ? (int)(SimRandom.nextDouble() * scale / 1.2 * 1.5)
-                        : (int)(SimRandom.nextDouble() * scale / 1.2);
+                ratIntelligence += (int) (SimRandom.nextDouble() * scale / 1.2);
                 break;
             case FUNDAMENTALS:
-                if (matchesGroup) {
-                    ratAttr1 += (int)(SimRandom.nextDouble() * scale * 1.5);
-                    ratAttr2 += (int)(SimRandom.nextDouble() * scale * 1.5);
-                } else {
-                    ratAttr1 += (int)(SimRandom.nextDouble() * scale);
-                    ratAttr2 += (int)(SimRandom.nextDouble() * scale);
-                }
+                ratAttr1 += (int) (SimRandom.nextDouble() * scale);
+                ratAttr2 += (int) (SimRandom.nextDouble() * scale);
                 break;
             case ATHLETICISM:
-                if (matchesGroup) {
-                    ratAttr3 += (int)(SimRandom.nextDouble() * scale * 1.5);
-                    ratAttr4 += (int)(SimRandom.nextDouble() * scale / 1.2 * 1.5);
-                } else {
-                    ratAttr3 += (int)(SimRandom.nextDouble() * scale);
-                    ratAttr4 += (int)(SimRandom.nextDouble() * scale / 1.2);
-                }
+                ratAttr3 += (int) (SimRandom.nextDouble() * scale);
+                ratAttr4 += (int) (SimRandom.nextDouble() * scale / 1.2);
                 break;
             case PHYSICAL:
-                if (matchesGroup) {
-                    ratDurability += (int)(SimRandom.nextDouble() * scale * 0.55 * 1.5);
-                    ratAttr3 += (int)(SimRandom.nextDouble() * scale * 0.35 * 1.5);
-                    ratAttr4 += (int)(SimRandom.nextDouble() * scale * 0.35 * 1.5);
-                } else {
-                    ratDurability += (int)(SimRandom.nextDouble() * scale * 0.55);
-                    ratAttr3 += (int)(SimRandom.nextDouble() * scale * 0.35);
-                    ratAttr4 += (int)(SimRandom.nextDouble() * scale * 0.35);
-                }
+                ratDurability += (int) (SimRandom.nextDouble() * scale * 0.55);
+                ratAttr3 += (int) (SimRandom.nextDouble() * scale * 0.35);
+                ratAttr4 += (int) (SimRandom.nextDouble() * scale * 0.35);
                 break;
             default:
                 break;
@@ -780,60 +754,42 @@ public class Player {
         if (focus == null || focus == PracticeFocus.BALANCED) {
             return;
         }
-        double span = Math.max(0, prog + games - endseason);
-        double bonusBase = span / endseasonFactor;
-        if (bonusBase <= 0) {
+        double scale = Math.max(0, prog + games - endseason) / endseasonFactor * practiceMultiplier();
+        if (scale <= 0) {
             return;
         }
-        Team t = team;
-        PracticeFocus.PositionGroup posGroup = (t != null && t.practicePositionGroup != null)
-                ? t.practicePositionGroup : PracticeFocus.PositionGroup.ALL;
-        PracticeFocus.FocusIntensity intensity = (t != null && t.focusIntensity != null)
-                ? t.focusIntensity : PracticeFocus.FocusIntensity.NORMAL;
-        double mult = intensity.growthMultiplier();
-        boolean matchesGroup = posGroup.matches(position);
-
         switch (focus) {
             case FOOTBALL_IQ:
-                ratIntelligence += matchesGroup
-                        ? (int)(SimRandom.nextDouble() * bonusBase * 1.1 * 1.5 * mult)
-                        : (int)(SimRandom.nextDouble() * bonusBase * 1.1 * mult);
+                ratIntelligence += (int) (SimRandom.nextDouble() * scale * 1.1);
                 break;
             case FUNDAMENTALS:
-                if (matchesGroup) {
-                    ratAttr1 += (int)(SimRandom.nextDouble() * bonusBase * 1.5 * mult);
-                    ratAttr2 += (int)(SimRandom.nextDouble() * bonusBase * 1.5 * mult);
-                } else {
-                    ratAttr1 += (int)(SimRandom.nextDouble() * bonusBase * mult);
-                    ratAttr2 += (int)(SimRandom.nextDouble() * bonusBase * mult);
-                }
+                ratAttr1 += (int) (SimRandom.nextDouble() * scale);
+                ratAttr2 += (int) (SimRandom.nextDouble() * scale);
                 break;
             case ATHLETICISM:
-                if (matchesGroup) {
-                    ratAttr3 += (int)(SimRandom.nextDouble() * bonusBase * 1.5 * mult);
-                    ratAttr4 += (int)(SimRandom.nextDouble() * bonusBase / 1.1 * 1.5 * mult);
-                } else {
-                    ratAttr3 += (int)(SimRandom.nextDouble() * bonusBase * mult);
-                    ratAttr4 += (int)(SimRandom.nextDouble() * bonusBase / 1.1 * mult);
-                }
+                ratAttr3 += (int) (SimRandom.nextDouble() * scale);
+                ratAttr4 += (int) (SimRandom.nextDouble() * scale / 1.1);
                 break;
             case PHYSICAL:
-                if (matchesGroup) {
-                    ratDurability += (int)(SimRandom.nextDouble() * bonusBase * 0.65 * 1.5 * mult);
-                    ratAttr3 += (int)(SimRandom.nextDouble() * bonusBase * 0.45 * 1.5 * mult);
-                    ratAttr4 += (int)(SimRandom.nextDouble() * bonusBase * 0.45 * 1.5 * mult);
-                } else {
-                    ratDurability += (int)(SimRandom.nextDouble() * bonusBase * 0.65 * mult);
-                    ratAttr3 += (int)(SimRandom.nextDouble() * bonusBase * 0.45 * mult);
-                    ratAttr4 += (int)(SimRandom.nextDouble() * bonusBase * 0.45 * mult);
-                }
+                ratDurability += (int) (SimRandom.nextDouble() * scale * 0.65);
+                ratAttr3 += (int) (SimRandom.nextDouble() * scale * 0.45);
+                ratAttr4 += (int) (SimRandom.nextDouble() * scale * 0.45);
                 break;
             default:
                 break;
         }
     }
 
-    /** Weekly chance a focused trait gains a point (in the focus position group; elsewhere two thirds of it). */
+    /** How much of a focus this player gets: 1.5 for a whole-team practice, more or less with a position group picked. */
+    private double practiceMultiplier() {
+        PracticeFocus.PositionGroup group = team != null && team.practicePositionGroup != null
+                ? team.practicePositionGroup : PracticeFocus.PositionGroup.ALL;
+        PracticeFocus.FocusIntensity intensity = team != null && team.focusIntensity != null
+                ? team.focusIntensity : PracticeFocus.FocusIntensity.NORMAL;
+        return 1.5 * group.share(position) * intensity.growthMultiplier();
+    }
+
+    /** Weekly chance a focused trait gains a point, before the position group's share and the intensity. */
     static final double WEEKLY_PRACTICE_CHANCE = 0.06;
 
     /**
@@ -845,8 +801,7 @@ public class Player {
                                     PracticeFocus.FocusIntensity intensity) {
         if (focus == null || focus == PracticeFocus.BALANCED) return;
         double mult = intensity != null ? intensity.growthMultiplier() : 1.0;
-        boolean matchesGroup = posGroup != null && posGroup.matches(position);
-        double chance = WEEKLY_PRACTICE_CHANCE * mult * (matchesGroup ? 1.0 : 2.0 / 3.0);
+        double chance = WEEKLY_PRACTICE_CHANCE * mult * (posGroup != null ? posGroup.share(position) : 1.0);
         int[] beforeFocus = focusTraits();
 
         switch (focus) {

@@ -152,6 +152,12 @@ public class DialogGalleryTest {
             back.injury = new Injury(1, "Ankle sprain", back);
             user.addPlayerInjured(back);
         }
+        openFromNav(activity, nav, R.id.nav_practice);
+        captureAndDismiss(tag + "_practice", seen, 6);
+        user.practiceFocus = simulation.PracticeFocus.FUNDAMENTALS;
+        openFromNav(activity, nav, R.id.nav_practice);
+        captureAndDismiss(tag + "_practice_focus", seen, 6);
+        user.practiceFocus = simulation.PracticeFocus.BALANCED;
         openFromNav(activity, nav, R.id.nav_injuries);
         Dialog report = ShadowDialog.getLatestDialog();
         layoutDialog(report.getWindow().getDecorView());

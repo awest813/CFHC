@@ -72,6 +72,9 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
   `AwardsView` is the awards page over `LeagueAwards`. `League.getYear()` moves on at the summary step, so date anything about
   the season just played with `League.lastSeason()`. Rename a school with `League.renameTeam`. Android lists of this kind are
   `LinesDialog` pages of `ui.LineList` lines.
+- Practice: `simulation.PracticePlan` is the practice page over `PracticeFocus`; a picked position's share is `PositionGroup.share`.
+- League rules: `simulation.LeagueRule` names and explains every on/off setting and says when it is locked; desktop's
+  `LeagueRuleForm` (new game and settings) and Android's `SettingsDialogController` draw it.
 - `simulation.Leaderboards` ranks schools (`TeamStat`) and players (`PlayerStat`) this season for both apps. A `Player` stat getter
   throws for a position that does not keep that stat, so check the position before reading one across a roster.
 - News: `simulation.NewsPage` arranges a page of `newsStories` (`"Headline>Body"` strings) into sections and lists; its `KINDS`

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Matchday: the gameday plan, the scheme room, box score, scouting report and week review. -->
 <resources>
+    <string name="menu_practice">Practice</string>
     <string name="menu_gameday_plan">Gameday Plan</string>
     <string name="gameday_subtitle">These calls apply to every game you play. In a tie the staff decides.</string>
     <string name="gameday_choose">Choose</string>

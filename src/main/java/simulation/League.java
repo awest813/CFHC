@@ -2291,14 +2291,6 @@ public class League {
             conferences.get(c).updateConfPrestige();
         }
 
-        int numOddConf = 0;
-        for (int i = 0; i < conferences.size(); i++) {
-            if(conferences.get(i).confTeams.size() % 2 != 0) {
-                numOddConf++;
-                advancedRealignment = true;
-            }
-        }
-
         ScheduleManager.scheduleRegularSeason(this);
 
         confAvg = getAverageConfPrestige();

@@ -1,7 +1,6 @@
 package desktop;
 
 import simulation.Conference;
-import simulation.FcsPromotionMode;
 import simulation.League;
 import simulation.LeagueLaunchCoordinator.LaunchRequest.PrestigeMode;
 import simulation.LeagueSettingsOptions;
@@ -15,7 +14,6 @@ import javax.swing.ButtonGroup;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -32,7 +30,6 @@ import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -96,98 +93,31 @@ public class NewGameWizard extends JDialog {
         titleBlock.add(subtitle, BorderLayout.SOUTH);
         page.add(titleBlock, BorderLayout.NORTH);
 
-        JPanel optionsPanel = new JPanel(new GridLayout(0, 1, 6, 8));
-        optionsPanel.setOpaque(true);
-        optionsPanel.setBackground(DesktopTheme.windowBackground());
-        optionsPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-
-        JLabel prestigeHeader = new JLabel("Prestige Mode");
-        prestigeHeader.setFont(DesktopTheme.font(Font.BOLD, 15));
-        prestigeHeader.setForeground(DesktopTheme.textPrimary());
-        optionsPanel.add(prestigeHeader);
-
-        JRadioButton defaultBtn = new JRadioButton("Default — historical team prestige");
-        defaultBtn.setFont(DesktopTheme.font(Font.PLAIN, 14));
-        defaultBtn.setOpaque(false);
-        defaultBtn.setForeground(DesktopTheme.textPrimary());
-        defaultBtn.setSelected(true);
-
-        JRadioButton randomBtn = new JRadioButton("Randomize — shuffle prestige across all teams");
-        randomBtn.setFont(DesktopTheme.font(Font.PLAIN, 14));
-        randomBtn.setOpaque(false);
-        randomBtn.setForeground(DesktopTheme.textPrimary());
-
-        JRadioButton equalBtn = new JRadioButton("Equalize — all teams start with the same prestige");
-        equalBtn.setFont(DesktopTheme.font(Font.PLAIN, 14));
-        equalBtn.setOpaque(false);
-        equalBtn.setForeground(DesktopTheme.textPrimary());
-
+        JPanel optionsPanel = Hud.page();
+        optionsPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
+        JRadioButton defaultBtn = new JRadioButton("As in real life", true);
+        JRadioButton randomBtn = new JRadioButton("Shuffled between schools");
+        JRadioButton equalBtn = new JRadioButton("Every school starts equal");
         ButtonGroup group = new ButtonGroup();
-        group.add(defaultBtn);
-        group.add(randomBtn);
-        group.add(equalBtn);
+        JPanel prestige = Hud.body(4);
+        for (JRadioButton b : new JRadioButton[]{defaultBtn, randomBtn, equalBtn}) {
+            b.setFont(DesktopTheme.font(Font.PLAIN, Hud.ROW));
+            b.setOpaque(false);
+            b.setForeground(DesktopTheme.textPrimary());
+            group.add(b);
+            prestige.add(b);
+        }
+        optionsPanel.add(Hud.card("Prestige", prestige));
 
-        optionsPanel.add(defaultBtn);
-        optionsPanel.add(randomBtn);
-        optionsPanel.add(equalBtn);
+        LeagueSettingsOptions defaults = new LeagueSettingsOptions();
+        defaults.careerMode = true;
+        defaults.enableTv = true;
+        defaults.expandedPlayoffs = true;
+        defaults.conferenceRealignment = true;
+        LeagueRuleForm rules = new LeagueRuleForm(defaults, null, null);
+        for (JPanel card : rules.cards()) optionsPanel.add(card);
 
-        JLabel playoffHeader = new JLabel("Playoff Format");
-        playoffHeader.setFont(DesktopTheme.font(Font.BOLD, 15));
-        playoffHeader.setForeground(DesktopTheme.textPrimary());
-        playoffHeader.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
-        optionsPanel.add(playoffHeader);
-
-        JRadioButton standardPlayoff = new JRadioButton("Standard 4-Team Playoff");
-        standardPlayoff.setFont(DesktopTheme.font(Font.PLAIN, 14));
-        standardPlayoff.setOpaque(false);
-        standardPlayoff.setForeground(DesktopTheme.textPrimary());
-        standardPlayoff.setSelected(true);
-
-        JRadioButton expandedPlayoff = new JRadioButton("Expanded Playoff (12-team format)");
-        expandedPlayoff.setFont(DesktopTheme.font(Font.PLAIN, 14));
-        expandedPlayoff.setOpaque(false);
-        expandedPlayoff.setForeground(DesktopTheme.textPrimary());
-
-        ButtonGroup playoffGroup = new ButtonGroup();
-        playoffGroup.add(standardPlayoff);
-        playoffGroup.add(expandedPlayoff);
-
-        optionsPanel.add(standardPlayoff);
-        optionsPanel.add(expandedPlayoff);
-
-        JLabel universeHeader = new JLabel("Universe Options");
-        universeHeader.setFont(DesktopTheme.font(Font.BOLD, 15));
-        universeHeader.setForeground(DesktopTheme.textPrimary());
-        universeHeader.setBorder(BorderFactory.createEmptyBorder(10, 0, 0, 0));
-        optionsPanel.add(universeHeader);
-
-        JCheckBox showPotential = createOptionCheckBox("Show player potential", false);
-        JCheckBox fullGameLog = createOptionCheckBox("Enable detailed game logs", false);
-        JCheckBox careerMode = createOptionCheckBox("Coach career movement", true);
-        JCheckBox neverRetire = createOptionCheckBox("Never force retirement", false);
-        JCheckBox enableTv = createOptionCheckBox("Enable TV contracts", true);
-        JCheckBox confRealignment = createOptionCheckBox("Conference realignment", true);
-        JCheckBox advancedRealignment = createOptionCheckBox("Advanced transfers and realignment", false);
-        JCheckBox universalProRel = createOptionCheckBox("Universal promotion/relegation", false);
-        FcsPromotionControl fcsPromotion = new FcsPromotionControl(FcsPromotionMode.UNLIMITED,
-                League.DEFAULT_FCS_PROMOTION_CAP, 0, DesktopTheme.font(Font.PLAIN, 14));
-
-        wireMutuallyExclusiveLeagueModes(confRealignment, advancedRealignment, universalProRel);
-        optionsPanel.add(showPotential);
-        optionsPanel.add(fullGameLog);
-        optionsPanel.add(careerMode);
-        optionsPanel.add(neverRetire);
-        optionsPanel.add(enableTv);
-        optionsPanel.add(confRealignment);
-        optionsPanel.add(advancedRealignment);
-        optionsPanel.add(fcsPromotion);
-        optionsPanel.add(universalProRel);
-
-        JScrollPane optScroll = new JScrollPane(optionsPanel);
-        optScroll.setBorder(null);
-        optScroll.getViewport().setBackground(DesktopTheme.windowBackground());
-        optScroll.getVerticalScrollBar().setUnitIncrement(18);
-        page.add(optScroll, BorderLayout.CENTER);
+        page.add(Hud.scroll(optionsPanel), BorderLayout.CENTER);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         buttons.setOpaque(true);
@@ -204,17 +134,7 @@ public class NewGameWizard extends JDialog {
             if (randomBtn.isSelected()) options.mode = PrestigeMode.RANDOMIZE;
             else if (equalBtn.isSelected()) options.mode = PrestigeMode.EQUALIZE;
             else options.mode = PrestigeMode.DEFAULT;
-            options.expandedPlayoffs = expandedPlayoff.isSelected();
-            options.showPotential = showPotential.isSelected();
-            options.fullGameLog = fullGameLog.isSelected();
-            options.careerMode = careerMode.isSelected();
-            options.neverRetire = neverRetire.isSelected();
-            options.enableTv = enableTv.isSelected();
-            options.conferenceRealignment = confRealignment.isSelected();
-            options.advancedRealignment = advancedRealignment.isSelected();
-            options.universalProRel = universalProRel.isSelected();
-            options.fcsPromotionMode = fcsPromotion.selectedMode();
-            options.fcsPromotionCap = fcsPromotion.selectedCap();
+            rules.writeTo(options);
             createLeagueAndShowTeamPicker(options);
         });
         buttons.add(cancelBtn);
@@ -294,36 +214,6 @@ public class NewGameWizard extends JDialog {
         d.setLocationRelativeTo(owner);
         d.setDefaultCloseOperation(javax.swing.JDialog.DO_NOTHING_ON_CLOSE);
         return d;
-    }
-
-    private JCheckBox createOptionCheckBox(String text, boolean selected) {
-        JCheckBox box = new JCheckBox(text, selected);
-        box.setFont(DesktopTheme.font(Font.PLAIN, 14));
-        box.setOpaque(false);
-        box.setForeground(DesktopTheme.textPrimary());
-        return box;
-    }
-
-    private void wireMutuallyExclusiveLeagueModes(JCheckBox confRealignment,
-                                                   JCheckBox advancedRealignment,
-                                                   JCheckBox universalProRel) {
-        advancedRealignment.addActionListener(e -> {
-            if (advancedRealignment.isSelected()) {
-                confRealignment.setSelected(true);
-                universalProRel.setSelected(false);
-            }
-        });
-        confRealignment.addActionListener(e -> {
-            if (confRealignment.isSelected()) {
-                universalProRel.setSelected(false);
-            }
-        });
-        universalProRel.addActionListener(e -> {
-            if (universalProRel.isSelected()) {
-                confRealignment.setSelected(false);
-                advancedRealignment.setSelected(false);
-            }
-        });
     }
 
     private static final class NewGameOptions extends LeagueSettingsOptions {

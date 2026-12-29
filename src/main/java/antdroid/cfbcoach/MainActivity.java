@@ -438,6 +438,8 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             showInjuryReport();
         } else if (id == R.id.nav_mock_draft) {
             RecruitingOptionsDialogController.showDraft(this, simLeague);
+        } else if (id == R.id.nav_practice) {
+            PracticeDialogController.show(this, userTeam);
         } else if (id == R.id.nav_gameday_plan) {
             GamedayPlanDialogController.show(this, simLeague);
         } else if (id == R.id.nav_redshirts) {
@@ -652,7 +654,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             case REDSHIRTS -> redshirtDialog();
             case DEPTH_CHART -> depthChartDialog();
             case RECRUITING -> simulateWeek();
-            case PRACTICE -> changeSettingsDialog();
+            case PRACTICE -> PracticeDialogController.show(this, userTeam);
             case SCHEMES -> TeamStrategyDialogController.show(this, userTeam);
             case PROGRAM -> CoachProgramDialogController.show(this, userTeam);
             case COACH -> CoachProfileDialogController.showProfile(this, userTeam.getHeadCoach(),

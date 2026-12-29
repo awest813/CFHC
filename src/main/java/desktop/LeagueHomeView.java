@@ -420,6 +420,11 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         injuryItem.setEnabled(leagueCore.userTeam != null);
         team.add(injuryItem);
 
+        JMenuItem practiceItem = new JMenuItem("Practice\u2026");
+        practiceItem.addActionListener(e -> PracticeDialog.show(this, leagueCore.userTeam, this::markDirty));
+        practiceItem.setEnabled(leagueCore.userTeam != null);
+        team.add(practiceItem);
+
         JMenuItem redshirtItem = new JMenuItem("Redshirt Management\u2026");
         redshirtItem.addActionListener(e -> RedshirtDialog.show(this, leagueCore.userTeam, this::markDirty));
         redshirtItem.setEnabled(leagueCore.userTeam != null);
@@ -1094,7 +1099,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
             case REDSHIRTS -> RedshirtDialog.show(this, leagueCore.userTeam, this::markDirty);
             case DEPTH_CHART -> openUserTeamDetail(TeamDetailView.DEPTH_CHART);
             case RECRUITING -> selectRecruitingTab();
-            case PRACTICE -> openSettingsDialog();
+            case PRACTICE -> PracticeDialog.show(this, leagueCore.userTeam, this::markDirty);
             case SCHEMES -> PlaybookDialog.show(this, leagueCore.userTeam, this::markDirty);
             case PROGRAM -> CoachProgramDialog.show(this, leagueCore.userTeam, this::markDirty);
             case COACH -> selectScreen("My Coach");
