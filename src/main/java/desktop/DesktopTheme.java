@@ -1186,34 +1186,6 @@ _selectionAccent = highContrast
         javax.swing.JOptionPane.showMessageDialog(parent, scroll, title, javax.swing.JOptionPane.INFORMATION_MESSAGE);
     }
 
-    public static JButton createGlassButton(String text, Color bg) {
-        JButton btn = new JButton(text) {
-            @Override
-            protected void paintComponent(java.awt.Graphics g) {
-                java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
-                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
-                // Disabled: muted slate fill. The bright fill stayed and the LAF's
-                // grey disabled text was unreadable on it (green "GRANT REDSHIRT").
-                g2.setColor(isEnabled() ? getBackground() : tableHeaderBackground());
-                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 6, 6);
-                if (!isEnabled()) {
-                    g2.setColor(borderSubtle());
-                    g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 6, 6);
-                }
-                super.paintComponent(g);
-                g2.dispose();
-            }
-        };
-        btn.setFont(font(Font.BOLD, 12));
-        btn.setForeground(Color.WHITE);
-        btn.setBackground(bg);
-        btn.setFocusPainted(false);
-        btn.setContentAreaFilled(false);
-        btn.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
-        btn.setBorder(BorderFactory.createEmptyBorder(10, 25, 10, 25));
-        return btn;
-    }
-
     public static String yearAbbreviation(int year) {
         return switch (year) {
             case 0 -> "RS";

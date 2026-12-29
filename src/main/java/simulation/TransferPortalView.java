@@ -71,6 +71,15 @@ public final class TransferPortalView {
         return TransferPortal.hasOffer(league, p);
     }
 
+    /** Players the user has an offer out to, his own first. */
+    public List<Player> offered() {
+        List<Player> out = new ArrayList<>();
+        for (Player p : players) {
+            if (hasOffer(p)) out.add(p.team == league.userTeam ? 0 : out.size(), p);
+        }
+        return out;
+    }
+
     public boolean hasRequests() {
         for (Player p : players) {
             if (isRequest(p)) return true;

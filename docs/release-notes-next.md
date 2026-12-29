@@ -174,6 +174,9 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   layouts hold up on small phones and large font sizes; star grades with ★; cleaner recruiting rows.
 - Desktop: the player card is one page (ratings, profile, every season's stats) instead of four tabs that repeated
   the ratings and invented a jersey number. Tabs and buttons on the team and transfer portal windows are no longer in capitals.
+- Desktop: the transfer portal keeps your own side of it in view: who is leaving and who you have offers out to, then
+  who left and who joined. Choosing your school shows each one's crest, coach and prestige; double-click to pick.
+- **Fixed:** while the transfer portal was open, "your transfers" still listed last year's.
 - **Fixed:** a player hurt in practice could be credited with starts he never made, and stayed on top of the depth chart.
 - Desktop: popups no longer cut off their last lines; tables size their columns so names fit; a contract
   dialog no longer shows "2500%" win rates; Esc closes detail dialogs; consistent headers and buttons.

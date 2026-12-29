@@ -297,4 +297,14 @@ public class TransferPortalTest {
         league.currentWeek++;
         assertNull("no offers after it closes", view.offerAction(p));
     }
+
+    @Test
+    public void lastYearsResults_areGoneWhenThePortalOpensAgain() {
+        League l = new PerfBenchmark(new FileSystemResourceProvider(System.getProperty("user.dir"))).newLeague(12L);
+        l.userTransfers = "Transfers Out:\n\nQB Old News, Sr  Ovr: 92 (Alabama)\n\n";
+        l.sumTransfers = "92 QB Old News [Sr] Alabama (BC)\n\n";
+        l.userTeam.identifyTransferCandidates();
+        assertEquals(0, TransferSummaryLine.playerCount(TransferSummaryLine.parse(l.userTransfers)));
+        assertEquals(0, TransferSummaryLine.playerCount(TransferSummaryLine.parse(l.sumTransfers)));
+    }
 }

@@ -94,6 +94,9 @@ public final class TransferPortal {
 
     /** Moves this offseason's departures from the roster to the portal. Call after the roster advances. */
     static void collectEntrants(Team t) {
+        // Last year's results would read as this year's while the portal is open.
+        t.league.userTransfers = "";
+        t.league.sumTransfers = "";
         t.sortPlayers();
         double restless = restlessness(t);
         boolean newCoach = t.getHeadCoach().contractYear == 0;

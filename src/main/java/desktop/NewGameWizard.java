@@ -1,39 +1,26 @@
 package desktop;
 
-import simulation.Conference;
 import simulation.League;
 import simulation.LeagueLaunchCoordinator.LaunchRequest.PrestigeMode;
 import simulation.LeagueSettingsOptions;
 import simulation.PlatformLog;
 import simulation.PlatformResourceProvider;
 import simulation.Team;
-import staff.HeadCoach;
 
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
-import javax.swing.DefaultListCellRenderer;
-import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
-import javax.swing.JScrollPane;
-import javax.swing.JSplitPane;
-import javax.swing.ListSelectionModel;
 
 import java.awt.BorderLayout;
-import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.Locale;
 
 /**
  * New-game wizard dialog.  Lets the user pick a prestige mode and then
@@ -233,106 +220,14 @@ public class NewGameWizard extends JDialog {
         title.setForeground(DesktopTheme.textPrimary());
         page.add(title, BorderLayout.NORTH);
 
-        List<Conference> conferences = resultLeague.getConferences();
-        DefaultListModel<Conference> confModel = new DefaultListModel<>();
-        for (Conference c : conferences) {
-            confModel.addElement(c);
-        }
-
-        JList<Conference> confList = new JList<>(confModel);
-        confList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        confList.setFont(DesktopTheme.font(Font.PLAIN, 14));
-        confList.setFixedCellHeight(26);
-        confList.setBackground(DesktopTheme.textAreaEditorBackground());
-        confList.setForeground(DesktopTheme.textPrimary());
-        confList.setCellRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                                                          boolean isSelected, boolean cellHasFocus) {
-                if (value == null) return super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                Conference c = (Conference) value;
-                JLabel l = (JLabel) super.getListCellRendererComponent(list, c.confName, index, isSelected, cellHasFocus);
-                l.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-                DesktopTheme.decorateListCellLabel(l, index, isSelected, null);
-                return l;
-            }
-        });
-
-        DefaultListModel<Team> teamModel = new DefaultListModel<>();
-        JList<Team> teamList = new JList<>(teamModel);
-        teamList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        teamList.setFont(DesktopTheme.font(Font.PLAIN, 13));
-        teamList.setFixedCellHeight(26);
-        teamList.setBackground(DesktopTheme.textAreaEditorBackground());
-        teamList.setForeground(DesktopTheme.textPrimary());
-        teamList.setCellRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index,
-                                                          boolean isSelected, boolean cellHasFocus) {
-                if (value == null) return super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                Team t = (Team) value;
-                String label = String.format(Locale.ROOT, "%-22s  Prestige %d", t.getName(), t.getTeamPrestige());
-                JLabel l = (JLabel) super.getListCellRendererComponent(list, label, index, isSelected, cellHasFocus);
-                l.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
-                DesktopTheme.decorateListCellLabel(l, index, isSelected, null);
-                return l;
-            }
-        });
-
-        JLabel teamInfo = new JLabel("Select a conference, then pick your team.");
-        teamInfo.setFont(DesktopTheme.font(Font.PLAIN, 13));
-        teamInfo.setForeground(DesktopTheme.textPrimary());
-        teamInfo.setBorder(BorderFactory.createEmptyBorder(6, 6, 6, 6));
-
-        confList.addListSelectionListener(e -> {
-            if (e.getValueIsAdjusting()) return;
-            Conference selected = confList.getSelectedValue();
-            if (selected == null) return;
-            teamModel.clear();
-            List<Team> sorted = new ArrayList<>(selected.getTeams());
-            sorted.sort(Comparator.comparingInt(Team::getTeamPrestige).reversed());
-            for (Team t : sorted) {
-                teamModel.addElement(t);
-            }
-        });
-
-        teamList.addListSelectionListener(e -> {
-            if (e.getValueIsAdjusting()) return;
-            Team sel = teamList.getSelectedValue();
-            if (sel != null) {
-                teamInfo.setText(String.format(Locale.ROOT, "<html><body style='color:%s;'><b>%s</b> (%s)  &bull;  %s  &bull;  Prestige %d  &bull;  %s</body></html>",
-                        DesktopTheme.cssRgb(DesktopTheme.textPrimary()),
-                        DesktopTheme.escapeForHtml(sel.getName()),
-                        DesktopTheme.escapeForHtml(sel.getAbbr()),
-                        DesktopTheme.escapeForHtml(sel.getConference()),
-                        sel.getTeamPrestige(),
-                        coachSummary(sel)));
-            }
-        });
-
-        JScrollPane confScroll = new JScrollPane(confList);
-        confScroll.setBorder(DesktopTheme.titledBorder("Conference"));
-        confScroll.getViewport().setBackground(DesktopTheme.textAreaEditorBackground());
-        confScroll.setPreferredSize(new Dimension(200, 0));
-
-        JScrollPane teamScroll = new JScrollPane(teamList);
-        teamScroll.setBorder(DesktopTheme.titledBorder("Teams"));
-        teamScroll.getViewport().setBackground(DesktopTheme.textAreaEditorBackground());
-
-        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, confScroll, teamScroll);
-        split.setDividerLocation(220);
-        split.setOpaque(true);
-        split.setBackground(DesktopTheme.windowBackground());
-        page.add(split, BorderLayout.CENTER);
-
-        JPanel bottom = new JPanel(new BorderLayout());
-        bottom.setOpaque(true);
-        bottom.setBackground(DesktopTheme.windowBackground());
-        bottom.add(teamInfo, BorderLayout.CENTER);
+        JButton startBtn = new JButton("Start Dynasty \u203A");
+        DesktopTheme.stylePrimaryButton(startBtn);
+        startBtn.setEnabled(false);
+        TeamPicker picker = new TeamPicker(resultLeague, team -> startBtn.setEnabled(team != null), startBtn::doClick);
+        page.add(picker, BorderLayout.CENTER);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
-        buttons.setOpaque(true);
-        buttons.setBackground(DesktopTheme.windowBackground());
+        buttons.setOpaque(false);
         JButton backBtn = new JButton("\u2039 Back");
         DesktopTheme.styleSecondaryButton(backBtn);
         backBtn.addActionListener(e -> {
@@ -347,17 +242,9 @@ public class NewGameWizard extends JDialog {
             resultTeam = null;
             dispose();
         });
-        JButton startBtn = new JButton("Start Dynasty \u203A");
-        DesktopTheme.stylePrimaryButton(startBtn);
         startBtn.addActionListener(e -> {
-            Team sel = teamList.getSelectedValue();
-            if (sel == null) {
-                JOptionPane.showMessageDialog(this,
-                        DesktopTheme.messageForDialog("Please select a team."),
-                        "No Team Selected",
-                        JOptionPane.WARNING_MESSAGE);
-                return;
-            }
+            Team sel = picker.selected();
+            if (sel == null) return;
             resultTeam = sel;
             resultTeam.setUserControlled(true);
             if (resultTeam.getHeadCoach() != null) {
@@ -371,16 +258,11 @@ public class NewGameWizard extends JDialog {
         buttons.add(backBtn);
         buttons.add(cancelBtn);
         buttons.add(startBtn);
-        bottom.add(buttons, BorderLayout.SOUTH);
-        page.add(bottom, BorderLayout.SOUTH);
+        page.add(buttons, BorderLayout.SOUTH);
 
         add(page, BorderLayout.CENTER);
         revalidate();
         repaint();
-
-        if (!confModel.isEmpty()) {
-            confList.setSelectedIndex(0);
-        }
     }
 
     // -------------------------------------------------------------------------
@@ -411,13 +293,5 @@ public class NewGameWizard extends JDialog {
         wizard.setLocationRelativeTo(owner);
         wizard.setVisible(true);
         return wizard.getLeague();
-    }
-
-    private static String coachSummary(Team team) {
-        HeadCoach coach = team.getHeadCoach();
-        if (coach == null) {
-            return "No head coach assigned";
-        }
-        return "HC: " + DesktopTheme.escapeForHtml(coach.name) + " (OVR " + coach.ratOvr + ")";
     }
 }

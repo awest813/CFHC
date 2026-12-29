@@ -2729,11 +2729,6 @@ public class Game implements Serializable {
     }
 
     /**
-     * One two-point try: a run or a throw from the 3. {@code lead} opens the log
-     * line (the touchdown call, or the overtime shootout call). Returns whether it
-     * was good; the points are already on the board when it was.
-     */
-    /**
      * One half of a third-or-later overtime: the side with the ball runs a single
      * two-point play (no drive from the 25), then possession passes as at the end
      * of any overtime series.
@@ -2749,6 +2744,11 @@ public class Game implements Serializable {
         resetForOT();
     }
 
+    /**
+     * One two-point try: a run or a throw from the 3. {@code lead} opens the log
+     * line (the touchdown call, or the overtime shootout call). Returns whether it
+     * was good; the points are already on the board when it was.
+     */
     private boolean attemptTwoPoint(Team offense, Team defense, String lead) {
         boolean successConversion = false;
         PlayerRB rushBack = firstHealthy(offense.getTeamRBs(), 0);
