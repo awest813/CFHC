@@ -125,7 +125,7 @@ public class FcsPromotionTest {
         league.fullGameLog = true;
         league.neverRetire = true;
         league.enableTV = false;
-        league.expPlayoffs = false;
+        league.playoffFormat = PlayoffFormat.FOUR;
         league.confRealignment = true;
         league.advancedRealignment = true;
         league.enableUnivProRel = false;
@@ -140,7 +140,7 @@ public class FcsPromotionTest {
         assertTrue(loaded.fullGameLog);
         assertTrue(loaded.neverRetire);
         assertFalse(loaded.enableTV);
-        assertFalse(loaded.expPlayoffs);
+        assertEquals(PlayoffFormat.FOUR, loaded.playoffFormat);
         assertTrue(loaded.confRealignment);
         assertTrue(loaded.advancedRealignment);
         assertFalse(loaded.enableUnivProRel);
@@ -153,13 +153,13 @@ public class FcsPromotionTest {
     public void saveSummary_readsModeAndPlayoffsFromTheSettingsLine() throws Exception {
         League league = newLeague();
         league.careerMode = false;
-        league.expPlayoffs = false;
+        league.playoffFormat = PlayoffFormat.FOUR;
         String summary = SaveFileSummary.summarize(save(league), League.CURRENT_SAVE_VERSION);
         assertTrue(summary, summary.contains("Open Dynasty"));
         assertTrue(summary, summary.contains("4-Team Playoff"));
 
         league.careerMode = true;
-        league.expPlayoffs = true;
+        league.playoffFormat = PlayoffFormat.TWELVE;
         summary = SaveFileSummary.summarize(save(league), League.CURRENT_SAVE_VERSION);
         assertTrue(summary, summary.contains("Head Coach Career"));
         assertTrue(summary, summary.contains("12-Team Playoff"));
@@ -180,7 +180,7 @@ public class FcsPromotionTest {
         LeagueRecord.Settings d = LeagueRecord.Settings.defaults();
         assertEquals(d.careerMode(), loaded.careerMode);
         assertEquals(d.enableTv(), loaded.enableTV);
-        assertEquals(d.expandedPlayoffs(), loaded.expPlayoffs);
+        assertEquals(d.playoffFormat(), loaded.playoffFormat);
         assertEquals(d.confRealignment(), loaded.confRealignment);
         assertFalse(loaded.enableUnivProRel);
         assertEquals(FcsPromotionMode.UNLIMITED, loaded.fcsPromotionMode);

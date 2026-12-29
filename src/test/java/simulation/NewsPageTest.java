@@ -48,9 +48,9 @@ public class NewsPageTest {
 
     @Test
     public void everyStoryOfASeason_isOnItsPage_asAShortLineOrWhole() {
-        for (boolean twelve : new boolean[]{true, false}) {
+        for (PlayoffFormat format : PlayoffFormat.values()) {
             setUp();
-            league.expPlayoffs = twelve;
+            league.playoffFormat = format;
             playTo(league.regSeasonWeeks + 12);
             for (int p = 0; p < league.getNewsStories().size(); p++) {
                 List<String> raw = league.getNewsStories().get(p);

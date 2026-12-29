@@ -14,6 +14,7 @@ import org.junit.Test;
 import simulation.League;
 import simulation.LeagueRule;
 import simulation.PerfBenchmark;
+import simulation.PlayoffFormat;
 
 public class SettingsDialogTest {
 
@@ -38,14 +39,23 @@ public class SettingsDialogTest {
     @Test
     public void applyChangesTheLeagueAndLeavesLockedRulesAlone() {
         league.currentWeek = league.regSeasonWeeks;
-        boolean playoff = league.expPlayoffs;
+        PlayoffFormat playoff = league.playoffFormat;
         boolean tv = league.enableTV;
         SettingsDialog settings = new SettingsDialog(league, null);
         settings.rules().boxFor(LeagueRule.TV).doClick(0);
-        settings.rules().boxFor(LeagueRule.EXPANDED_PLAYOFF).doClick(0); // disabled: no effect
+        settings.rules().buttonFor(PlayoffFormat.TWENTY_FOUR).doClick(0); // disabled: no effect
         settings.apply();
         assertEquals(!tv, league.enableTV);
-        assertEquals(playoff, league.expPlayoffs);
+        assertEquals(playoff, league.playoffFormat);
+    }
+
+    @Test
+    public void thePlayoffFormatIsPickedInThePreseason() {
+        SettingsDialog settings = new SettingsDialog(league, null);
+        assertTrue(settings.rules().buttonFor(PlayoffFormat.TWELVE).isSelected());
+        settings.rules().buttonFor(PlayoffFormat.TWENTY_FOUR).doClick(0);
+        settings.apply();
+        assertEquals(PlayoffFormat.TWENTY_FOUR, league.playoffFormat);
     }
 
     /** Locked check boxes used to throw when they were painted, once the season was underway. */
@@ -54,7 +64,8 @@ public class SettingsDialogTest {
         league.currentWeek = league.regSeasonWeeks;
         com.formdev.flatlaf.FlatLaf.setup(new com.formdev.flatlaf.FlatDarkLaf());
         SettingsDialog settings = new SettingsDialog(league, null);
-        JCheckBox locked = settings.rules().boxFor(LeagueRule.EXPANDED_PLAYOFF);
+        JCheckBox locked = settings.rules().boxFor(LeagueRule.PROMOTION);
+        assertFalse(settings.rules().buttonFor(PlayoffFormat.TWELVE).isEnabled());
         assertFalse(locked.isEnabled());
         JPanel page = settings.page();
         page.setSize(560, 900);

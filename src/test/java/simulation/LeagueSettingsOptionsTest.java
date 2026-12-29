@@ -3,6 +3,7 @@ package simulation;
 import org.junit.Before;
 import org.junit.Test;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -70,7 +71,7 @@ public class LeagueSettingsOptionsTest {
         options.careerMode = false;
         options.neverRetire = true;
         options.enableTv = false;
-        options.expandedPlayoffs = true;
+        options.playoffFormat = PlayoffFormat.TWENTY_FOUR;
 
         options.applyTo(league, true, false, false);
 
@@ -79,19 +80,19 @@ public class LeagueSettingsOptionsTest {
         assertFalse(league.careerMode);
         assertTrue(league.neverRetire);
         assertFalse(league.enableTV);
-        assertTrue(league.expPlayoffs);
+        assertEquals(PlayoffFormat.TWENTY_FOUR, league.playoffFormat);
     }
 
     @Test
     public void applyTo_preservesLockedPlayoffSettingAfterRegularSeasonStarts() {
         League league = newLeague();
-        league.expPlayoffs = false;
+        league.playoffFormat = PlayoffFormat.FOUR;
         LeagueSettingsOptions options = LeagueSettingsOptions.fromLeague(league);
-        options.expandedPlayoffs = true;
+        options.playoffFormat = PlayoffFormat.TWELVE;
 
         options.applyTo(league, false, false, false);
 
-        assertFalse(league.expPlayoffs);
+        assertEquals(PlayoffFormat.FOUR, league.playoffFormat);
     }
 
     @Test

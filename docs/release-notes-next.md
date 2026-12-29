@@ -47,6 +47,14 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   opponent, your staff's know-how included. "This week" tells you when another scheme would help a lot.
 - **A practice page.** Practice moves out of the settings to a page of its own, in the menu and from "This week", with your
   team's average in everything it can work on. Picking one position now helps it (it used to cost the others for nothing).
+- **A 24-team playoff.** Based on the format college football adopts for the 2027 season. The ACC, Big Ten, Big 12 and SEC
+  champions and the best team from the other conferences are in, with 19 more. Seeds 1 to 8 rest while 9 to 16 host the
+  first round, then host the second. Pick 4, 12 or 24 teams when you start a league, or in the settings before the regular
+  season ends; twelve stays the default. With 24 teams no conference plays a title game: the standings decide, and the
+  first round takes that week. (The real smaller conferences have not decided about their title games yet.)
+- **Your postseason at a glance.** Home names your next bowl or playoff game, tells a top seed whose winner he waits for,
+  and says when your season is over.
+- **Fixed:** Schools level on a stat could swap places in the poll without a game being played, which shuffled playoff seeds.
 - **Clearer settings.** Every league rule says what it does, and why it is locked if it is. On desktop the window drew
   wrongly once the season was underway, and new leagues now start with the twelve-team playoff, as on Android.
 - **Wider realignment stays off when you turn it off.** It used to switch itself back on every season.

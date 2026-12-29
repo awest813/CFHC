@@ -34,7 +34,7 @@ final class WeeklyScoresDialogController {
         String[] weekSelection = new String[GameBoard.lastPage(simLeague) - GameBoard.FIRST_PAGE + 1];
         for (int i = 0; i < weekSelection.length; ++i) {
             weekSelection[i] = SeasonPresentation.getWeekPageName(
-                    GameBoard.FIRST_PAGE + i, simLeague.regSeasonWeeks, simLeague.expPlayoffs);
+                    GameBoard.FIRST_PAGE + i, simLeague.regSeasonWeeks, simLeague.playoffFormat);
         }
 
         Spinner weekSelectionSpinner = dialog.findViewById(R.id.spinnerTeamRankings);

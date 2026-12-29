@@ -891,11 +891,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         if (bridge != null && bridge.isAwaitingDockedRecruiting()) weekLabel = "Recruiting (Awaiting Signing)";
         else if (week >= reg + 13) weekLabel = "Recruiting";
         else if (week >= reg + 4) weekLabel = "Offseason";
-        else if (week == reg + 3) weekLabel = "National Championship";
-        else if (week == reg + 2) weekLabel = "Semifinals / Bowl Week 3";
-        else if (week == reg + 1) weekLabel = "Quarterfinals / Bowl Week 2";
-        else if (week == reg) weekLabel = "First Round / Bowl Week 1";
-        else if (week == reg - 1) weekLabel = "Conf. Championships";
+        else if (week >= reg - 1) weekLabel = SeasonPresentation.getWeekPageName(week + 1, reg, leagueCore.playoffFormat);
         else if (week == 0) weekLabel = SeasonPresentation.getSeasonCycleLabel(leagueCore);
         else weekLabel = "Week " + week;
 
@@ -1800,7 +1796,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
     }
 
     private void showConfChamps() {
-        PostseasonDialog.show(this, "Conference Championships", simulation.GameBoard.conferenceChampionships(leagueCore),
+        PostseasonDialog.show(this, simulation.GameBoard.titleRacesName(leagueCore), simulation.GameBoard.conferenceChampionships(leagueCore),
                 "No conference is big enough for a title game.", leagueCore.userTeam);
     }
 

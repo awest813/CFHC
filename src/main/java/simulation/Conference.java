@@ -637,7 +637,7 @@ public class Conference {
      */
     public void playWeek() {
         if (league.currentWeek == league.regSeasonWeeks-1) {
-            if (confTeams.size() >= minConfTeams) {
+            if (hasTitleRace() && league.playoffFormat.hasTitleGames()) {
                 playConfChamp();
             }
         } else {
@@ -646,7 +646,7 @@ public class Conference {
                 // is played during currentWeek 1, index 1 during week 2, etc.
                 confTeams.get(i).getGameSchedule().get(league.currentWeek - 1).playGame();
             }
-            if (league.currentWeek == league.regSeasonWeeks-2) schedConfChamp();
+            if (league.currentWeek == league.regSeasonWeeks-2 && league.playoffFormat.hasTitleGames()) schedConfChamp();
         }
 
     }
@@ -704,64 +704,68 @@ public class Conference {
         Collections.sort(confTeams, new CompConfTeamRanking());
     }
 
+    /** Big enough to play a full conference schedule for a title; a handful of independents is not. */
+    boolean hasTitleRace() {
+        return confTeams.size() >= minConfTeams;
+    }
+
+    /**
+     * The race for the title: conference wins, then the game between two tied teams; three or more level
+     * go by the poll. Teams under a bowl ban are left out.
+     */
+    ArrayList<Team> titleStandings() {
+        ArrayList<Team> teams = new ArrayList<>();
+        for (Team t : confTeams) if (!t.isBowlBan()) teams.add(t);
+        Collections.sort(teams, new CompTeamConfWins());
+        breakTies(teams, 0);
+        breakTies(teams, 1);
+        return teams;
+    }
+
+    /** Orders the teams level with place {@code from} by the poll when there are more than two of them. */
+    private static void breakTies(ArrayList<Team> teams, int from) {
+        if (from >= teams.size()) return;
+        int to = from;
+        while (to < teams.size() && teams.get(to).getConfWins() == teams.get(from).getConfWins()) to++;
+        if (to - from > 2) Collections.sort(teams.subList(from, to), new CompTeamPoll());
+    }
+
+    /** Without a title game the top of the standings is the champion. */
+    void crownFromStandings() {
+        if (!hasTitleRace()) return;
+        for (Team t : confTeams) t.updatePollScore();
+        ArrayList<Team> teams = titleStandings();
+        if (teams.isEmpty()) return;
+        Team champion = teams.get(0);
+        champion.setConfChampion("CC");
+        champion.incrementTotalCCs();
+        champion.getHeadCoach().recordConfWins(1);
+        Collections.sort(confTeams, new CompTeamPoll());
+        Collections.sort(confTeams, new CompTeamConfWins());
+    }
+
+    /** The news of {@link #crownFromStandings()}, told once the final poll is in so it names the same rank as the bracket. */
+    void announceStandingsChampion() {
+        if (!hasTitleRace()) return;
+        for (Team champion : confTeams) {
+            if (!"CC".equals(champion.getConfChampion())) continue;
+            league.addNewsStory(league.currentWeek + 1, champion.getName() + " wins the " + confName + "!>"
+                    + champion.strRep() + " finished first in the " + confName + " standings at " + champion.getConfWins()
+                    + "-" + champion.getConfLosses() + ".");
+            league.addNewsHeadline(champion.getName() + " wins the " + confName + "!");
+        }
+    }
+
     /**
      * Schedule the CCG based on team rankings.
      */
     private void schedConfChamp() {
         // Play CCG between top 2 teams
-        if (confTeams.size() >= minConfTeams) {
+        if (hasTitleRace()) {
             for (int i = 0; i < confTeams.size(); ++i) {
                 confTeams.get(i).updatePollScore();
             }
-
-            ArrayList<Team> teams = new ArrayList<>();
-            for (int i = 0; i < confTeams.size(); ++i) {
-                if (!confTeams.get(i).isBowlBan())
-                    teams.add(confTeams.get(i));
-            }
-
-
-            Collections.sort(teams, new CompTeamConfWins());
-
-            int winsFirst = teams.get(0).getConfWins();
-            Team t = teams.get(0);
-            int i = 0;
-            ArrayList<Team> teamTB = new ArrayList<>();
-            while (t.getConfWins() == winsFirst && i < teams.size()) {
-                teamTB.add(t);
-                ++i;
-                if (i < teams.size()) {
-                    t = teams.get(i);
-                }
-            }
-            if (teamTB.size() > 2) {
-                // ugh 3 way tiebreaker
-                Collections.sort(teamTB, new CompTeamPoll());
-                for (int j = 0; j < teamTB.size(); ++j) {
-                    teams.set(j, teamTB.get(j));
-                }
-
-            }
-
-            int winsSecond = teams.get(1).getConfWins();
-            t = teams.get(1);
-            i = 1;
-            teamTB.clear();
-            while (t.getConfWins() == winsSecond && i < teams.size()) {
-                teamTB.add(t);
-                ++i;
-                if (i < teams.size()) {
-                    t = teams.get(i);
-                }
-            }
-            if (teamTB.size() > 2) {
-                // ugh 3 way tiebreaker
-                Collections.sort(teamTB, new CompTeamPoll());
-                for (int j = 0; j < teamTB.size(); ++j) {
-                    teams.set(1 + j, teamTB.get(j));
-                }
-
-            }
+            ArrayList<Team> teams = titleStandings();
 
             ccg = new Game(teams.get(0), teams.get(1), confName + " CCG");
             teams.get(0).addGameToSchedule(ccg);

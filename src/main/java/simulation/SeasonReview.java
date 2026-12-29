@@ -56,6 +56,7 @@ public record SeasonReview(int year, String champion, String team, List<Fact> fa
         else if ("NCL".equals(t.getNatChampWL())) notes.add("You lost the national championship game.");
         else if ("SFL".equals(t.getSemiFinalWL())) notes.add("You reached the playoff semifinals.");
         else if ("QTL".equals(t.getQtFinalWL())) notes.add("You reached the playoff quarterfinals.");
+        else if ("SRL".equals(t.getSweet16())) notes.add("You made the playoff and lost in the second round.");
         else if ("FRL".equals(t.getSweet16())) notes.add("You made the playoff and lost in the first round.");
         else if ("BW".equals(t.getSemiFinalWL())) notes.add("You won your bowl game.");
         else if ("BL".equals(t.getSemiFinalWL())) notes.add("You lost your bowl game.");

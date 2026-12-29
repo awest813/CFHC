@@ -29,7 +29,8 @@ public record SeasonOutlook(int year, int rank, String record, String conference
             int left = team.getHeadCoach().contractLength - team.getHeadCoach().contractYear;
             notes.add(left <= 1 ? "Your contract is up after this season." : "Your contract has " + left + " years left.");
         }
-        notes.add(league.expPlayoffs ? "Twelve teams make the playoff." : "Only the top four teams make the playoff.");
+        notes.add(league.playoffFormat == PlayoffFormat.FOUR ? "Only the top four teams make the playoff."
+                : league.playoffFormat.title + " make the playoff.");
         return new SeasonOutlook(league.getYear(), team.projectedPollRank,
                 team.projectedWins + "-" + Math.max(0, games - team.projectedWins),
                 AwardText.ordinal(place) + " in the " + team.getConference(),

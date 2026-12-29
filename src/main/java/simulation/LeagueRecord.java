@@ -75,7 +75,7 @@ public record LeagueRecord(
             boolean fullGameLog,
             boolean neverRetire,
             boolean enableTv,
-            boolean expandedPlayoffs,
+            PlayoffFormat playoffFormat,
             boolean confRealignment,
             boolean advancedRealignment,
             boolean universalProRel,
@@ -84,6 +84,9 @@ public record LeagueRecord(
             int fcsPromotionsUsed
     ) {
         public Settings {
+            if (playoffFormat == null) {
+                playoffFormat = PlayoffFormat.TWELVE;
+            }
             if (fcsPromotionMode == null) {
                 fcsPromotionMode = FcsPromotionMode.UNLIMITED;
             }
@@ -97,7 +100,7 @@ public record LeagueRecord(
 
         /** What a freshly generated league starts with. */
         public static Settings defaults() {
-            return new Settings(true, false, false, false, true, true, true, false, false,
+            return new Settings(true, false, false, false, true, PlayoffFormat.TWELVE, true, false, false,
                     FcsPromotionMode.UNLIMITED, League.DEFAULT_FCS_PROMOTION_CAP, 0);
         }
 
@@ -108,7 +111,8 @@ public record LeagueRecord(
                     + "\tfullGameLog=" + flag(fullGameLog)
                     + "\tneverRetire=" + flag(neverRetire)
                     + "\tenableTv=" + flag(enableTv)
-                    + "\texpandedPlayoffs=" + flag(expandedPlayoffs)
+                    + "\texpandedPlayoffs=" + flag(playoffFormat != PlayoffFormat.FOUR)
+                    + "\tplayoffTeams=" + playoffFormat.teams
                     + "\tconfRealignment=" + flag(confRealignment)
                     + "\tadvancedRealignment=" + flag(advancedRealignment)
                     + "\tuniversalProRel=" + flag(universalProRel)
@@ -135,13 +139,20 @@ public record LeagueRecord(
                     bool(kv, "fullGameLog", d.fullGameLog()),
                     bool(kv, "neverRetire", d.neverRetire()),
                     bool(kv, "enableTv", d.enableTv()),
-                    bool(kv, "expandedPlayoffs", d.expandedPlayoffs()),
+                    playoffFormat(kv, d),
                     bool(kv, "confRealignment", d.confRealignment()),
                     bool(kv, "advancedRealignment", d.advancedRealignment()),
                     bool(kv, "universalProRel", d.universalProRel()),
                     FcsPromotionMode.parse(kv.get("fcsPromotion"), d.fcsPromotionMode()),
                     integer(kv, "fcsPromotionCap", d.fcsPromotionCap()),
                     integer(kv, "fcsPromotionsUsed", d.fcsPromotionsUsed()));
+        }
+
+        /** Older saves only say whether the field is twelve teams or four. */
+        private static PlayoffFormat playoffFormat(java.util.Map<String, String> kv, Settings d) {
+            PlayoffFormat fallback = bool(kv, "expandedPlayoffs", d.playoffFormat() != PlayoffFormat.FOUR)
+                    ? PlayoffFormat.TWELVE : PlayoffFormat.FOUR;
+            return PlayoffFormat.ofTeams(integer(kv, "playoffTeams", 0), fallback);
         }
 
         private static String flag(boolean b) {

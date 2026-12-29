@@ -53,6 +53,10 @@ public class SaveRoundTripAnyWeekTest {
     }
 
     private League newLeague(boolean expandedPlayoffs) {
+        return newLeague(expandedPlayoffs ? PlayoffFormat.TWELVE : PlayoffFormat.FOUR);
+    }
+
+    private League newLeague(PlayoffFormat format) {
         League league = new League(
                 resources.getString(PlatformResourceProvider.KEY_LEAGUE_PLAYER_NAMES),
                 resources.getString(PlatformResourceProvider.KEY_LEAGUE_LAST_NAMES),
@@ -61,7 +65,7 @@ public class SaveRoundTripAnyWeekTest {
                 resources.getString(PlatformResourceProvider.KEY_BOWLS),
                 false, false);
         league.setPlatformResourceProvider(resources);
-        league.expPlayoffs = expandedPlayoffs;
+        league.playoffFormat = format;
         Team user = league.getTeamList().get(0);
         user.setUserControlled(true);
         user.getHeadCoach().user = true;
@@ -80,13 +84,17 @@ public class SaveRoundTripAnyWeekTest {
     }
 
     private League simToWeekSaveAndReload(int week, boolean expandedPlayoffs, League[] originalOut) throws Exception {
-        League league = newLeague(expandedPlayoffs);
+        return simToWeekSaveAndReload(week, expandedPlayoffs ? PlayoffFormat.TWELVE : PlayoffFormat.FOUR, originalOut);
+    }
+
+    private League simToWeekSaveAndReload(int week, PlayoffFormat format, League[] originalOut) throws Exception {
+        League league = newLeague(format);
         SeasonController controller = new SeasonController(league, bridge());
         while (league.currentWeek < week) {
             controller.advanceWeek();
         }
         assertEquals(week, league.currentWeek);
-        File save = tmp.newFile("week" + week + (expandedPlayoffs ? "" : "-cfp4") + ".cfb");
+        File save = tmp.newFile("week" + week + "-cfp" + format.teams + ".cfb");
         assertTrue(league.saveLeague(save));
         originalOut[0] = league;
         return reload(save);
@@ -203,7 +211,7 @@ public class SaveRoundTripAnyWeekTest {
         League[] original = new League[1];
         League loaded = simToWeekSaveAndReload(SeasonFlowOrder.bowlWeek1(League.STANDARD_REG_SEASON_WEEKS),
                 true, original);
-        assertEquals(League.EXPANDED_PLAYOFF_TEAM_COUNT, loaded.getPlayoffTeams().size());
+        assertEquals(PlayoffFormat.TWELVE.teams, loaded.getPlayoffTeams().size());
         for (int i = 0; i < 4; i++) assertNotNull("first round " + i, loaded.cfpGames[i]);
         assertTrue(loaded.hasScheduledBowls);
         assertNotNull(loaded.bowlGames[0]);
@@ -248,6 +256,26 @@ public class SaveRoundTripAnyWeekTest {
         roundTripAt(SeasonFlowOrder.nationalChampionshipWeek(League.STANDARD_REG_SEASON_WEEKS), false);
     }
 
+    /** Every week from the first round (championship week in this format) to the title game. */
+    @Test
+    public void twentyFourTeamPlayoffWeeks_resume() throws Exception {
+        int r = League.STANDARD_REG_SEASON_WEEKS;
+        for (int week = SeasonFlowOrder.conferenceChampionshipWeek(r); week <= SeasonFlowOrder.nationalChampionshipWeek(r); week++) {
+            League[] original = new League[1];
+            League loaded = simToWeekSaveAndReload(week, PlayoffFormat.TWENTY_FOUR, original);
+            assertEquals(PlayoffFormat.TWENTY_FOUR, loaded.playoffFormat);
+            assertEquals(24, loaded.getPlayoffTeams().size());
+            for (int i = 0; i < original[0].cfpGames.length; i++) {
+                Game was = original[0].cfpGames[i];
+                Game is = loaded.cfpGames[i];
+                assertEquals("week " + week + " slot " + i, was == null ? null : was.homeTeam.getName() + was.awayTeam.getName(),
+                        is == null ? null : is.homeTeam.getName() + is.awayTeam.getName());
+            }
+            assertSameLeague(original[0], loaded);
+            playIntoNextSeason(loaded);
+        }
+    }
+
     @Test
     public void midOffseasonSave_resumes() throws Exception {
         // Between the job-offer step and the carousel some head-coach posts are vacant.
@@ -271,7 +299,7 @@ public class SaveRoundTripAnyWeekTest {
         Files.write(save.toPath(), downgrade(league, SaveSchema.V1_4E));
         League loaded = reload(save);
         assertEquals(SaveSchema.V1_4E, loaded.saveVer);
-        assertEquals(League.EXPANDED_PLAYOFF_TEAM_COUNT, loaded.getPlayoffTeams().size());
+        assertEquals(PlayoffFormat.TWELVE.teams, loaded.getPlayoffTeams().size());
         for (int i = 4; i < 8; i++) assertNotNull("quarterfinal " + i, loaded.cfpGames[i]);
         playIntoNextSeason(loaded);
     }

@@ -98,7 +98,7 @@ public class ScoreboardPanel implements LeagueScreen {
 
         Runnable updateScoreboard = () -> {
             League league = ctx.league();
-            weekLabel.setText(SeasonPresentation.getWeekPageName(page, league.regSeasonWeeks, league.expPlayoffs));
+            weekLabel.setText(SeasonPresentation.getWeekPageName(page, league.regSeasonWeeks, league.playoffFormat));
             model.setRowCount(0);
             games.clear();
             for (GameBoard.Section section : GameBoard.week(ctx.league(), page)) {

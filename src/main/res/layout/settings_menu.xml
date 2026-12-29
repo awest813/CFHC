@@ -126,9 +126,11 @@
                 android:text="@string/settings_section_universe_rules" />
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="@dimen/cf_space_xs" android:gravity="center_vertical" android:minHeight="@dimen/cf_touch_target" android:orientation="horizontal">
-                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxPlayoffs" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
-                <CheckBox android:id="@+id/checkboxPlayoffs" android:layout_width="wrap_content" android:layout_height="wrap_content" android:buttonTint="@color/cf_emerald" android:minWidth="@dimen/cf_touch_target" android:minHeight="@dimen/cf_touch_target" />
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/spinnerPlayoffFormat" android:text="@string/settings_playoff_format" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />
+                <Spinner android:id="@+id/spinnerPlayoffFormat" style="@style/Widget.Cfhc.Spinner" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="@dimen/cf_touch_target" />
             </LinearLayout>
+
+            <TextView android:id="@+id/textPlayoffFormatDetail" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="@dimen/cf_space_xs" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption" android:textColor="@color/cf_text_secondary" />
 
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="@dimen/cf_touch_target" android:orientation="horizontal">
                 <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:labelFor="@+id/checkboxConfRealignment" android:textAppearance="@style/TextAppearance.Cfhc.Cf.Body" android:textColor="@color/cf_text_primary" />

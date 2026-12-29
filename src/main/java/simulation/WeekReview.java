@@ -30,7 +30,7 @@ public final class WeekReview {
 
     private WeekReview(League league, int week, Game played) {
         Team user = league.userTeam;
-        title = SeasonPresentation.getWeekPageName(week + 1, league.regSeasonWeeks, league.expPlayoffs);
+        title = SeasonPresentation.getWeekPageName(week + 1, league.regSeasonWeeks, league.playoffFormat);
         game = played;
         List<String> best = new ArrayList<>();
         if (game != null) {

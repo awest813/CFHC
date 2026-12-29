@@ -61,7 +61,7 @@ public class PlayoffSelectionTest {
         for (Team t : conf.confTeams) {
             if (t != champ) assertFalse(t.getName() + " is not the champion", bids.contains(t));
         }
-        assertTrue(bids.size() <= BowlManager.EXPANDED_PLAYOFF_AUTO_BIDS);
+        assertTrue(bids.size() <= BowlManager.AUTO_BIDS);
     }
 
     @Test
@@ -69,12 +69,12 @@ public class PlayoffSelectionTest {
         for (Team t : league.getTeamList()) t.setConfChampion("");
         league.currentWeek = 5;
         ArrayList<Team> bids = league.bowlManager.getExpandedPlayoffAutoBids(new ArrayList<>(league.getTeamList()));
-        assertEquals(BowlManager.EXPANDED_PLAYOFF_AUTO_BIDS, bids.size());
+        assertEquals(BowlManager.AUTO_BIDS, bids.size());
     }
 
     @Test
     public void bowlWatchPreview_isReadOnly_in12TeamMode() {
-        league.expPlayoffs = true;
+        league.playoffFormat = PlayoffFormat.TWELVE;
         league.currentWeek = 6;
         assertFalse(league.hasScheduledBowls);
 
@@ -104,7 +104,7 @@ public class PlayoffSelectionTest {
         league.currentWeek = league.regSeasonWeeks - 1;
         ArrayList<Team> qualified = league.bowlManager.getQualifiedTeams();
         ArrayList<Team> field = league.bowlManager.selectExpPlayoffField(qualified);
-        assertEquals(League.EXPANDED_PLAYOFF_TEAM_COUNT, field.size());
+        assertEquals(PlayoffFormat.TWELVE.teams, field.size());
         assertEquals(field.size(), new java.util.HashSet<>(field).size());
         for (int i = 1; i < field.size(); i++) {
             assertTrue("seeded by poll score",
@@ -114,7 +114,7 @@ public class PlayoffSelectionTest {
 
     @Test
     public void bowlWatch_afterSelection_showsBracketAndBowls() {
-        league.expPlayoffs = true;
+        league.playoffFormat = PlayoffFormat.TWELVE;
         league.currentWeek = league.regSeasonWeeks - 1;
         // Bowl eligibility needs 6+ wins; a fresh league has played no games.
         for (Team t : league.getTeamList()) t.wins = 7;

@@ -10,6 +10,7 @@ import simulation.League;
 import simulation.LeagueLaunchCoordinator;
 import simulation.LeagueSaveStorage;
 import simulation.PlatformResourceProvider;
+import simulation.PlayoffFormat;
 import simulation.GameUiBridge;
 import simulation.SeasonController;
 import simulation.SimRandom;
@@ -35,6 +36,10 @@ final class LeagueFixture {
      * four-team playoff.
      */
     static Intent mainIntentAtWeek(Context context, int theme, int week, boolean expandedPlayoffs) {
+        return mainIntentAtWeek(context, theme, week, expandedPlayoffs ? PlayoffFormat.TWELVE : PlayoffFormat.FOUR);
+    }
+
+    static Intent mainIntentAtWeek(Context context, int theme, int week, PlayoffFormat format) {
         FileSystemResourceProvider r = new FileSystemResourceProvider(System.getProperty("user.dir"));
         SimRandom.pinNextSeed(0xCF4CL);
         League league = new League(r.getString(PlatformResourceProvider.KEY_LEAGUE_PLAYER_NAMES),
@@ -46,7 +51,7 @@ final class LeagueFixture {
         user.setupUserCoach("Test Coach");
         league.userTeam = user;
         userTeamName = user.getName();
-        if (!expandedPlayoffs) league.expPlayoffs = false;
+        league.playoffFormat = format;
         if (week > 0) {
             league.setPlatformResourceProvider(r);
             SeasonController controller = new SeasonController(league, GameUiBridge.NO_OP);

@@ -23,6 +23,7 @@ import simulation.FcsPromotionMode;
 import simulation.League;
 import simulation.LeagueRule;
 import simulation.LeagueSettingsOptions;
+import simulation.PlayoffFormat;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -78,6 +79,10 @@ public final class SettingsDialogController {
                 row(checkboxAdvRealignment).setVisibility(View.GONE);
             }
         }
+
+        final Spinner spinnerPlayoff = dialog.findViewById(R.id.spinnerPlayoffFormat);
+        bindPlayoffFormat(activity, spinnerPlayoff, dialog.findViewById(R.id.textPlayoffFormatDetail), now.playoffFormat,
+                isNewGameSetup ? null : PlayoffFormat.lockedReason(simLeague));
 
         // FCS promotion: none / capped / unlimited, with the cap row shown only when capped.
         final View rowFcsPromotion = dialog.findViewById(R.id.rowFcsPromotion);
@@ -213,8 +218,7 @@ public final class SettingsDialogController {
         // the initial setChecked calls above, so init is silent). The
         // realignment trio uses click listeners instead — wired inline.
         wireToggleSounds(activity, boxes.get(LeagueRule.POTENTIAL), boxes.get(LeagueRule.FULL_LOG),
-                boxes.get(LeagueRule.CAREER), boxes.get(LeagueRule.NEVER_DECLINE), boxes.get(LeagueRule.TV),
-                boxes.get(LeagueRule.EXPANDED_PLAYOFF));
+                boxes.get(LeagueRule.CAREER), boxes.get(LeagueRule.NEVER_DECLINE), boxes.get(LeagueRule.TV));
 
         Button cancelButton = dialog.findViewById(R.id.buttonCancelSettings);
         Button okButton = dialog.findViewById(R.id.buttonOkSettings);
@@ -272,6 +276,7 @@ public final class SettingsDialogController {
 
                     LeagueSettingsOptions options = LeagueSettingsOptions.fromLeague(simLeague);
                     for (LeagueRule rule : LeagueRule.values()) rule.set(options, boxes.get(rule).isChecked());
+                    options.playoffFormat = (PlayoffFormat) spinnerPlayoff.getSelectedItem();
                     if (spinnerFcsPromotion != null) {
                         int modePos = spinnerFcsPromotion.getSelectedItemPosition();
                         if (modePos >= 0 && modePos < fcsModes.length) {
@@ -282,7 +287,7 @@ public final class SettingsDialogController {
                         options.fcsPromotionCap = spinnerFcsPromotionCap.getSelectedItemPosition() + 1;
                     }
 
-                    boolean allowPlayoffChange = isNewGameSetup || LeagueRule.EXPANDED_PLAYOFF.lockedReason(simLeague) == null;
+                    boolean allowPlayoffChange = isNewGameSetup || PlayoffFormat.lockedReason(simLeague) == null;
                     options.applyTo(simLeague, allowPlayoffChange, isNewGameSetup, false);
 
                     if (isNewGameSetup) {
@@ -298,6 +303,26 @@ public final class SettingsDialogController {
         }
     }
 
+    /** The playoff's size, with what the picked one means underneath. */
+    private static void bindPlayoffFormat(Activity activity, Spinner picker, TextView detail, PlayoffFormat now, String locked) {
+        ArrayAdapter<PlayoffFormat> formats = new ArrayAdapter<>(activity, android.R.layout.simple_spinner_item, PlayoffFormat.values());
+        formats.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        picker.setAdapter(formats);
+        picker.setSelection(now.ordinal());
+        picker.setEnabled(locked == null);
+        picker.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                String words = PlayoffFormat.values()[position].detail;
+                detail.setText(locked == null ? words : words + " " + locked);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+            }
+        });
+    }
+
     private static int boxId(LeagueRule rule) {
         switch (rule) {
             case CAREER: return R.id.checkboxCareerMode;
@@ -305,7 +330,6 @@ public final class SettingsDialogController {
             case POTENTIAL: return R.id.checkboxShowPotential;
             case FULL_LOG: return R.id.checkboxShowFullGameLog;
             case TV: return R.id.checkboxTV;
-            case EXPANDED_PLAYOFF: return R.id.checkboxPlayoffs;
             case REALIGNMENT: return R.id.checkboxConfRealignment;
             case WIDE_REALIGNMENT: return R.id.checkboxAdvConfRealignment;
             default: return R.id.checkboxProRelegation;

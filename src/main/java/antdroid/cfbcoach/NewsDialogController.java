@@ -36,7 +36,7 @@ final class NewsDialogController {
         final List<Integer> pages = NewsPage.pages(simLeague);
         String[] weekSelection = new String[pages.size()];
         for (int i = 0; i < weekSelection.length; ++i) {
-            weekSelection[i] = SeasonPresentation.getWeekPageName(pages.get(i), simLeague.regSeasonWeeks, simLeague.expPlayoffs);
+            weekSelection[i] = SeasonPresentation.getWeekPageName(pages.get(i), simLeague.regSeasonWeeks, simLeague.playoffFormat);
         }
 
         Spinner weekSelectionSpinner = dialog.findViewById(R.id.spinnerTeamRankings);

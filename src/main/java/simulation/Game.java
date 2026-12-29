@@ -456,7 +456,7 @@ public class Game implements Serializable {
 
     /** True for conference title games, bowls and playoff rounds. */
     boolean isPostseason() {
-        return isNeutralSite() || gameName.contains("CCG") || gameName.equals("First Round");
+        return isNeutralSite() || gameName.contains("CCG") || isCampusPlayoffGame();
     }
 
     /** Crowd multiplier over a regular-season gate: bigger games draw bigger crowds. */
@@ -473,16 +473,21 @@ public class Game implements Serializable {
      * crowd. The single source for both {@link #getHFadv()} and {@link #crowdAdv()}.
      */
     /**
-     * Bowls and playoff rounds past the first are played at neutral sites. Decided
+     * Bowls and the playoff from the quarterfinals on are played at neutral sites. Decided
      * by what the game is not — a regular-season slot, a conference title game, or
-     * a campus-site CFP first round — rather than by matching words in its name, so
+     * a playoff game on campus — rather than by matching words in its name, so
      * custom bowl names (e.g. "Citrus Classic", no "Bowl") are neutral too.
      */
     public boolean isNeutralSite() {
         if (gameName == null) return false;
         return !isRegularSeasonSlot()
                 && !gameName.contains("CCG")
-                && !gameName.equals("First Round");
+                && !isCampusPlayoffGame();
+    }
+
+    /** The better seed hosts the rounds before the quarterfinals. */
+    private boolean isCampusPlayoffGame() {
+        return gameName.equals("First Round") || gameName.equals("Second Round");
     }
 
     /** Home-crowd lift from prestige, a hot streak and a big stadium; zero at neutral sites. */

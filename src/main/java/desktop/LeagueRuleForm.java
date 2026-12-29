@@ -7,14 +7,18 @@ import java.util.List;
 import java.util.Map;
 
 import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
 import javax.swing.JCheckBox;
 import javax.swing.JPanel;
+import javax.swing.JRadioButton;
+import javax.swing.JToggleButton;
 
 import simulation.AudioEvent;
 import simulation.AudioManager;
 import simulation.League;
 import simulation.LeagueRule;
 import simulation.LeagueSettingsOptions;
+import simulation.PlayoffFormat;
 
 /** The league's rules as cards of check boxes, for the new-game page and the settings dialog. */
 final class LeagueRuleForm {
@@ -22,11 +26,12 @@ final class LeagueRuleForm {
     static final Map<String, List<LeagueRule>> GROUPS = new java.util.LinkedHashMap<>();
     static {
         GROUPS.put("Your career", List.of(LeagueRule.CAREER, LeagueRule.NEVER_DECLINE));
-        GROUPS.put("The season", List.of(LeagueRule.EXPANDED_PLAYOFF, LeagueRule.TV, LeagueRule.POTENTIAL, LeagueRule.FULL_LOG));
+        GROUPS.put("The season", List.of(LeagueRule.TV, LeagueRule.POTENTIAL, LeagueRule.FULL_LOG));
         GROUPS.put("Conferences", List.of(LeagueRule.REALIGNMENT, LeagueRule.WIDE_REALIGNMENT, LeagueRule.PROMOTION));
     }
 
     private final Map<LeagueRule, JCheckBox> boxes = new EnumMap<>(LeagueRule.class);
+    private final Map<PlayoffFormat, JRadioButton> formats = new EnumMap<>(PlayoffFormat.class);
     private final FcsPromotionControl fcs;
     private final AudioManager sounds;
     private final League league;
@@ -39,6 +44,13 @@ final class LeagueRuleForm {
             JCheckBox box = box(rule.title, rule.isOn(start));
             box.setEnabled(league == null || rule.lockedReason(league) == null);
             boxes.put(rule, box);
+        }
+        ButtonGroup onlyOne = new ButtonGroup();
+        for (PlayoffFormat format : PlayoffFormat.values()) {
+            JRadioButton pick = style(new JRadioButton(format.title, format == start.playoffFormat));
+            pick.setEnabled(league == null || PlayoffFormat.lockedReason(league) == null);
+            onlyOne.add(pick);
+            formats.put(format, pick);
         }
         fcs = new FcsPromotionControl(start.fcsPromotionMode, start.fcsPromotionCap,
                 league == null ? 0 : league.fcsPromotionsUsed, DesktopTheme.font(Font.PLAIN, Hud.ROW));
@@ -74,7 +86,20 @@ final class LeagueRuleForm {
             }
             cards.add(Hud.card(title, body));
         });
+        cards.add(1, playoffCard());
         return cards;
+    }
+
+    private JPanel playoffCard() {
+        JPanel body = Hud.body(8);
+        formats.forEach((format, pick) -> body.add(withDetail(pick, format.detail)));
+        String locked = league == null ? null : PlayoffFormat.lockedReason(league);
+        if (locked != null) body.add(Hud.muted(locked));
+        return Hud.card("Playoff", body);
+    }
+
+    JRadioButton buttonFor(PlayoffFormat format) {
+        return formats.get(format);
     }
 
     boolean isOn(LeagueRule rule) {
@@ -87,6 +112,9 @@ final class LeagueRuleForm {
 
     void writeTo(LeagueSettingsOptions options) {
         for (LeagueRule rule : LeagueRule.values()) rule.set(options, isOn(rule));
+        formats.forEach((format, pick) -> {
+            if (pick.isSelected()) options.playoffFormat = format;
+        });
         options.fcsPromotionMode = fcs.selectedMode();
         options.fcsPromotionCap = fcs.selectedCap();
     }
@@ -100,7 +128,10 @@ final class LeagueRuleForm {
     private static final int INDENT = 24;
 
     JCheckBox box(String title, boolean on) {
-        JCheckBox box = new JCheckBox(title, on);
+        return style(new JCheckBox(title, on));
+    }
+
+    private <T extends JToggleButton> T style(T box) {
         box.setFont(DesktopTheme.font(Font.BOLD, Hud.ROW));
         box.setForeground(DesktopTheme.textPrimary());
         box.setOpaque(false);
@@ -110,11 +141,11 @@ final class LeagueRuleForm {
         return box;
     }
 
-    /** A check box over a muted line on what it does. */
-    static JPanel withDetail(JCheckBox box, String detail) {
+    /** A check box or radio button over a muted line on what it does. */
+    static JPanel withDetail(JToggleButton box, String detail) {
         JPanel p = Hud.stack(2);
         p.add(box);
-        javax.swing.JLabel words = Hud.wrapped(detail, 380, DesktopTheme.textSecondary());
+        javax.swing.JLabel words = Hud.wrapped(detail, 350, DesktopTheme.textSecondary());
         words.setBorder(BorderFactory.createEmptyBorder(0, INDENT, 0, 0));
         p.add(words);
         box.getAccessibleContext().setAccessibleDescription(detail);

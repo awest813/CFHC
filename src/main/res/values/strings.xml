@@ -8,6 +8,7 @@
     <string name="action_coach_program">Coach Program &amp; NIL</string>
     <string name="settings_section_gameplay">Gameplay</string>
     <string name="settings_section_universe_rules">Universe Rules</string>
+    <string name="settings_playoff_format">Playoff</string>
     <string name="settings_fcs_promotion">FCS schools moving up</string>
     <string name="settings_fcs_promotion_cap">Promotion cap (whole career)</string>
     <string name="settings_footer_hint">League rules are saved with your league.</string>
@@ -53,7 +54,7 @@
     <string name="home_hero_eyebrow">College Football - Dynasty Career</string>
     <string name="home_hero_title">Run your program. Own recruiting. Chase the playoff.</string>
     <string name="home_hero_subtitle">Jump back into your save, start a new career, or load your custom universe files.</string>
-    <string name="home_badge_playoff">12-Team Playoff Era</string>
+    <string name="home_badge_playoff">4, 12 or 24-Team Playoff</string>
     <string name="home_badge_theme_light">Daylight Theme</string>
     <string name="home_badge_theme_dark">Midnight Theme</string>
     <string name="home_switch_theme_light">Switch to Daylight Theme</string>

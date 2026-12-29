@@ -39,7 +39,7 @@ public class SeasonFlowScreenTest {
     @Test
     public void playsASeasonThroughTheUi() throws Exception {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(
-                LeagueFixture.mainIntent(ApplicationProvider.getApplicationContext(), 0))) {
+                LeagueFixture.mainIntentAtWeek(ApplicationProvider.getApplicationContext(), 0, 0, simulation.PlayoffFormat.TWENTY_FOUR))) {
             scenario.onActivity(activity -> {
                 try {
                     Method sim = MainActivity.class.getDeclaredMethod("simulateWeek");

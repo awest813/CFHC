@@ -7,7 +7,7 @@ import staff.Staff;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The awards screen: how the races stand until the conference championships are played, the winners from then on. */
+/** The awards screen: how the races stand until the playoff field is set, the winners from then on. */
 public record AwardsView(boolean decided, String note, List<Race> races, List<HonorTeam> teams) {
 
     private static final int FINALISTS = 5;
@@ -74,7 +74,7 @@ public record AwardsView(boolean decided, String note, List<Race> races, List<Ho
             return yours == 0 || league.userTeam == null ? "This season's winners."
                     : "This season's winners. " + league.userTeam.getName() + " has " + AwardText.count(yours, "All-American") + ".";
         }
-        return league.currentWeek < 1 ? "The races start when the season does." : "How the races stand. Winners are named after the conference championships.";
+        return league.currentWeek < 1 ? "The races start when the season does." : "How the races stand. Winners are named once the playoff field is set.";
     }
 
     private static void race(List<Race> races, String title, List<Player> ranked, int shown, League league) {

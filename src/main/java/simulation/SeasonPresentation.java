@@ -74,8 +74,7 @@ public final class SeasonPresentation {
 
     public static String getSeasonWeekChipText(League simLeague) {
         int week = SeasonFlowOrder.clampWeek(simLeague.currentWeek);
-        int regWeeks = simLeague.regSeasonWeeks;
-        SeasonFlowOrder.Phase phase = SeasonFlowOrder.phaseAt(week, regWeeks);
+        SeasonFlowOrder.Phase phase = SeasonFlowOrder.phaseAt(simLeague);
         switch (phase) {
             case PRESEASON:
                 // Phase chip already says "Preseason" — repeating it here
@@ -124,7 +123,7 @@ public final class SeasonPresentation {
      * and Android button so they never disagree. At week {@code w} in the
      * regular season the next press plays Week {@code w} (schedule slot w-1).
      */
-    public static String getPlayWeekLabel(int week, int regSeasonWeeks, boolean expandedPlayoffs,
+    public static String getPlayWeekLabel(int week, int regSeasonWeeks, PlayoffFormat format,
                                           boolean recruitingActive) {
         int r = Math.max(1, regSeasonWeeks);
         if (SeasonFlowOrder.isRecruitingGate(week, r)) {
@@ -136,9 +135,9 @@ public final class SeasonPresentation {
         }
         if (week <= 0) return "Begin Season";
         if (week == SeasonFlowOrder.nationalChampionshipWeek(r)) return "Play National Championship";
-        if (week == SeasonFlowOrder.bowlWeek3(r)) return expandedPlayoffs ? "Play Semifinals" : "Play Bowl Week 3";
-        if (week == SeasonFlowOrder.bowlWeek2(r)) return expandedPlayoffs ? "Play Quarterfinals" : "Play Bowl Week 2";
-        if (week == SeasonFlowOrder.bowlWeek1(r)) return expandedPlayoffs ? "Play First Round" : "Play Bowl Week 1";
+        PlayoffFormat.Round round = format.roundAt(week, r);
+        if (round != null) return "Play " + round.weekName();
+        if (week >= SeasonFlowOrder.bowlWeek1(r)) return "Play Bowl Week " + (week - r + 1);
         if (week == SeasonFlowOrder.conferenceChampionshipWeek(r)) return "Play Conf Championships";
         return "Play Week " + week;
     }
@@ -146,13 +145,13 @@ public final class SeasonPresentation {
     /** {@link #getPlayWeekLabel(int, int, boolean, boolean)} for the league's current state. */
     public static String getPlayWeekLabel(League league) {
         if (league == null) return "Begin Season";
-        return getPlayWeekLabel(league.currentWeek, league.regSeasonWeeks, league.expPlayoffs,
+        return getPlayWeekLabel(league.currentWeek, league.regSeasonWeeks, league.playoffFormat,
                 league.recruitingPhaseActive);
     }
 
     /** Format-agnostic overload kept for callers without a league (bowl wording). */
     public static String getPlayWeekLabel(int week, int regSeasonWeeks) {
-        return getPlayWeekLabel(week, regSeasonWeeks, false, false);
+        return getPlayWeekLabel(week, regSeasonWeeks, PlayoffFormat.FOUR, false);
     }
 
     /**
@@ -174,31 +173,52 @@ public final class SeasonPresentation {
         if (week < regWeeks - 1) {
             return "Play the next regular-season game and manage injuries, depth, and practice focus.";
         }
-        if (week == regWeeks - 1) {
-            return "Conference championship week — prepare your lineup for a title shot.";
-        }
-        if (week <= regWeeks + 3) {
-            return "Postseason in progress — chase bowl and playoff wins.";
-        }
+        if (week <= regWeeks + 3) return postseasonHint(simLeague, week == regWeeks - 1);
         if (week >= regWeeks + 13) {
             return "Recruiting — fill roster needs and finish your class.";
         }
         return "Offseason — handle contracts, staff, and roster decisions.";
     }
 
+    /** Where the user's own team stands from championship week to the title game. */
+    private static String postseasonHint(League l, boolean titleWeek) {
+        Team team = l.userTeam;
+        if (team == null) return "Postseason in progress.";
+        TeamHomeView view = new TeamHomeView(team);
+        Game next = view.nextGame();
+        if (next != null) {
+            if (next.gameName.endsWith(" CCG")) return "You play " + view.opponent(next).getName() + " for the conference title.";
+            return "Next for you: " + view.opponent(next).getName() + " in " + gameTitle(l, next) + ".";
+        }
+        String bye = l.bowlManager.byeNote(team);
+        if (bye != null) return bye;
+        return titleWeek && l.playoffFormat.hasTitleGames() ? "You have no game this week. Bowl and playoff teams are named after it."
+                : "Your games are done. The postseason goes on without you.";
+    }
+
+    private static String gameTitle(League l, Game g) {
+        if (g == l.ncg) return "the national championship";
+        if (g == l.semiG14 || g == l.semiG23 || "Semifinal".equals(g.gameName)) return "the semifinals";
+        if ("Quarterfinal".equals(g.gameName)) return "the quarterfinals";
+        if (g.gameName.endsWith("Round")) return "the " + g.gameName.toLowerCase(java.util.Locale.ROOT);
+        return "the " + g.gameName;
+    }
+
     /**
      * Name of a page of {@link League#getWeeklyScores()} or {@link League#getNewsStories()}. What happens
      * in week {@code w} is filed on page {@code w + 1}, so page 2 is "Week 1".
      */
-    public static String getWeekPageName(int page, int regWeeks, boolean expandedPlayoffs) {
+    public static String getWeekPageName(int page, int regWeeks, PlayoffFormat format) {
         if (page <= 0) return "Preseason";
         if (page == 1) return "Opening Week";
         if (page < regWeeks) return "Week " + (page - 1);
+        PlayoffFormat.Round round = format.roundAt(page - 1, regWeeks);
+        if (round != null) return round.weekName();
         switch (page - regWeeks) {
             case 0: return "Conference Championships";
-            case 1: return expandedPlayoffs ? "First Round" : "Bowl Week 1";
-            case 2: return expandedPlayoffs ? "Quarterfinals" : "Bowl Week 2";
-            case 3: return expandedPlayoffs ? "Semifinals" : "Bowl Week 3";
+            case 1: return "Bowl Week 1";
+            case 2: return "Bowl Week 2";
+            case 3: return "Bowl Week 3";
             case 4: return "National Championship";
             case 5: return "Season Summary";
             case 6: return "Coaching Contracts";

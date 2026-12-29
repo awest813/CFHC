@@ -31,7 +31,7 @@ final class PostseasonDialogController {
         PlatformUiHelper.showImmersive(dialog);
         PlatformUiHelper.bindRankingsDialogShell(dialog, "Postseason", "");
 
-        String[] selection = {"Bowls & Playoff", "Conference Championships"};
+        String[] selection = {"Bowls & Playoff", GameBoard.titleRacesName(simLeague)};
         Spinner roundSpinner = dialog.findViewById(R.id.spinnerTeamRankings);
         PlatformUiHelper.avoidSpinnerDropdownFocus(roundSpinner);
         ArrayAdapter<String> roundAdapter = new ArrayAdapter<>(activity,

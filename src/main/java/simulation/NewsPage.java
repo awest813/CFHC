@@ -65,7 +65,7 @@ public final class NewsPage {
                     m -> m.group(1) + " beat " + m.group(3) + ", " + score(m, 4) + (m.group(2).equals("at home") ? "" : " on the road"))),
             listOf("#\\d+ .* defeats #\\d+ .*", TOP, "Ranked v ranked", (h, b) -> rewrite(b, ".*? (\\d+) - (\\d+),.*",
                     m -> h.replace(" defeats ", " beat ") + ", " + score(m, 1))),
-            list(".* wins the (?:First Round|Quarterfinal|Semifinal|Semis, .*)!", TOP, "Playoff results", NewsPage::beat),
+            list(".* wins the (?:First Round|Second Round|Quarterfinal|Semifinal|Semis, .*)!", TOP, "Playoff results", NewsPage::beat),
             list(".* wins the .* Bowl!", TOP, "Bowl results", b -> rewrite(b, TEAM + " defeats " + TEAM + " in the (.+?), winning (\\d+) to (\\d+)\\.",
                     m -> m.group(3) + ": " + m.group(1) + " beat " + m.group(2) + ", " + score(m, 4))),
             listOf(".* wins the .*!", TOP, "Champions", (h, b) -> h.replaceFirst(".* wins the (.*)!", "$1") + ": " + champion(b)),
@@ -82,7 +82,7 @@ public final class NewsPage {
             listOf("Upcoming: .* Championship Game", NEXT, "Conference championship games",
                     (h, b) -> h.replaceFirst("Upcoming: (.*) Championship Game", "$1") + ": "
                             + rewrite(b, "(.+?) will host (.+?) in the conference .*", m -> m.group(2) + " at " + m.group(1))),
-            list("(?:Upcoming First Round Playoff Game|Quarterfinal Match-up Announced|Semifinal Match-up Announced)!", NEXT,
+            list("(?:Upcoming (?:First|Second) Round Playoff Game|Quarterfinal Match-up Announced|Semifinal Match-up Announced)!", NEXT,
                     "Playoff games", b -> rewrite(b, TEAM + " (?:will battle with|will take on|and) " + TEAM + "(?: will play each other)? in the .*",
                             m -> m.group(1) + " v " + m.group(2))),
             list("(?!Playoff Teams).* Announced!", NEXT, "Bowl games", b -> rewrite(b,
@@ -296,6 +296,8 @@ public final class NewsPage {
     }
 
     private static String champion(String body) {
+        String s = rewrite(body, TEAM + " finished first in the .+? standings at (\\d+-\\d+)\\.", m -> m.group(1) + ", " + m.group(2));
+        if (!s.equals(body)) return s;
         return rewrite(body, TEAM + " (?:took care of business|surprised many) in the conference championship against " + TEAM
                 + ", winning (at home|on the road) with a score of (\\d+) to (\\d+)\\.", m -> m.group(1) + " beat " + m.group(2) + ", " + score(m, 4));
     }

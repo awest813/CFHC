@@ -134,18 +134,18 @@ public class SeasonLengthTest {
     @Test
     public void playLabels_nameTheNextAction() {
         int r = League.STANDARD_REG_SEASON_WEEKS;
-        assertEquals("Begin Season", SeasonPresentation.getPlayWeekLabel(0, r, false, false));
-        assertEquals("Play Week 1", SeasonPresentation.getPlayWeekLabel(1, r, false, false));
-        assertEquals("Play Week 12", SeasonPresentation.getPlayWeekLabel(12, r, false, false));
-        assertEquals("Play Conf Championships", SeasonPresentation.getPlayWeekLabel(13, r, false, false));
-        assertEquals("Play Bowl Week 1", SeasonPresentation.getPlayWeekLabel(14, r, false, false));
-        assertEquals("Play First Round", SeasonPresentation.getPlayWeekLabel(14, r, true, false));
-        assertEquals("Play Quarterfinals", SeasonPresentation.getPlayWeekLabel(15, r, true, false));
-        assertEquals("Play National Championship", SeasonPresentation.getPlayWeekLabel(17, r, true, false));
-        assertEquals("Offseason: Season Summary", SeasonPresentation.getPlayWeekLabel(18, r, true, false));
-        assertEquals("Offseason: Transfer Portal", SeasonPresentation.getPlayWeekLabel(24, r, true, false));
-        assertEquals("Begin Recruiting", SeasonPresentation.getPlayWeekLabel(27, r, true, false));
-        assertEquals("Complete Recruiting", SeasonPresentation.getPlayWeekLabel(27, r, true, true));
+        assertEquals("Begin Season", SeasonPresentation.getPlayWeekLabel(0, r, PlayoffFormat.FOUR, false));
+        assertEquals("Play Week 1", SeasonPresentation.getPlayWeekLabel(1, r, PlayoffFormat.FOUR, false));
+        assertEquals("Play Week 12", SeasonPresentation.getPlayWeekLabel(12, r, PlayoffFormat.FOUR, false));
+        assertEquals("Play Conf Championships", SeasonPresentation.getPlayWeekLabel(13, r, PlayoffFormat.FOUR, false));
+        assertEquals("Play Bowl Week 1", SeasonPresentation.getPlayWeekLabel(14, r, PlayoffFormat.FOUR, false));
+        assertEquals("Play First Round", SeasonPresentation.getPlayWeekLabel(14, r, PlayoffFormat.TWELVE, false));
+        assertEquals("Play Quarterfinals", SeasonPresentation.getPlayWeekLabel(15, r, PlayoffFormat.TWELVE, false));
+        assertEquals("Play National Championship", SeasonPresentation.getPlayWeekLabel(17, r, PlayoffFormat.TWELVE, false));
+        assertEquals("Offseason: Season Summary", SeasonPresentation.getPlayWeekLabel(18, r, PlayoffFormat.TWELVE, false));
+        assertEquals("Offseason: Transfer Portal", SeasonPresentation.getPlayWeekLabel(24, r, PlayoffFormat.TWELVE, false));
+        assertEquals("Begin Recruiting", SeasonPresentation.getPlayWeekLabel(27, r, PlayoffFormat.TWELVE, false));
+        assertEquals("Complete Recruiting", SeasonPresentation.getPlayWeekLabel(27, r, PlayoffFormat.TWELVE, true));
     }
 
     @Test

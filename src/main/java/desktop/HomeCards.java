@@ -24,6 +24,7 @@ import simulation.ProgramSnapshot;
 import simulation.RatingScale;
 import simulation.RosterOutlook;
 import simulation.Team;
+import simulation.TeamHomeView;
 import simulation.TeamMoraleSnapshot;
 import simulation.WinChance;
 import staff.HeadCoach;
@@ -188,7 +189,7 @@ final class HomeCards {
                     Hud.line(Hud.muted(record(opp)), Hud.fixed(odds, 44), null),
                     "Open " + opp.getName(), () -> onTeam.accept(opp)));
         }
-        if (shown == 0) body.add(Hud.muted("No games left on the schedule."));
+        if (shown == 0) body.add(Hud.wrapped(new TeamHomeView(t).noGameNote(), 260, DesktopTheme.textSecondary()));
         return card("Upcoming Games", "Schedule", open, body);
     }
 

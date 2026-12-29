@@ -53,7 +53,7 @@ public final class CoachAgenda {
         for (Game g : team.getGameSchedule()) {
             if (!g.hasPlayed && !g.isByeWeek()) return true;
         }
-        return false;
+        return team.league.bowlManager.byeNote(team) != null;
     }
 
     private static void portal(League league, List<Item> items) {

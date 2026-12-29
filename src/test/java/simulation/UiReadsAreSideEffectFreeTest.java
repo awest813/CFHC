@@ -34,7 +34,7 @@ public class UiReadsAreSideEffectFreeTest {
                 r.getString(PlatformResourceProvider.KEY_BOWLS),
                 false, false);
         league.setPlatformResourceProvider(r);
-        league.expPlayoffs = expandedPlayoffs;
+        league.playoffFormat = expandedPlayoffs ? PlayoffFormat.TWELVE : PlayoffFormat.FOUR;
         league.userTeam = league.getTeamList().get(0);
         league.userTeam.setUserControlled(true);
         return league;

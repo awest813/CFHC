@@ -92,7 +92,7 @@ public class GameBoardTest {
     public void weekOnesFinals_replaceItsSchedule_onThePageCalledWeek1() {
         playTo(1);
         assertEquals(GameBoard.FIRST_PAGE, GameBoard.currentPage(league));
-        assertEquals("Week 1", SeasonPresentation.getWeekPageName(GameBoard.FIRST_PAGE, league.regSeasonWeeks, true));
+        assertEquals("Week 1", SeasonPresentation.getWeekPageName(GameBoard.FIRST_PAGE, league.regSeasonWeeks, PlayoffFormat.TWELVE));
         int set = count(GameBoard.FIRST_PAGE, false);
         assertTrue("every opening game, once: " + set, set > 50 && set <= league.getTeamList().size() * 2 / 3);
         playTo(2);
@@ -128,7 +128,7 @@ public class GameBoardTest {
 
     @Test
     public void twelveTeamPlayoff_readsFromTheTitleGameDown() {
-        league.expPlayoffs = true;
+        league.playoffFormat = PlayoffFormat.TWELVE;
         playPostseason();
         List<GameBoard.Section> board = GameBoard.bowlsAndPlayoff(league);
         assertEquals(List.of("National championship", "Semifinals", "Quarterfinals", "First round", "Bowls"), titles(board));
@@ -138,7 +138,7 @@ public class GameBoardTest {
 
     @Test
     public void fourTeamPlayoff_readsFromTheTitleGameDown() {
-        league.expPlayoffs = false;
+        league.playoffFormat = PlayoffFormat.FOUR;
         assertEquals(List.of("If the season ended today", "Projected bowls"), titles(GameBoard.bowlsAndPlayoff(league)));
         playPostseason();
         assertEquals(List.of("National championship", "Semifinals", "Bowls"), titles(GameBoard.bowlsAndPlayoff(league)));

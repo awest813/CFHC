@@ -143,6 +143,7 @@ public final class GameBoard {
     private static String playoffRound(String label) {
         return switch (label) {
             case "First Round" -> "First round";
+            case "Second Round" -> "Second round";
             case "Quarterfinal" -> "Quarterfinal";
             case "Semifinal", "Semis, 1v4", "Semis, 2v3" -> "Semifinal";
             case "Championship", "NCG" -> "National championship";
@@ -169,8 +170,17 @@ public final class GameBoard {
 
     // ---------------------------------------------------------------- the postseason
 
-    /** Every conference title game: projected from the standings, then set, then played. */
+    /** The heading over {@link #conferenceChampionships}: with 24 playoff teams the standings decide. */
+    public static String titleRacesName(League league) {
+        return league.playoffFormat.hasTitleGames() ? "Conference Championships" : "Conference Champions";
+    }
+
+    /**
+     * Every conference title game: projected from the standings, then set, then played. In a season without
+     * them, the top two of each conference with their conference records.
+     */
     public static List<Section> conferenceChampionships(League league) {
+        if (!league.playoffFormat.hasTitleGames()) return titleRaces(league);
         List<Line> projected = new ArrayList<>();
         List<Line> set = new ArrayList<>();
         for (Conference c : league.getConferences()) {
@@ -190,22 +200,39 @@ public final class GameBoard {
         return out;
     }
 
+    private static List<Section> titleRaces(League league) {
+        boolean settled = league.currentWeek > league.playoffFormat.selectionWeek(league.regSeasonWeeks);
+        List<Line> races = new ArrayList<>();
+        for (Conference c : league.getConferences()) {
+            if (!c.hasTitleRace()) continue;
+            List<Team> order = c.titleStandings();
+            if (order.size() > 1) races.add(new Line(c.confName, conferenceSide(order.get(0)), conferenceSide(order.get(1)), null));
+        }
+        return races.isEmpty() ? List.of() : List.of(new Section(settled ? "Conference champions" : "Conference leaders",
+                (settled ? "Each champion, then the runner-up, with conference records."
+                        : "First and second place, with conference records.")
+                        + " There are no title games with a 24-team playoff.", races));
+    }
+
+    private static Side conferenceSide(Team t) {
+        return new Side(t.getRankTeamPollScore(), t.getName(), t.getConfWins() + "-" + t.getConfLosses(), null);
+    }
+
     /** The playoff round by round, latest first, then the bowls; projected until the field is set. */
     public static List<Section> bowlsAndPlayoff(League league) {
         if (!league.hasScheduledBowls) {
-            return league.expPlayoffs ? projectedTwelve(league) : projectedFour(league);
+            return league.playoffFormat == PlayoffFormat.FOUR ? projectedFour(league) : projectedFirstRound(league);
         }
         List<Section> out = new ArrayList<>();
         if (league.ncg != null) {
             out.add(new Section("National championship", "", List.of(of(league.ncg, ""))));
         }
-        if (league.expPlayoffs) {
-            addRound(out, league, "Semifinals", 8, 10, "");
-            String byes = byes(league.playoffTeams);
-            boolean quarterfinalsSet = league.cfpGames[4] != null;
-            addRound(out, league, "Quarterfinals", 4, 8, "");
-            addRound(out, league, "First round", 0, 4, quarterfinalsSet ? "" : byes);
-        } else if (league.semiG14 != null && league.semiG23 != null) {
+        List<PlayoffFormat.Round> rounds = league.playoffFormat.rounds;
+        for (int i = rounds.size() - 1; i >= 0; i--) {
+            boolean byesToCome = i == 0 && league.cfpGames[rounds.get(1).from()] == null;
+            addRound(out, league, rounds.get(i), byesToCome ? byes(league.playoffTeams, league.playoffFormat) : "");
+        }
+        if (league.semiG14 != null && league.semiG23 != null) {
             out.add(new Section("Semifinals", "", List.of(of(league.semiG14, "No. 4 v No. 1"), of(league.semiG23, "No. 3 v No. 2"))));
         }
         List<Line> bowls = new ArrayList<>();
@@ -216,40 +243,43 @@ public final class GameBoard {
         return out;
     }
 
-    private static void addRound(List<Section> out, League league, String title, int from, int to, String note) {
+    private static void addRound(List<Section> out, League league, PlayoffFormat.Round round, String note) {
         List<Line> games = new ArrayList<>();
-        for (int i = from; i < to; i++) {
+        for (int i = round.from(); i < round.to(); i++) {
             Game g = league.cfpGames[i];
             if (g == null) continue;
             int home = league.playoffTeams.indexOf(g.homeTeam) + 1;
             int away = league.playoffTeams.indexOf(g.awayTeam) + 1;
             games.add(of(g, home > 0 && away > 0 ? seeds(away, home) : ""));
         }
-        if (!games.isEmpty()) out.add(new Section(title, note, games));
+        if (!games.isEmpty()) out.add(new Section(round.title(), note, games));
     }
 
     private static String seeds(int away, int home) {
         return "No. " + away + " seed v No. " + home + " seed";
     }
 
-    private static String byes(List<Team> field) {
+    private static String byes(List<Team> field, PlayoffFormat format) {
         StringBuilder sb = new StringBuilder("Byes: ");
-        for (int i = 0; i < 4 && i < field.size(); i++) {
+        for (int i = 0; i < format.byes && i < field.size(); i++) {
             if (i > 0) sb.append(", ");
             sb.append(i + 1).append(' ').append(field.get(i).getName());
         }
         return sb.append('.').toString();
     }
 
-    private static List<Section> projectedTwelve(League league) {
+    private static List<Section> projectedFirstRound(League league) {
         BowlManager bowls = league.bowlManager;
         List<Team> field = bowls.selectExpPlayoffField(bowls.qualifiedTeamsByCurrentPoll());
-        if (field.size() < League.EXPANDED_PLAYOFF_TEAM_COUNT) return List.of();
+        PlayoffFormat format = league.playoffFormat;
+        if (field.size() < format.teams) return List.of();
         List<Line> first = new ArrayList<>();
-        for (int[] pair : new int[][]{{4, 11}, {7, 8}, {5, 10}, {6, 9}}) {
-            first.add(projection(seeds(pair[1] + 1, pair[0] + 1), field.get(pair[0]), field.get(pair[1])));
+        for (int i = 0; i < format.rounds.get(0).to(); i++) {
+            int host = format.firstRoundHost(i);
+            int visitor = format.visitorOf(host);
+            first.add(projection(seeds(visitor + 1, host + 1), field.get(host), field.get(visitor)));
         }
-        return List.of(new Section("If the season ended today", byes(field), first));
+        return List.of(new Section("If the season ended today", byes(field, format), first));
     }
 
     private static List<Section> projectedFour(League league) {

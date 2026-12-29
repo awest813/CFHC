@@ -7,7 +7,7 @@ package simulation;
  * <ol>
  *   <li>Week 0 — Preseason</li>
  *   <li>Weeks 1 … R−2 — Regular season</li>
- *   <li>Week R−1 — Conference championships</li>
+ *   <li>Week R−1 — Conference championships, or the first round of a 24-team playoff ({@link PlayoffFormat})</li>
  *   <li>Weeks R … R+2 — Bowls / playoffs</li>
  *   <li>Week R+3 — National Championship</li>
  *   <li>Weeks R+4 … R+12 — Offseason steps</li>
@@ -62,7 +62,9 @@ public final class SeasonFlowOrder {
 
     public static Phase phaseAt(League league) {
         if (league == null) return Phase.PRESEASON;
-        return phaseAt(league.currentWeek, league.regSeasonWeeks);
+        Phase phase = phaseAt(league.currentWeek, league.regSeasonWeeks);
+        // Without title games the playoff starts in championship week.
+        return phase == Phase.CONFERENCE_CHAMPIONSHIP && !league.playoffFormat.hasTitleGames() ? Phase.POSTSEASON : phase;
     }
 
     /** Midseason dialog / progression fires after this week is played. */

@@ -47,7 +47,6 @@
     <string name="dash_agenda_empty">Nothing needs you. The team is ready when you are.</string>
     <string name="dash_next_week">Next game · Week %1$d</string>
     <string name="dash_next_ratings">%1$s  ·  Off %2$d  ·  Def %3$d</string>
-    <string name="dash_next_none">No games left this season</string>
     <string name="dash_next_vs">vs %1$s</string>
     <string name="dash_next_at">at %1$s</string>
     <string name="dash_win_chance">%1$d%%</string>

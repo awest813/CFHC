@@ -32,6 +32,10 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
   games, week 13 conference championships. Week math goes through `SeasonFlowOrder`; play-button text comes from
   `SeasonPresentation.getPlayWeekLabel`. Saves store the season length in `L:` header field 8; saves without it
   load as the legacy 13-week calendar and switch to 14 weeks at the next season rollover.
+- Playoff: `simulation.PlayoffFormat` (4, 12 or 24 teams) owns the field size, byes, rounds, bracket slots of `League.cfpGames`
+  and the week the field is picked (`selectionWeek`). With 24 there are no conference title games (`Conference.crownFromStandings`)
+  and the first round is played in week 13, so ask `SeasonFlowOrder.phaseAt(League)`, never compare weeks, to tell what
+  week 13 is. `GameBoard` draws every format; saves write `playoffTeams=` beside the old `expandedPlayoffs=`.
 - Recruiting is one national prospect pool per cycle (`simulation.RecruitPool`): `League.recruitPlayers()` builds it
   at the gate and runs the CPU early wave; `applyRecruitingSignings()` takes the user's class off it and runs the late
   wave. Hosts must call `recruitPlayers()` before building the user's board. Saves carry it (v1.5e `LL:recruitPool*`).

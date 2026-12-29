@@ -43,12 +43,12 @@ final class SaveFileSummary {
                     : primary.split(">")[0];
 
             boolean careerMode = false;
-            boolean twelveTeamPlayoff = false;
+            PlayoffFormat format = PlayoffFormat.FOUR;
             if (primary.startsWith("L:")) {
                 // New-format saves without an OPT: line load with the new-league defaults.
                 LeagueRecord.Settings defaults = LeagueRecord.Settings.defaults();
                 careerMode = defaults.careerMode();
-                twelveTeamPlayoff = defaults.expandedPlayoffs();
+                format = defaults.playoffFormat();
             }
             String line;
             String previousLine = null;
@@ -58,7 +58,7 @@ final class SaveFileSummary {
                     LeagueRecord.Settings settings = LeagueRecord.Settings.fromSaveLine(
                             line.substring(SaveManager.SETTINGS_PREFIX.length()));
                     careerMode = settings.careerMode();
-                    twelveTeamPlayoff = settings.expandedPlayoffs();
+                    format = settings.playoffFormat();
                 }
                 if ("END_CAREER_MODE".equals(line)) {
                     if (previousLine != null) {
@@ -67,14 +67,14 @@ final class SaveFileSummary {
                 }
                 if ("END_EXP_PLAYOFFS".equals(line)) {
                     if (previousLine != null) {
-                        twelveTeamPlayoff = Boolean.parseBoolean(previousLine.trim());
+                        format = Boolean.parseBoolean(previousLine.trim()) ? PlayoffFormat.TWELVE : PlayoffFormat.FOUR;
                     }
                 }
                 previousLine = line;
             }
 
             String mode = careerMode ? "Head Coach Career" : "Open Dynasty";
-            String playoff = twelveTeamPlayoff ? "12-Team Playoff" : "4-Team Playoff";
+            String playoff = format.shortName();
             String versionLine;
             if (declaredVersion && SaveSchema.hasEndTrailer(schemaVersion) && !trailer.complete()) {
                 // Cut off mid-write: loading it would fail, so the slot is not offered.

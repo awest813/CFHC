@@ -204,13 +204,13 @@ public class SeasonPresentationTest {
     @Test
     public void weekPages_areNamedForTheWeekTheyHold() {
         int reg = 14;
-        assertEquals("Preseason", SeasonPresentation.getWeekPageName(0, reg, true));
-        assertEquals("Week 1", SeasonPresentation.getWeekPageName(2, reg, true));
-        assertEquals("Week 12", SeasonPresentation.getWeekPageName(reg - 1, reg, true));
-        assertEquals("Conference Championships", SeasonPresentation.getWeekPageName(reg, reg, true));
-        assertEquals("Quarterfinals", SeasonPresentation.getWeekPageName(reg + 2, reg, true));
-        assertEquals("Bowl Week 2", SeasonPresentation.getWeekPageName(reg + 2, reg, false));
-        assertEquals("National Championship", SeasonPresentation.getWeekPageName(reg + 4, reg, false));
-        assertEquals("Season Summary", SeasonPresentation.getWeekPageName(reg + 5, reg, false));
+        assertEquals("Preseason", SeasonPresentation.getWeekPageName(0, reg, PlayoffFormat.TWELVE));
+        assertEquals("Week 1", SeasonPresentation.getWeekPageName(2, reg, PlayoffFormat.TWELVE));
+        assertEquals("Week 12", SeasonPresentation.getWeekPageName(reg - 1, reg, PlayoffFormat.TWELVE));
+        assertEquals("Conference Championships", SeasonPresentation.getWeekPageName(reg, reg, PlayoffFormat.TWELVE));
+        assertEquals("Quarterfinals", SeasonPresentation.getWeekPageName(reg + 2, reg, PlayoffFormat.TWELVE));
+        assertEquals("Bowl Week 2", SeasonPresentation.getWeekPageName(reg + 2, reg, PlayoffFormat.FOUR));
+        assertEquals("National Championship", SeasonPresentation.getWeekPageName(reg + 4, reg, PlayoffFormat.FOUR));
+        assertEquals("Season Summary", SeasonPresentation.getWeekPageName(reg + 5, reg, PlayoffFormat.FOUR));
     }
 }

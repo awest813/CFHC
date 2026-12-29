@@ -107,7 +107,7 @@ public class NewsPanel implements LeagueScreen {
         private void draw() {
             drawnWidth = scroll.getViewport().getWidth();
             int page = pages.isEmpty() ? 0 : pages.get(at);
-            weekLabel.setText(SeasonPresentation.getWeekPageName(page, league.regSeasonWeeks, league.expPlayoffs));
+            weekLabel.setText(SeasonPresentation.getWeekPageName(page, league.regSeasonWeeks, league.playoffFormat));
             prev.setEnabled(at > 0);
             next.setEnabled(at < pages.size() - 1);
             latest.setEnabled(at < pages.size() - 1);

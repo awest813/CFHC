@@ -62,7 +62,7 @@ public class TeamHome extends RowAdapter<Team> {
         ratings.setVisibility(next == null ? View.GONE : View.VISIBLE);
         if (next == null) {
             text(holder, R.id.home_next_label, context.getString(R.string.dash_title_next_game));
-            text(holder, R.id.home_nextgame, context.getString(R.string.dash_next_none));
+            text(holder, R.id.home_nextgame, view.noGameNote());
             card.setClickable(false);
         } else {
             Team opp = view.opponent(next);

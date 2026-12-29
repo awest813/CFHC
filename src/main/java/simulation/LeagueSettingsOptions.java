@@ -12,7 +12,7 @@ public class LeagueSettingsOptions {
     public boolean careerMode;
     public boolean neverRetire;
     public boolean enableTv;
-    public boolean expandedPlayoffs;
+    public PlayoffFormat playoffFormat = PlayoffFormat.TWELVE;
     public boolean conferenceRealignment;
     public boolean advancedRealignment;
     public boolean universalProRel;
@@ -29,7 +29,7 @@ public class LeagueSettingsOptions {
         options.careerMode = league.careerMode;
         options.neverRetire = league.neverRetire;
         options.enableTv = league.enableTV;
-        options.expandedPlayoffs = league.expPlayoffs;
+        options.playoffFormat = league.playoffFormat;
         options.conferenceRealignment = league.confRealignment;
         options.advancedRealignment = league.advancedRealignment;
         options.universalProRel = league.enableUnivProRel;
@@ -51,7 +51,7 @@ public class LeagueSettingsOptions {
         fcsPromotionCap = Math.max(1, Math.min(MAX_FCS_PROMOTION_CAP, fcsPromotionCap));
     }
 
-    public void applyTo(League league, boolean allowExpandedPlayoffChange,
+    public void applyTo(League league, boolean allowPlayoffChange,
                         boolean allowUniversalProRelChange, boolean convertWhenEnablingProRel) {
         normalize();
 
@@ -62,8 +62,8 @@ public class LeagueSettingsOptions {
         league.enableTV = enableTv;
         league.fcsPromotionMode = fcsPromotionMode;
         league.fcsPromotionCap = fcsPromotionCap;
-        if (allowExpandedPlayoffChange) {
-            league.expPlayoffs = expandedPlayoffs;
+        if (allowPlayoffChange && playoffFormat != null) {
+            league.playoffFormat = playoffFormat;
         }
 
         if (allowUniversalProRelChange) {

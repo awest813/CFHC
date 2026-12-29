@@ -68,7 +68,7 @@ final class SettingsDialog {
     void apply() {
         LeagueSettingsOptions options = LeagueSettingsOptions.fromLeague(league);
         rules.writeTo(options);
-        options.applyTo(league, LeagueRule.EXPANDED_PLAYOFF.lockedReason(league) == null,
+        options.applyTo(league, simulation.PlayoffFormat.lockedReason(league) == null,
                 LeagueRule.PROMOTION.lockedReason(league) == null, true);
         DesktopTheme.setDark(dark.isSelected());
         DesktopTheme.setHighContrast(contrast.isSelected());

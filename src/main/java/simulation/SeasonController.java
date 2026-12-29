@@ -170,7 +170,7 @@ public final class SeasonController {
     private static final int BOWL_ELIGIBLE_WINS = 6;
 
     private void updateInSeasonStatus(SeasonAdvanceResult.Builder result) {
-        if (league.currentWeek == SeasonFlowOrder.bowlWeek1(regSeasonWeeks)) {
+        if (league.currentWeek == league.playoffFormat.selectionWeek(regSeasonWeeks) + 1) {
             String awards = league.getHeismanCeremonyStr();
             bridge.showAwardsSummary(awards);
             result.needsDialog(SeasonAdvanceResult.DialogType.AWARDS_SUMMARY, awards);

@@ -112,7 +112,6 @@ public class NewGameWizard extends JDialog {
         LeagueSettingsOptions defaults = new LeagueSettingsOptions();
         defaults.careerMode = true;
         defaults.enableTv = true;
-        defaults.expandedPlayoffs = true;
         defaults.conferenceRealignment = true;
         LeagueRuleForm rules = new LeagueRuleForm(defaults, null, null);
         for (JPanel card : rules.cards()) optionsPanel.add(card);

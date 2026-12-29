@@ -21,6 +21,12 @@ public final class TeamHomeView {
         return null;
     }
 
+    /** What to say when there is no next game: a playoff bye, or a schedule that is played out. */
+    public String noGameNote() {
+        String bye = team.league.bowlManager.byeNote(team);
+        return bye != null ? bye : "No games left on the schedule.";
+    }
+
     /** The latest game played, or null before the first. */
     public Game lastGame() {
         List<Game> games = team.getGameSchedule();

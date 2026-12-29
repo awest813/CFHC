@@ -164,7 +164,9 @@ public class League {
     public Game semiG23;
     public Game ncg;
     public Game[] bowlGames;
+    /** Playoff games before the final, by bracket slot ({@link PlayoffFormat.Round}). */
     public Game[] cfpGames;
+    private static final int PLAYOFF_SLOTS = 22;
     public int playoffWeek;
 
     //User Team
@@ -204,7 +206,7 @@ public class League {
     public boolean enableUnivProRel;
     public boolean enableTV;
     public boolean neverRetire;
-    public boolean expPlayoffs;
+    public PlayoffFormat playoffFormat = PlayoffFormat.TWELVE;
     public boolean advancedRealignment;
 
     public static final int DEFAULT_FCS_PROMOTION_CAP = 6;
@@ -229,7 +231,6 @@ public class League {
 
     public static final int DEFAULT_NEW_SAVE_YEAR = 2026;
     public static final int LEGACY_SAVE_YEAR = 2021;
-    public static final int EXPANDED_PLAYOFF_TEAM_COUNT = 12;
     public final DecimalFormatSymbols symbols = new DecimalFormatSymbols(Locale.US);
     public final DecimalFormat df2 = new DecimalFormat("#.##", symbols);
     public final DecimalFormat df3 = new DecimalFormat("#.####", symbols);
@@ -862,7 +863,7 @@ public class League {
             }
 
             while ((line = bufferedReader.readLine()) != null && !line.equals("END_EXP_PLAYOFFS")) {
-                expPlayoffs = Boolean.parseBoolean((line));
+                playoffFormat = Boolean.parseBoolean(line) ? PlayoffFormat.TWELVE : PlayoffFormat.FOUR;
             }
 
             while ((line = bufferedReader.readLine()) != null && !line.equals("END_ADV_CONF_REALIGNMENT")) {
@@ -1116,7 +1117,7 @@ public class League {
             }
 
             while ((line = bufferedReader.readLine()) != null && !line.equals("END_EXP_PLAYOFFS")) {
-                expPlayoffs = Boolean.parseBoolean((line));
+                playoffFormat = Boolean.parseBoolean(line) ? PlayoffFormat.TWELVE : PlayoffFormat.FOUR;
             }
 
             if (enableUnivProRel) {
@@ -1170,7 +1171,7 @@ public class League {
         hasScheduledBowls = false;
         bowlGames = new Game[bowlNamesText.split(",").length];
         bowlNames = new String[bowlNamesText.split(",").length];
-        cfpGames = new Game[15];
+        cfpGames = new Game[PLAYOFF_SLOTS];
         playoffTeams = new ArrayList<>();
         leagueHistory = new ArrayList<>();
         heismanHistory = new ArrayList<>();
@@ -1206,7 +1207,7 @@ public class League {
         longestActiveWinStreak = new TeamStreak(getYear(), getYear(), 0, "XXX");
 
         newsHeadlines = new ArrayList<>();
-        expPlayoffs = true;
+        playoffFormat = PlayoffFormat.TWELVE;
         bowlManager = new BowlManager(this);
     }
 
@@ -1351,7 +1352,7 @@ public class League {
     /** The persisted league options (see {@link LeagueRecord.Settings}). */
     LeagueRecord.Settings settingsRecord() {
         return new LeagueRecord.Settings(careerMode, showPotential, fullGameLog, neverRetire, enableTV,
-                expPlayoffs, confRealignment, advancedRealignment, enableUnivProRel,
+                playoffFormat, confRealignment, advancedRealignment, enableUnivProRel,
                 fcsPromotionMode, fcsPromotionCap, fcsPromotionsUsed);
     }
 
@@ -1370,7 +1371,7 @@ public class League {
         fullGameLog = settings.fullGameLog();
         neverRetire = settings.neverRetire();
         enableTV = settings.enableTv();
-        expPlayoffs = settings.expandedPlayoffs();
+        playoffFormat = settings.playoffFormat();
         confRealignment = settings.confRealignment();
         advancedRealignment = settings.advancedRealignment();
         enableUnivProRel = settings.universalProRel();
@@ -2026,9 +2027,8 @@ public class League {
             }
         }
 
-        java.util.List<Game> firstRound = new ArrayList<>();
-        java.util.List<Game> quarters = new ArrayList<>();
-        java.util.List<Game> semis = new ArrayList<>();
+        java.util.Map<String, java.util.List<Game>> rounds = new java.util.HashMap<>();
+        for (PlayoffFormat.Round r : playoffFormat.rounds) rounds.put(r.gameName(), new ArrayList<>());
         java.util.List<Game> unnamed = new ArrayList<>();
         java.util.Map<String, Game> byName = new java.util.HashMap<>();
         semiG14 = null;
@@ -2038,10 +2038,11 @@ public class League {
             if (ccgs.contains(g) || g.gameName == null) {
                 continue;
             }
+            if (rounds.containsKey(g.gameName)) {
+                rounds.get(g.gameName).add(g);
+                continue;
+            }
             switch (g.gameName) {
-                case "First Round": firstRound.add(g); break;
-                case "Quarterfinal": quarters.add(g); break;
-                case "Semifinal": semis.add(g); break;
                 case "Semis, 1v4": semiG14 = g; break;
                 case "Semis, 2v3": semiG23 = g; break;
                 case "Championship":
@@ -2054,28 +2055,25 @@ public class League {
             }
         }
 
-        if (playoffTeams.isEmpty() && firstRound.size() == 4) {
-            playoffTeams.addAll(inferPlayoffField(firstRound, quarters));
+        if (playoffTeams.isEmpty() && playoffFormat == PlayoffFormat.TWELVE && rounds.get("First Round").size() == 4) {
+            playoffTeams.addAll(inferPlayoffField(rounds.get("First Round"), rounds.get("Quarterfinal")));
         }
-        cfpGames = new Game[15];
-        if (playoffTeams.size() >= EXPANDED_PLAYOFF_TEAM_COUNT) {
-            int[] firstRoundHomeSeed = {4, 7, 5, 6};
-            for (int i = 0; i < 4; i++) {
-                cfpGames[i] = gameHostedBy(firstRound, playoffTeams.get(firstRoundHomeSeed[i]));
-            }
-            int[] quarterHomeSeed = {3, 0, 2, 1};
-            for (int i = 0; i < 4; i++) {
-                cfpGames[4 + i] = gameHostedBy(quarters, playoffTeams.get(quarterHomeSeed[i]));
-            }
-            // Semifinal 8 is hosted by the winner of quarterfinal 4 (BowlManager.expPlayoffSchdSemi).
-            Game upper = cfpGames[4];
-            for (Game g : semis) {
-                boolean fromUpper = upper != null && (g.homeTeam == upper.homeTeam || g.homeTeam == upper.awayTeam);
-                int slot = fromUpper ? 8 : 9;
-                if (cfpGames[slot] == null) {
-                    cfpGames[slot] = g;
-                } else {
-                    cfpGames[17 - slot] = g;
+        cfpGames = new Game[PLAYOFF_SLOTS];
+        if (playoffTeams.size() >= playoffFormat.teams) {
+            for (int n = 0; n < playoffFormat.rounds.size(); n++) {
+                PlayoffFormat.Round round = playoffFormat.rounds.get(n);
+                java.util.List<Game> games = rounds.get(round.gameName());
+                for (int i = 0; i < round.to() - round.from(); i++) {
+                    if (n == 0) {
+                        cfpGames[i] = gameOf(games, playoffTeams.get(playoffFormat.firstRoundHost(i)));
+                    } else if (n == 1) {
+                        cfpGames[round.from() + i] = gameOf(games, playoffTeams.get(playoffFormat.byeSeeds()[i]));
+                    } else {
+                        // Hosted by the winner of the upper of the two games that feed it.
+                        Game upper = cfpGames[playoffFormat.rounds.get(n - 1).from() + 2 * i];
+                        cfpGames[round.from() + i] = upper == null || !upper.hasPlayed ? null
+                                : gameOf(games, bowlManager.getWinner(upper));
+                    }
                 }
             }
         }
@@ -2095,7 +2093,7 @@ public class League {
             bowlsFound = unnamed.size();
         }
 
-        boolean selectionDone = currentWeek >= SeasonFlowOrder.bowlWeek1(regSeasonWeeks)
+        boolean selectionDone = currentWeek > playoffFormat.selectionWeek(regSeasonWeeks)
                 && currentWeek <= SeasonFlowOrder.firstOffseasonWeek(regSeasonWeeks);
         hasScheduledBowls = state != null && state.scalars().has("bowlsScheduled")
                 ? state.scalars().bool("bowlsScheduled", false)
@@ -2107,9 +2105,9 @@ public class League {
         return idx >= regularSlots;
     }
 
-    private static Game gameHostedBy(java.util.List<Game> games, Team home) {
+    private static Game gameOf(java.util.List<Game> games, Team team) {
         for (Game g : games) {
-            if (g.homeTeam == home) return g;
+            if (g.homeTeam == team || g.awayTeam == team) return g;
         }
         return null;
     }
@@ -2122,7 +2120,7 @@ public class League {
     private java.util.List<Team> inferPlayoffField(java.util.List<Game> firstRound, java.util.List<Game> quarters) {
         java.util.List<Game> fr = new ArrayList<>(firstRound);
         fr.sort(java.util.Comparator.comparingInt(g -> g.homeTeam.getRankTeamPollScore()));
-        Team[] seeds = new Team[EXPANDED_PLAYOFF_TEAM_COUNT];
+        Team[] seeds = new Team[PlayoffFormat.TWELVE.teams];
         // Seeds 5-8 host seeds 12-9 (see BowlManager.scheduleExpPlayoff).
         for (int i = 0; i < 4; i++) {
             seeds[4 + i] = fr.get(i).homeTeam;
@@ -3123,7 +3121,7 @@ public class League {
 
     /** Weekly AP/Coaches ballots with voter noise and a split-No.1 storyline. */
     public void releaseMediaPolls() {
-        if (currentWeek < 1 || currentWeek > SeasonFlowOrder.conferenceChampionshipWeek(regSeasonWeeks)) {
+        if (currentWeek < 1 || currentWeek > playoffFormat.selectionWeek(regSeasonWeeks)) {
             return;
         }
         prevApRanks.clear();
@@ -3254,7 +3252,7 @@ public class League {
     public void playWeek() {
         // Before the games: anything below may rank the teams again, and movement is counted from last week.
         snapshotPollRanks();
-        ensureSeasonWeekListsCapacity(currentWeek + 4);
+        ensureSeasonWeekListsCapacity(currentWeek + 5); // selection posts games up to four weeks ahead
 
         //focus on the best player at a position this year each week
         playerSpotlight();
@@ -3279,43 +3277,28 @@ public class League {
             }
         }
 
-        if (currentWeek == regSeasonWeeks-1) {
-            //bowl week
+        int selectionWeek = playoffFormat.selectionWeek(regSeasonWeeks);
+        if (currentWeek == selectionWeek) {
+            if (!playoffFormat.hasTitleGames()) {
+                for (Conference c : conferences) c.crownFromStandings();
+            }
             for (int i = 0; i < teamList.size(); ++i) {
                 teamList.get(i).updatePollScore();
             }
             Collections.sort(teamList, new CompTeamPoll());
 
-            if (expPlayoffs) {
-                scheduleExpPlayoff();
-            } else {
-                scheduleNormalCFP();
+            if (playoffFormat == PlayoffFormat.FOUR) scheduleNormalCFP();
+            else scheduleExpPlayoff();
+            if (!playoffFormat.hasTitleGames()) {
+                for (Conference c : conferences) c.announceStandingsChampion();
             }
 
             // The regular season is complete: decide every award now, in the engine.
             decideSeasonAwards();
 
-        } else if (currentWeek == regSeasonWeeks) {
-            ensureSeasonAwardsForRead();
-            if (heisman != null && defPOTY != null) {
-                Player off = heisman;
-                Player def = defPOTY;
-                heismanHistory.add(off.position + " " + off.getInitialName() + " [" + off.getYrStr() + "], "
-                        + off.team.getAbbr() + " (" + off.team.getWins() + "-" + off.team.getLosses() + ")>" +
-                        def.position + " " + def.getInitialName() + " [" + def.getYrStr() + "], "
-                        + def.team.getAbbr() + " (" + def.team.getWins() + "-" + def.team.getLosses() + ")");
-            }
-
-            if (expPlayoffs) playExpandedPlayoffFirstRound();
-            else playBowlWeek1();
-
-        } else if (currentWeek == regSeasonWeeks+1) {
-            if (expPlayoffs) playExpandedPlayoffQuarterfinals();
-            else playBowlWeek2();
-
-        } else if (currentWeek == regSeasonWeeks+2) {
-            if (expPlayoffs) playExpandedPlayoffSemifinals();
-            else playBowlWeek3();
+        } else if (currentWeek > selectionWeek && currentWeek < SeasonFlowOrder.nationalChampionshipWeek(regSeasonWeeks)) {
+            if (currentWeek == selectionWeek + 1) fileAwardHistory();
+            bowlManager.playPostseasonWeek();
 
         } else if (currentWeek == regSeasonWeeks+3) {
             ncg.playGame();
@@ -3378,6 +3361,18 @@ public class League {
         currentWeek++;
     }
 
+    /** Adds this season's players of the year to the league's list of past winners. */
+    private void fileAwardHistory() {
+        ensureSeasonAwardsForRead();
+        if (heisman == null || defPOTY == null) return;
+        Player off = heisman;
+        Player def = defPOTY;
+        heismanHistory.add(off.position + " " + off.getInitialName() + " [" + off.getYrStr() + "], "
+                + off.team.getAbbr() + " (" + off.team.getWins() + "-" + off.team.getLosses() + ")>"
+                + def.position + " " + def.getInitialName() + " [" + def.getYrStr() + "], "
+                + def.team.getAbbr() + " (" + def.team.getWins() + "-" + def.team.getLosses() + ")");
+    }
+
     /** Injury rest earned at postseason selection, applied after that week's poll. */
     final java.util.Map<Team, Integer> queuedPostseasonRest = new java.util.LinkedHashMap<>();
 
@@ -3432,7 +3427,7 @@ public class League {
 
     /** Weekly Top-25 release, through the conference-championship week. */
     public void releaseWeeklyPoll() {
-        if (currentWeek < 1 || currentWeek > SeasonFlowOrder.conferenceChampionshipWeek(regSeasonWeeks)) {
+        if (currentWeek < 1 || currentWeek > playoffFormat.selectionWeek(regSeasonWeeks)) {
             return;
         }
         ArrayList<Team> ranked = teamsRankedByPoll();
@@ -3767,7 +3762,7 @@ public class League {
                     teams.get(2).getStrAbbrWL() + "\n" + "4. " + teams.get(3).getStrAbbrWL() + "\n" + "5. " + teams.get(4).getStrAbbrWL() + "\n" + "6. " + teams.get(5).getStrAbbrWL() + "\n" + "7. " +
                     teams.get(6).getStrAbbrWL() + "\n" + "8. " + teams.get(7).getStrAbbrWL() + "\n");
         }
-        if (currentWeek > 8 && currentWeek < regSeasonWeeks-1) {
+        if (currentWeek > 8 && currentWeek < playoffFormat.selectionWeek(regSeasonWeeks)) {
             newsStories.get(currentWeek + 1).add("Committee Updates Rankings>The College Football Playoff Committee has updated their Playoff Rankings. The order looks like this: \n\n" + "1. " + teams.get(0).getStrAbbrWL() +
                     "\n" + "2. " + teams.get(1).getStrAbbrWL() + "\n" + "3. " + teams.get(2).getStrAbbrWL() + "\n" + "4. " + teams.get(3).getStrAbbrWL() + "\n" + "5. " + teams.get(4).getStrAbbrWL() + "\n" + "6. " +
                     teams.get(5).getStrAbbrWL() + "\n" + "7. " + teams.get(6).getStrAbbrWL() + "\n" + "8. " + teams.get(7).getStrAbbrWL() + "\n");
@@ -3778,7 +3773,7 @@ public class League {
     /** True once this season's awards have been decided by {@link #decideSeasonAwards()}. */
     public boolean seasonAwardsDecided;
 
-    private static final String AWARDS_NOT_YET = "Season awards are announced after the conference championship games.";
+    private static final String AWARDS_NOT_YET = "Season awards are announced once the playoff field is set.";
 
     /**
      * Decides every end-of-regular-season award once: Player, Defensive and
@@ -3824,10 +3819,6 @@ public class League {
         return linemanPOTYDecided && linemanPOTYWinnerStrFull != null ? linemanPOTYWinnerStrFull : AWARDS_NOT_YET;
     }
 
-    public void getExpPlayoffTeams() {
-        bowlManager.getExpPlayoffTeams();
-    }
-
     public ArrayList<Team> getExpandedPlayoffAutoBids(ArrayList<Team> qualifiedTeams) {
         return bowlManager.getExpandedPlayoffAutoBids(qualifiedTeams);
     }
@@ -3836,36 +3827,8 @@ public class League {
         bowlManager.scheduleExpPlayoff();
     }
 
-    public void expPlayoffSchdQT() {
-        bowlManager.expPlayoffSchdQT();
-    }
-
-    public void expPlayoffSchdSemi() {
-        bowlManager.expPlayoffSchdSemi();
-    }
-
-    public void expPlayoffSchFinals() {
-        bowlManager.expPlayoffSchFinals();
-    }
-
-    public void playExpandedPlayoffFirstRound() {
-        bowlManager.playExpandedPlayoffFirstRound();
-    }
-
-    public void playExpandedPlayoffQuarterfinals() {
-        bowlManager.playExpandedPlayoffQuarterfinals();
-    }
-
-    public void playExpandedPlayoffSemifinals() {
-        bowlManager.playExpandedPlayoffSemifinals();
-    }
-
     public Team getWinner(Game game) {
         return bowlManager.getWinner(game);
-    }
-
-    public void playPlayoff(Game g) {
-        bowlManager.playPlayoff(g);
     }
 
     public ArrayList<Team> getQualifiedTeams() {
@@ -4914,6 +4877,11 @@ Then conferences can see if they want to add them to their list if the teams mee
             }
         }
         for (int i = 1; i < confSize; ++i) {
+            if (conferences.get(i).getChampionshipGame() == null) {
+                // No title game this season: the top two in the standings go up.
+                promotedTeams.addAll(conferences.get(i).confTeams.subList(0, 2));
+                continue;
+            }
             for (int t = 0; t < conferences.get(i).confTeams.size(); t++) {
                 if (conferences.get(i).confTeams.get(t).getGameSchedule().size() > 12 && conferences.get(i).confTeams.get(t).getGameSchedule().get(12).gameName.contains("CCG"))
                     promotedTeams.add(conferences.get(i).confTeams.get(t));
@@ -5168,7 +5136,7 @@ Then conferences can see if they want to add them to their list if the teams mee
     //////////////////////////////////////////////////////////////////////////////////////////////////////
 
     /** Upper bound on poll re-ranking passes per update (see setTeamRanks). */
-    static final int POLL_RANK_MAX_PASSES = 4;
+    static final int POLL_RANK_MAX_PASSES = 12;
 
     /**
      * Updates poll scores for each team and updates their ranking.
@@ -5183,6 +5151,8 @@ Then conferences can see if they want to add them to their list if the teams mee
         // those from this week's results before ranking the poll (they used to
         // be refreshed afterwards, so each poll lagged one update behind and
         // the order shifted again at the end of selection week).
+        // Start from one fixed order, so schools level on a stat rank the same way every time.
+        teamList.sort(java.util.Comparator.comparing(Team::getName));
         Collections.sort(teamList, new CompTeamPPG());
         for (int t = 0; t < teamList.size(); ++t) {
             teamList.get(t).setRankTeamPoints(t + 1);
@@ -5198,6 +5168,26 @@ Then conferences can see if they want to add them to their list if the teams mee
         Collections.sort(teamList, new CompTeamOYPG());
         for (int t = 0; t < teamList.size(); ++t) {
             teamList.get(t).setRankTeamOppYards(t + 1);
+        }
+
+        // The poll reads the talent and prestige ranks too, after this week's injuries.
+        for (Team team : teamList) {
+            team.setTeamOffTalent(team.getOffTalent());
+            team.setTeamDefTalent(team.getDefTalent());
+        }
+        Collections.sort(teamList, new CompTeamOffTalent());
+        for (int t = 0; t < teamList.size(); ++t) {
+            teamList.get(t).setRankTeamOffTalent(t + 1);
+        }
+
+        Collections.sort(teamList, new CompTeamDefTalent());
+        for (int t = 0; t < teamList.size(); ++t) {
+            teamList.get(t).setRankTeamDefTalent(t + 1);
+        }
+
+        Collections.sort(teamList, new CompTeamPrestige());
+        for (int t = 0; t < teamList.size(); ++t) {
+            teamList.get(t).setRankTeamPrestige(t + 1);
         }
 
         for (int pass = 0; pass < POLL_RANK_MAX_PASSES; pass++) {
@@ -5259,21 +5249,6 @@ Then conferences can see if they want to add them to their list if the teams mee
         Collections.sort(teamList, new CompTeamTODiff());
         for (int t = 0; t < teamList.size(); ++t) {
             teamList.get(t).setRankTeamTODiff(t + 1);
-        }
-
-        Collections.sort(teamList, new CompTeamOffTalent());
-        for (int t = 0; t < teamList.size(); ++t) {
-            teamList.get(t).setRankTeamOffTalent(t + 1);
-        }
-
-        Collections.sort(teamList, new CompTeamDefTalent());
-        for (int t = 0; t < teamList.size(); ++t) {
-            teamList.get(t).setRankTeamDefTalent(t + 1);
-        }
-
-        Collections.sort(teamList, new CompTeamPrestige());
-        for (int t = 0; t < teamList.size(); ++t) {
-            teamList.get(t).setRankTeamPrestige(t + 1);
         }
 
         Collections.sort(teamList, new CompTeamDisciplineScore());
@@ -5712,7 +5687,7 @@ Then conferences can see if they want to add them to their list if the teams mee
         allAmericans2 = new ArrayList<>();
         allFreshman = new ArrayList<>();
         playoffTeams = new ArrayList<>();
-        cfpGames = new Game[15];
+        cfpGames = new Game[PLAYOFF_SLOTS];
         // Last season's postseason games: Bowl Watch and the postseason summary read
         // these arrays, and stale played bowls used to show until new ones replaced them.
         bowlGames = new Game[bowlGames != null ? bowlGames.length : 0];
@@ -5740,6 +5715,7 @@ Then conferences can see if they want to add them to their list if the teams mee
 
         // Reset per-team season state and conference schedule bookkeeping
         for (Conference c : conferences) {
+            c.restoreChampionshipGame(null); // last season's
             c.oocWeeks.clear();
             c.resetSeasonAwards();
         }

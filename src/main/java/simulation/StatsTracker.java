@@ -429,6 +429,15 @@ public class StatsTracker {
         if ("QTL".equals(team.qtFinalWL)) {
             team.teamPollScore += 50;
         }
+        if ("SRW".equals(team.sweet16)) {
+            team.teamPollScore += 75;
+        }
+        if ("SRL".equals(team.sweet16)) {
+            team.teamPollScore += 40;
+        }
+        if (team.league.bowlManager != null && team.league.bowlManager.isRestingSeed(team)) {
+            team.teamPollScore += 50; // level with the first-round winners, so the order of the seeds holds
+        }
         if ("S16W".equals(team.sweet16) || "FRW".equals(team.sweet16)) {
             team.teamPollScore += 50;
         }
