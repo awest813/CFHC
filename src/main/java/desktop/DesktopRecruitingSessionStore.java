@@ -1,15 +1,18 @@
 package desktop;
 
 import recruiting.RecruitingSessionData;
+import simulation.IoStreams;
 import simulation.League;
 import simulation.LeagueSaveStorage;
 import simulation.PlatformLog;
 import simulation.SimulationFacade;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 
 /**
  * The open recruiting board on signing day. Its progress is kept in a file beside the league save
@@ -35,8 +38,11 @@ final class DesktopRecruitingSessionStore {
         session = SimulationFacade.prepareRecruitingSession(league.userTeam);
         File file = leagueSave == null ? null : progressFile(leagueSave);
         if (file != null && file.isFile()) {
-            try {
-                session.restoreProgress(Files.readString(file.toPath(), StandardCharsets.UTF_8));
+            // java.nio.file would fail Android's lint, which checks this file too.
+            try (InputStream in = new FileInputStream(file)) {
+                ByteArrayOutputStream text = new ByteArrayOutputStream();
+                IoStreams.copy(in, text);
+                session.restoreProgress(new String(text.toByteArray(), StandardCharsets.UTF_8));
             } catch (IOException ex) {
                 PlatformLog.w(TAG, "Could not read recruiting progress: " + ex.getMessage());
             }
