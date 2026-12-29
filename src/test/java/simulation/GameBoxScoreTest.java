@@ -27,23 +27,6 @@ public class GameBoxScoreTest {
     }
 
     @Test
-    public void boxScore_invariant_scoresMatchStatSummary() {
-        Game g = new Game(homeTeam, awayTeam, "Box Score Test");
-        g.playGame();
-
-        String[] summary = g.getGameSummaryStr();
-        assertNotNull("Summary should not be null", summary);
-        assertEquals("Summary should have 19 parts", 19, summary.length);
-
-        String centerCol = summary[1];
-        assertTrue("Center column should contain away score: " + g.awayScore,
-                centerCol.contains(String.valueOf(g.awayScore)));
-        String rightCol = summary[2];
-        assertTrue("Right column should contain home score: " + g.homeScore,
-                rightCol.contains(String.valueOf(g.homeScore)));
-    }
-
-    @Test
     public void boxScore_passAndRushYardsSumToTotalYards() {
         Game g = new Game(homeTeam, awayTeam, "Yardage Test");
         g.playGame();
@@ -181,30 +164,6 @@ public class GameBoxScoreTest {
             assertTrue("OT scores cannot exceed final scores",
                     homeOT <= g.homeScore && awayOT <= g.awayScore);
         }
-    }
-
-    @Test
-    public void boxScore_getGameSummaryStrV2_returnsValidStructure() {
-        Game g = new Game(homeTeam, awayTeam, "V2 Summary Test");
-        g.playGame();
-
-        String[] v2 = g.getGameSummaryStrV2();
-        assertNotNull("V2 summary should not be null", v2);
-        assertEquals("V2 summary should have 19 parts", 19, v2.length);
-    }
-
-    @Test
-    public void boxScore_scoutStr_containsTeamInfo() {
-        Game g = new Game(homeTeam, awayTeam, "Scout Test");
-        g.playGame();
-
-        String[] scout = g.getGameScoutStr();
-        assertNotNull("Scout should not be null", scout);
-        assertEquals("Scout should have 4 parts", 4, scout.length);
-        assertNotNull("Scout label should not be null", scout[0]);
-        assertTrue("Scout label should mention ranking or record",
-                scout[0].contains("Ranking") || scout[0].contains("Record")
-                        || scout[0].contains("HC") || scout[0].contains("PPG"));
     }
 
     @Test

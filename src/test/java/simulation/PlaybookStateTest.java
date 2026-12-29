@@ -170,7 +170,7 @@ public class PlaybookStateTest {
         assertEquals(Team.SchemeFit.NEITHER, t.schemeFit(true, 3));
         assertEquals(Team.SchemeFit.COORDINATOR, t.schemeFit(false, 3));
         assertTrue(t.schemeFitNote(false, 3).contains("DC's scheme and your head coach's"));
-        assertTrue(t.schemeFitNote(true, 3).contains("Your OC runs Power Spread"));
+        assertTrue(t.schemeFitNote(true, 3).contains("New to you and your OC"));
 
         t.getQB(0).ratAttr4 = 60;
         assertTrue(t.schemeFitNote(true, 4).contains("starter's speed is 60"));

@@ -37,7 +37,7 @@ import simulation.TransferPortal;
 import static org.junit.Assert.*;
 
 /**
- * Screenshot gallery of the dialogs a season raises on its own (week digest,
+ * Screenshot gallery of the dialogs a season raises on its own (week review,
  * midseason report, season summary, contracts, job offers, transfers, …) plus
  * the box score and scouting dialogs, the preseason redshirt dialog and the
  * new-game setup flow. Each distinct dialog is captured once (first time its
@@ -249,7 +249,7 @@ public class DialogGalleryTest {
     }
 
     private static String titleOf(View root) {
-        int[] ids = {androidx.appcompat.R.id.alertTitle, R.id.digestTitle, R.id.textSimpleDialogShellTitle,
+        int[] ids = {androidx.appcompat.R.id.alertTitle, R.id.textSimpleDialogShellTitle,
                 R.id.textDialogShellTitle};
         for (int id : ids) {
             View v = root.findViewById(id);

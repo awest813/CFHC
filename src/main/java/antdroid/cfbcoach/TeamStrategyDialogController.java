@@ -1,107 +1,41 @@
 package antdroid.cfbcoach;
 
-import androidx.appcompat.app.AlertDialog;
-import android.content.DialogInterface;
-import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
-import android.widget.Spinner;
-import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 
-import simulation.PlaybookDefense;
-import simulation.PlaybookOffense;
+import simulation.SchemeRoom;
 import simulation.Team;
+import ui.LineList;
 
+/** The scheme room ({@link SchemeRoom}): every offense and defense, and a button to run it. */
 final class TeamStrategyDialogController {
+
     private TeamStrategyDialogController() {
     }
 
-    static void show(MainActivity activity, Team userTeam) {
-        AlertDialog.Builder builder = Dialogs.builder(activity);
-        builder.setTitle("Team Schemes")
-                .setPositiveButton(R.string.action_ok, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        // Dismiss handled by the dialog button.
-                    }
-                })
-                .setView(activity.getLayoutInflater().inflate(R.layout.team_strategy_dialog, null, false));
-        AlertDialog dialog = builder.create();
-        dialog.setCancelable(false);
-        PlatformUiHelper.showImmersive(dialog);
-
-        final PlaybookOffense[] tsOff = userTeam.getPlaybookOff();
-        final PlaybookDefense[] tsDef = userTeam.getPlaybookDef();
-
-        String[] stratOffSelection = new String[tsOff.length];
-        for (int i = 0; i < tsOff.length; ++i) {
-            stratOffSelection[i] = tsOff[i].getStratName();
-        }
-
-        String[] stratDefSelection = new String[tsDef.length];
-        for (int i = 0; i < tsDef.length; ++i) {
-            stratDefSelection[i] = tsDef[i].getStratName();
-        }
-
-        final TextView offStratDescription = dialog.findViewById(R.id.textOffenseStrategy);
-        final TextView defStratDescription = dialog.findViewById(R.id.textDefenseStrategy);
-
-        Spinner stratOffSelectionSpinner = dialog.findViewById(R.id.spinnerOffenseStrategy);
-        PlatformUiHelper.avoidSpinnerDropdownFocus(stratOffSelectionSpinner);
-        ArrayAdapter<String> stratOffSpinnerAdapter = new ArrayAdapter<>(activity,
-                android.R.layout.simple_spinner_item, stratOffSelection);
-        stratOffSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        stratOffSelectionSpinner.setAdapter(stratOffSpinnerAdapter);
-        stratOffSelectionSpinner.setSelection(userTeam.getPlaybookOffNum());
-        stratOffSelectionSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                offStratDescription.setText(fitText(activity, userTeam, tsOff[position].getStratDescription(), true, position));
-                userTeam.setPlaybookOffNum(position);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-                // No-op.
-            }
-        });
-
-        Spinner stratDefSelectionSpinner = dialog.findViewById(R.id.spinnerDefenseStrategy);
-        PlatformUiHelper.avoidSpinnerDropdownFocus(stratDefSelectionSpinner);
-        ArrayAdapter<String> stratDefSpinnerAdapter = new ArrayAdapter<>(activity,
-                android.R.layout.simple_spinner_item, stratDefSelection);
-        stratDefSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        stratDefSelectionSpinner.setAdapter(stratDefSpinnerAdapter);
-        stratDefSelectionSpinner.setSelection(userTeam.getPlaybookDefNum());
-        stratDefSelectionSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                defStratDescription.setText(fitText(activity, userTeam, tsDef[position].getStratDescription(), false, position));
-                userTeam.setPlaybookDefNum(position);
-            }
-
-            @Override
-            public void onNothingSelected(AdapterView<?> parent) {
-                // No-op.
-            }
-        });
+    static void show(MainActivity activity, Team team) {
+        new LinesDialog(activity, activity.getString(R.string.scheme_title))
+                .page(activity.getString(R.string.scheme_offense), () -> lines(activity, team, true))
+                .page(activity.getString(R.string.scheme_defense), () -> lines(activity, team, false))
+                .onClose(activity::refreshHomePage)
+                .show();
     }
 
-    /** Description, then the scheme-fit note coloured by its tone (desktop parity). */
-    private static CharSequence fitText(MainActivity activity, simulation.Team team, String description,
-                                        boolean offense, int index) {
-        String note = team.schemeFitNote(offense, index);
-        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(description).append("\n\n");
-        int start = sb.length();
-        sb.append(note);
-        int color = switch (team.schemeFitTone(offense, index)) {
-            case GOOD -> R.color.cf_positive;
-            case CAUTION -> R.color.cf_warning;
-            case BAD -> R.color.cf_negative;
-            case NEUTRAL -> R.color.cf_text_secondary;
-        };
-        sb.setSpan(new android.text.style.ForegroundColorSpan(androidx.core.content.ContextCompat.getColor(activity, color)),
-                start, sb.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        return sb;
+    private static List<LineList.Line> lines(MainActivity activity, Team team, boolean offense) {
+        SchemeRoom room = new SchemeRoom(team);
+        List<LineList.Line> out = new ArrayList<>();
+        out.add(LineList.Line.note(room.against(offense)));
+        for (SchemeRoom.Option o : room.options(offense)) {
+            StringBuilder detail = new StringBuilder(o.plan()).append('\n');
+            for (int i = 0; i < o.traits().size(); i++) {
+                String trait = o.traits().get(i).text();
+                detail.append(i == 0 ? trait : ", " + trait.substring(0, 1).toLowerCase(Locale.ROOT) + trait.substring(1));
+            }
+            detail.append(".\n").append(o.staff());
+            LineList.Line line = new LineList.Line("", o.name(), detail.toString(), o.worthText(), o.current(), false, null);
+            out.add(o.current() ? line : line.withButton(activity.getString(R.string.scheme_run), () -> room.choose(offense, o.index())));
+        }
+        return out;
     }
 }

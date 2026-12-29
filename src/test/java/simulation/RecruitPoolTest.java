@@ -312,7 +312,8 @@ public class RecruitPoolTest {
         s.recruitPlayer(other);
         assertEquals("the user waited: he signed with his rival", rival, s.committedTo(target));
         assertTrue(s.lastDecisions().contains(target));
-        assertTrue(new RecruitingBoard(s).lostNotice().contains(target.name()));
+        String notice = new RecruitingBoard(s).lostNotice();
+        assertTrue(notice, notice.contains(target.name()) || notice.matches(".* and \\d+ more signed elsewhere\\.")); // it names three
 
         l.applyRecruitingSignings(s.buildRecruitsSaveData());
         assertTrue("on his rival's roster", onRosterByKey(l.findTeam(rival), RecruitPool.keyOf(target.raw())));

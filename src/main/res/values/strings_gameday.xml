@@ -1,40 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gameday Plan: coaching choices made before kickoff and applied at the
-     pregame, halftime and fourth-quarter checkpoints of every user game. -->
+<!-- Matchday: the gameday plan, the scheme room, box score, scouting report and week review. -->
 <resources>
     <string name="menu_gameday_plan">Gameday Plan</string>
-    <string name="gameday_pill">GAMEDAY PLAN</string>
-    <string name="gameday_current">Current</string>
-    <string name="gameday_staff">Let the staff decide</string>
-    <string name="gameday_saved">Gameday plan saved. It applies to every game you play.</string>
-    <string name="gameday_saved_off">Gameday plan cleared. Your staff makes every call.</string>
+    <string name="gameday_subtitle">These calls apply to every game you play. In a tie the staff decides.</string>
+    <string name="gameday_choose">Choose</string>
+    <string name="gameday_staff">The staff decides</string>
 
-    <string name="gameday_fourth_title">Fourth downs</string>
-    <string name="gameday_fourth_subtitle">How often should your offense go for it on fourth down, all game long?</string>
-    <string name="gameday_fourth_aggressive">Aggressive</string>
-    <string name="gameday_fourth_aggressive_body">Go for it more often in reachable spots.</string>
-    <string name="gameday_fourth_staff_body">Your coordinators use their usual fourth-down calls.</string>
-    <string name="gameday_fourth_cautious">Cautious</string>
-    <string name="gameday_fourth_cautious_body">Punt and kick more; take fewer gambles.</string>
+    <string name="gameday_fourth_title">Fourth downs, all game</string>
+    <string name="gameday_fourth_staff_body">Go for it when the odds favor it.</string>
+    <string name="gameday_fourth_aggressive">Go for it more</string>
+    <string name="gameday_fourth_aggressive_body">Gamble in more spots.</string>
+    <string name="gameday_fourth_cautious">Go for it less</string>
+    <string name="gameday_fourth_cautious_body">Punt and kick more often.</string>
 
-    <string name="gameday_half_trailing_title">Trailing at halftime</string>
-    <string name="gameday_half_leading_title">Leading at halftime</string>
-    <string name="gameday_half_subtitle">Your locker-room message for the second half. A tie leaves it to the staff.</string>
+    <string name="gameday_half_trailing_title">Second half, when you trail</string>
+    <string name="gameday_half_leading_title">Second half, when you lead</string>
+    <string name="gameday_half_staff_body">Keep to the game plan.</string>
     <string name="gameday_half_attack">Attack</string>
-    <string name="gameday_half_attack_body">Push the pace and take shots downfield.</string>
-    <string name="gameday_half_control">Ball control</string>
-    <string name="gameday_half_control_body">Run the ball, protect it and shorten the game.</string>
-    <string name="gameday_half_staff_body">The staff reads the game and adjusts.</string>
+    <string name="gameday_half_attack_body">More passes and deep shots, no huddle, more interceptions.</string>
+    <string name="gameday_half_control">Control the ball</string>
+    <string name="gameday_half_control_body">More runs, a slower clock, fewer turnovers.</string>
 
-    <string name="gameday_crunch_trailing_title">Trailing in the fourth quarter</string>
-    <string name="gameday_crunch_leading_title">Leading in the fourth quarter</string>
-    <string name="gameday_crunch_subtitle">Your fourth-down call once the final quarter starts.</string>
+    <string name="gameday_crunch_trailing_title">Fourth downs in the fourth quarter, when you trail</string>
+    <string name="gameday_crunch_leading_title">Fourth downs in the fourth quarter, when you lead</string>
+    <string name="gameday_crunch_staff_body">By score, distance and clock.</string>
     <string name="gameday_crunch_go">Go for it</string>
-    <string name="gameday_crunch_go_trailing_body">Keep drives alive; you need points.</string>
-    <string name="gameday_crunch_go_leading_body">Put the game away instead of handing the ball back.</string>
+    <string name="gameday_crunch_go_body">Every fourth down.</string>
     <string name="gameday_crunch_fg">Kick field goals</string>
-    <string name="gameday_crunch_fg_body">Take the points when they are in range.</string>
-    <string name="gameday_crunch_punt">Play it safe</string>
-    <string name="gameday_crunch_punt_body">Punt and pin them deep; make them drive the field.</string>
-    <string name="gameday_crunch_staff_body">The staff makes each fourth-down call.</string>
+    <string name="gameday_crunch_fg_body">Take the points past midfield.</string>
+    <string name="gameday_crunch_punt">Punt</string>
+    <string name="gameday_crunch_punt_body">Pin them deep from your side of the field.</string>
+
+    <string name="scheme_title">Schemes</string>
+    <string name="scheme_offense">Offense</string>
+    <string name="scheme_defense">Defense</string>
+    <string name="scheme_run">Run it</string>
+
+    <string name="box_summary">Summary</string>
+    <string name="box_stats">%1$s player stats</string>
+    <string name="box_plays">Play by play</string>
+    <string name="box_scoring">Scoring</string>
+    <string name="box_team_stats">Team stats</string>
+    <string name="box_leaders">Leaders</string>
+    <string name="box_no_log">The play-by-play of this game was not kept.</string>
+
+    <string name="scout_staff">What your staff sees</string>
+    <string name="scout_compare">Side by side</string>
+    <string name="scout_injuries">%1$s injuries</string>
+
+    <string name="review_continue">Continue</string>
+    <string name="review_box_score">Box score</string>
+    <string name="review_next">Next game</string>
+    <string name="review_headlines">Headlines</string>
+    <string name="review_injuries">Injuries</string>
+    <string name="review_poll">Top 10</string>
+    <string name="review_record">Record</string>
+    <string name="review_move">Move</string>
+    <string name="review_new">New</string>
 </resources>

@@ -38,7 +38,7 @@ import java.util.prefs.Preferences;
  */
 public final class DesktopTheme {
 
-    private static final String PREF_NODE = "cfhc/desktop";
+    static final String PREF_NODE = "cfhc/desktop";
     private static final String KEY_DARK = "dark_mode";
     private static final String KEY_HIGH_CONTRAST = "high_contrast";
 

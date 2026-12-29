@@ -1575,8 +1575,9 @@ public class League {
                 bye.setRankTeamPollScore(teamList.size());
                 g = new Game(home, bye, "BYE WEEK");
             } else {
-                away = byName.get(gr.awayName());
-                Team saved = away == null ? savedFcs.get(gr.slot()) : null;
+                // The saved opponent first: a school that moved up since then has its old name in the league too.
+                Team saved = savedFcs.get(gr.slot());
+                away = saved == null ? byName.get(gr.awayName()) : null;
                 Team opponent = away != null ? away
                         : saved != null ? saved
                         : new Team(gr.awayName(), "FCS", "FCS Division", (int) (SimRandom.nextDouble() * 40), "FCS1", 0, this, false);
@@ -1792,12 +1793,12 @@ public class League {
                 walk.addAll(cr.teams());
             }
             walk.addAll(state.fcsTeams());
-            boolean baselinesMissing = false;
+            boolean anyBaseline = false;
             for (Team t : teamList) {
-                baselinesMissing |= !t.hasSeasonBaseline();
+                anyBaseline |= t.hasSeasonBaseline();
             }
-            if (baselinesMissing) {
-                restoreSeasonBaselines(); // a damaged save; a complete one never lacks them
+            if (!anyBaseline) {
+                restoreSeasonBaselines(); // a damaged save; otherwise only a school promoted this offseason lacks one
             }
             codec.applyTeams(walk);
             codec.applyLeague();
@@ -3298,6 +3299,8 @@ public class League {
 
     //Simulates Each Game Week
     public void playWeek() {
+        // Before the games: anything below may rank the teams again, and movement is counted from last week.
+        snapshotPollRanks();
         ensureSeasonWeekListsCapacity(currentWeek + 4);
 
         //focus on the best player at a position this year each week
@@ -3411,7 +3414,6 @@ public class League {
 
         coachingHotSeat();
 
-        snapshotPollRanks();
         setTeamRanks();
         releaseWeeklyPoll();
         applyQueuedPostseasonRest();
@@ -3511,19 +3513,10 @@ public class League {
     }
 
     /**
-     * The user team's game played in the given week, or null. Regular weeks map
-     * to schedule slots ({@code schedule[week - 1]}, mirroring Conference.playWeek);
-     * postseason games are appended, so the newest played slot wins there.
+     * The user's schedule entry for a week, a bye included, or null. Regular weeks map to slots
+     * ({@code schedule[week - 1]}); postseason games are appended, so there the newest wins.
      */
-    public Game findPlayedUserGame(int week) {
-        Game g = userGameForWeek(week);
-        if (g != null && g.hasPlayed && !g.isByeWeek()) {
-            return g;
-        }
-        return null;
-    }
-
-    private Game userGameForWeek(int week) {
+    Game userGameForWeek(int week) {
         if (userTeam == null || week < 1) {
             return null;
         }
@@ -3544,99 +3537,6 @@ public class League {
             }
         }
         return null;
-    }
-
-    /**
-     * Week-in-review digest: user result, top-10 (+ user) with poll movement,
-     * this week's headlines, user injury report, and the next matchup. Built as
-     * plain data so either shell (or a headless host) can render it.
-     */
-    public String buildWeekDigest(int weekPlayed) {
-        if (weekPlayed < 1 || weekPlayed > regSeasonWeeks + 3) {
-            return "";
-        }
-        StringBuilder sb = new StringBuilder();
-        sb.append("Week ").append(weekPlayed).append(" In Review\n\n");
-
-        Game ug = findPlayedUserGame(weekPlayed);
-        if (ug != null) {
-            boolean home = ug.homeTeam == userTeam;
-            int us = home ? ug.homeScore : ug.awayScore;
-            int them = home ? ug.awayScore : ug.homeScore;
-            String res = us > them ? "W" : (us < them ? "L" : "T");
-            sb.append("Your Result: ").append(res).append(" ").append(us).append("-").append(them)
-                    .append(home ? " vs " : " at ")
-                    .append(home ? ug.awayTeam.getName() : ug.homeTeam.getName())
-                    .append("  (").append(ug.gameName).append(")\n\n");
-        } else if (userTeam != null) {
-            Game bye = userGameForWeek(weekPlayed);
-            if (bye != null && bye.isByeWeek()) {
-                sb.append("Your Result: BYE WEEK\n\n");
-            }
-        }
-
-        ArrayList<Team> ranked = teamsRankedByPoll();
-        if (!ranked.isEmpty() && ranked.get(0).getRankTeamPollScore() > 0) {
-            int userRank = userTeam != null ? userTeam.getRankTeamPollScore() : 0;
-            sb.append("Top 10\n");
-            int lines = 0;
-            for (Team t : ranked) {
-                int r = t.getRankTeamPollScore();
-                if (r <= 0 || (r > 10 && r != userRank)) continue;
-                sb.append(r).append(". ").append(t.getName()).append(" (")
-                        .append(t.getWins()).append("-").append(t.getLosses()).append(")")
-                        .append(pollMovementStr(t)).append("\n");
-                if (++lines >= 11) break;
-            }
-            sb.append("\n");
-        }
-
-        if (!newsHeadlines.isEmpty()) {
-            sb.append("Headlines\n");
-            for (int i = 0; i < Math.min(5, newsHeadlines.size()); i++) {
-                sb.append("- ").append(newsHeadlines.get(i)).append("\n");
-            }
-            sb.append("\n");
-        }
-
-        if (userTeam != null) {
-            ArrayList<String> injuries = new ArrayList<>();
-            for (positions.Player p : new InjuryReportView(userTeam).players()) {
-                injuries.add(p.position + " " + p.name + ": " + p.injury.getDescription() + " ("
-                        + PlayerStatusCopy.injuryWeeks(p.injury) + ")"
-                        + (Injuries.isPlayingHurt(p) ? ", playing hurt" : Injuries.canPlayHurt(p) ? ", can play hurt" : ""));
-            }
-            if (!injuries.isEmpty()) {
-                sb.append("Injury Report\n");
-                for (int i = 0; i < Math.min(3, injuries.size()); i++) {
-                    sb.append("- ").append(injuries.get(i)).append("\n");
-                }
-                if (injuries.size() > 3) {
-                    sb.append("- and ").append(injuries.size() - 3).append(" more\n");
-                }
-                sb.append("\n");
-            }
-
-            // Next regular-season matchup (postseason pairings are announced in the news).
-            Game next = null;
-            if (weekPlayed + 1 < regSeasonWeeks - 1 && userTeam != null) {
-                List<Game> sched = userTeam.getGameSchedule();
-                int idx = weekPlayed;
-                if (sched != null && idx >= 0 && idx < sched.size()) {
-                    next = sched.get(idx);
-                }
-            }
-            if (next != null && !next.isByeWeek() && !next.hasPlayed) {
-                boolean home = next.homeTeam == userTeam;
-                Team opp = home ? next.awayTeam : next.homeTeam;
-                sb.append("Next Up: ").append(home ? "vs " : "at ").append(opp.getName());
-                if (next.gameName != null && !next.gameName.isEmpty() && !"Game".equals(next.gameName)) {
-                    sb.append("  (").append(next.gameName).append(")");
-                }
-                sb.append("\n");
-            }
-        }
-        return sb.toString().trim();
     }
 
     /**

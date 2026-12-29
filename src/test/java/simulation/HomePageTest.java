@@ -70,6 +70,23 @@ public class HomePageTest {
     }
 
     @Test
+    public void aSchemeTheNextOpponentHandles_isFlaggedUntilTheBetterOneRuns() {
+        league.currentWeek = 5;
+        SchemeRoom room = new SchemeRoom(user);
+        int worst = 0;
+        for (SchemeRoom.Option o : room.options(true)) {
+            if (o.worth() < room.options(true).get(worst).worth()) worst = o.index();
+        }
+        room.choose(false, room.better(false) != null ? room.better(false).index() : user.getPlaybookDefNum());
+        room.choose(true, worst);
+        CoachAgenda.Item item = find(CoachAgenda.Target.SCHEMES);
+        assertEquals("Look at your offensive scheme", item.title());
+        assertTrue(item.detail(), item.detail().matches(room.better(true).name() + " is worth \\d+\\.\\d pts more against .+\\."));
+        room.choose(true, room.better(true).index());
+        assertNull(find(CoachAgenda.Target.SCHEMES));
+    }
+
+    @Test
     public void readingIt_leavesTheRandomSequenceAlone() {
         SimRandom.bind(99);
         double expected = SimRandom.nextDouble();

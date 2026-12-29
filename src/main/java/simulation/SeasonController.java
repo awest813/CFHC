@@ -90,8 +90,9 @@ public final class SeasonController {
             result.needsDialog(SeasonAdvanceResult.DialogType.MIDSEASON_SUMMARY, null);
         }
 
-        result.weekDigest(league.buildWeekDigest(weekBefore));
-        result.audioEvent(weekAudioEvent(weekBefore, justPlayed(userUnplayed)));
+        Game played = justPlayed(userUnplayed);
+        result.weekReview(WeekReview.of(league, weekBefore, played));
+        result.audioEvent(weekAudioEvent(weekBefore, played));
         updateInSeasonStatus(result);
     }
 

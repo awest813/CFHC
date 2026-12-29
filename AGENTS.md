@@ -63,6 +63,11 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
 - Scores and season review: `simulation.GameBoard` groups the scoreboard and postseason, `simulation.SeasonReview` is built
   once at the summary step (`League.getSeasonReview()`); both shells only draw them. Week w's scores and news are filed on
   page w + 1 of `weeklyScores` / `newsStories`; name pages with `SeasonPresentation.getWeekPageName`.
+- Matchday: `simulation.SchemeMatchup` prices one book against another (`SchemeRoom` is the scheme page over it), `MatchupView`
+  is the scouting report, `BoxScoreView` the box score and play-by-play, `WeekReview` the page after a week
+  (`SeasonAdvanceResult.getWeekReview()`). Desktop draws them with `MatchCards`. Coaching choices are a `GameCoachPlan`: desktop
+  asks during games ("Coach Games Live"), Android keeps a standing `GamedayPlan`. An opponent saved from a lower division
+  can share its name with a school promoted since, so match saved opponents by slot before looking them up by name.
 - History and awards: `simulation.RecordBook` arranges records (`RecordTable`), past seasons, leaders and the Hall of Fame;
   `AwardsView` is the awards page over `LeagueAwards`. `League.getYear()` moves on at the summary step, so date anything about
   the season just played with `League.lastSeason()`. Rename a school with `League.renameTeam`. Android lists of this kind are

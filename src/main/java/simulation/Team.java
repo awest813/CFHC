@@ -4266,7 +4266,9 @@ public class Team {
     public SchemeFit schemeFit(boolean offense, int index) {
         staff.Staff coordinator = offense ? OC : DC;
         if (coordinator == null) return SchemeFit.NO_COORDINATOR;
-        if (index == (offense ? coordinator.offStrat : coordinator.defStrat)) return SchemeFit.COORDINATOR;
+        // An option coordinator goes to his fallback book when the quarterback cannot run.
+        if (index == (offense ? coordinator.offStrat : coordinator.defStrat)
+                || index == (offense ? getCPUOffense() : getCPUDefense())) return SchemeFit.COORDINATOR;
         if (HC != null && index == (offense ? HC.offStrat : HC.defStrat)) return SchemeFit.HEAD_COACH_ONLY;
         return SchemeFit.NEITHER;
     }
@@ -4297,22 +4299,17 @@ public class Team {
         String note;
         switch (schemeFit(offense, index)) {
             case NO_COORDINATOR -> note = "No " + role + " on staff";
-            case COORDINATOR -> note = "\u2713 Your " + role + "'s scheme"
-                    + (HC != null && index == (offense ? HC.offStrat : HC.defStrat) ? " and your head coach's" : "");
-            case HEAD_COACH_ONLY -> note = "Your head coach's scheme; your " + role + " runs "
-                    + schemeName(offense, offense ? coordinator.offStrat : coordinator.defStrat) + " (small coaching penalty)";
-            default -> note = "Your " + role + " runs " + schemeName(offense, offense ? coordinator.offStrat : coordinator.defStrat)
-                    + "; neither coach runs this (coaching penalty)";
+            case COORDINATOR -> note = index != (offense ? coordinator.offStrat : coordinator.defStrat)
+                    ? "\u2713 What your " + role + " runs without a running quarterback"
+                    : "\u2713 Your " + role + "'s scheme" + (HC != null && index == (offense ? HC.offStrat : HC.defStrat) ? " and your head coach's" : "");
+            case HEAD_COACH_ONLY -> note = "Your scheme, not your " + role + "'s: costs about a point a game";
+            default -> note = "New to you and your " + role + ": costs about 2 points a game";
         }
         if (offense && PlaybookOffense.forIndex(index).featuresQbRuns() && starterQbSpeed() < READ_OPTION_QB_SPEED) {
             note += ". Built on QB runs: your starter's speed is " + starterQbSpeed()
                     + " (CPU staffs want " + READ_OPTION_QB_SPEED + "+)";
         }
         return note;
-    }
-
-    private static String schemeName(boolean offense, int index) {
-        return offense ? PlaybookOffense.forIndex(index).getStratName() : PlaybookDefense.forIndex(index).getStratName();
     }
 
     /** Runs the books the coordinators would call (see getCPUOffense / getCPUDefense). */

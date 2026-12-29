@@ -112,7 +112,6 @@ public class InteractiveGamedayTest {
         coach.halftime = new GameCoachPlan();
         coach.halftime.halftimeFocus = GameCoachPlan.HalftimeFocus.AGGRESSIVE;
         coach.crunch = new GameCoachPlan();
-        coach.crunch.timeoutsToBurn = 2;
         coach.crunch.crunchFourthDownCall = GameCoachPlan.FourthDownCall.GO_FOR_IT;
         league.setGameCoachListener(coach);
         try {
@@ -124,11 +123,8 @@ public class InteractiveGamedayTest {
             String pbp = userHomeGame.getPlayByPlayLog();
             assertTrue("Aggressive halftime focus should be narrated",
                     pbp.contains("challenge their squad"));
-            assertTrue("Timeout burn should be narrated", pbp.contains("burns 2 timeouts"));
             assertTrue("Fourth-down intent should be narrated",
                     pbp.contains("fourth-down intent: go for it"));
-            assertTrue("Burned timeouts must be deducted",
-                    userTeam == userHomeGame.homeTeam ? userHomeGame.homeTimeouts <= 1 : userHomeGame.awayTimeouts <= 1);
         } finally {
             league.setGameCoachListener(null);
         }
@@ -192,7 +188,7 @@ public class InteractiveGamedayTest {
                 } else if (checkpoint == GameCoachListener.Checkpoint.HALFTIME) {
                     plan.halftimeFocus = GameCoachPlan.HalftimeFocus.CONSERVATIVE;
                 } else {
-                    plan.timeoutsToBurn = 1;
+                    plan.crunchFourthDownCall = GameCoachPlan.FourthDownCall.PUNT;
                 }
                 return plan;
             });

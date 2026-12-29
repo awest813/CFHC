@@ -41,28 +41,6 @@ public class DesktopWeekResultTest {
     }
 
     @Test
-    public void findPlayedGame_matchesEngineIndex_afterWeekOne() {
-        SeasonController controller = new SeasonController(league, GameUiBridge.NO_OP);
-        // Preseason -> week 1
-        controller.advanceWeek();
-        assertEquals(1, league.currentWeek);
-
-        int weekBefore = league.currentWeek;
-        controller.advanceWeek();
-
-        Game expected = user.getGameSchedule().get(weekBefore - 1);
-        assertTrue("Week 1 game should be played", expected.hasPlayed);
-
-        Game found = DesktopWeekResult.findPlayedGame(user, weekBefore, league.regSeasonWeeks);
-        assertNotNull(found);
-        assertEquals(expected, found);
-
-        // Old buggy index (weekBefore) would point at the next unplayed game
-        Game wrongIndex = user.getGameSchedule().get(weekBefore);
-        assertTrue("Next week's game should still be unplayed", !wrongIndex.hasPlayed);
-    }
-
-    @Test
     public void findMostRecentPlayed_skipsFutureUnplayedGames() {
         SeasonController controller = new SeasonController(league, GameUiBridge.NO_OP);
         controller.advanceWeek(); // to week 1
@@ -84,7 +62,6 @@ public class DesktopWeekResultTest {
         g.hasPlayed = true;
         g.homeScore = 21;
         g.awayScore = 14;
-        assertEquals("Opponent", DesktopWeekResult.opponentAbbr(g, user));
         assertEquals("Opponent", DesktopWeekResult.opponentName(g, user));
         assertEquals(21, DesktopWeekResult.userScore(g, user));
         assertEquals(14, DesktopWeekResult.opponentScore(g, user));

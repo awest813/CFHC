@@ -16,9 +16,9 @@ public class GameCoachPlan {
         AUTO, PUNT, FIELD_GOAL, GO_FOR_IT
     }
 
-    /** Halftime locker-room focus. */
+    /** How to play the second half; NONE keeps to the game plan. */
     public enum HalftimeFocus {
-        NONE, AGGRESSIVE, BALANCED, CONSERVATIVE
+        NONE, AGGRESSIVE, CONSERVATIVE
     }
 
     /** Offensive playbook number to start/switch to; -1 leaves the current book. */
@@ -33,9 +33,6 @@ public class GameCoachPlan {
     /** Halftime focus. */
     public HalftimeFocus halftimeFocus = HalftimeFocus.NONE;
 
-    /** Timeouts to burn at the crunch-time checkpoint, 0-3. */
-    public int timeoutsToBurn = 0;
-
     /** Fourth-down intent once crunch time begins. */
     public FourthDownCall crunchFourthDownCall = FourthDownCall.AUTO;
 
@@ -43,7 +40,6 @@ public class GameCoachPlan {
     public boolean isEmpty() {
         return offScheme < 0 && defScheme < 0 && fourthDownBias == 0
                 && halftimeFocus == HalftimeFocus.NONE
-                && timeoutsToBurn <= 0
                 && crunchFourthDownCall == FourthDownCall.AUTO;
     }
 }

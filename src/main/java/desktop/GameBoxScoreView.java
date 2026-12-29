@@ -1,250 +1,147 @@
 package desktop;
 
-import simulation.Game;
-import simulation.Team;
-
-import javax.swing.BorderFactory;
-import javax.swing.JDialog;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JScrollPane;
-import javax.swing.JTabbedPane;
-import javax.swing.JTextArea;
-
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.util.List;
 
-/**
- * Dialog that displays the box score for a single game.
- * Includes quarter-by-quarter scoring, team stats, and game details.
- */
-public class GameBoxScoreView extends JDialog {
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
 
-    private static final Font MONO = DesktopTheme.mono(Font.PLAIN, 13);
+import simulation.BoxScoreView;
+import simulation.Game;
+import simulation.MatchupView;
+import simulation.StatTable;
+import simulation.Team;
 
-    private final Game game;
-    private final Team viewerTeam;
+/** One game: the box score ({@link BoxScoreView}) once it is played, the scouting report ({@link MatchupView}) before. */
+final class GameBoxScoreView {
 
-    public GameBoxScoreView(JFrame owner, Game game, Team viewerTeam) {
-        super(owner, buildTitle(game), true);
-        this.game = game;
-        this.viewerTeam = viewerTeam;
-        setSize(720, 520);
-        setLayout(new BorderLayout());
-        DesktopTheme.applyWindowIcon(this);
-        // Esc closes, like the other career dialogs.
-        DesktopTheme.installDialogKeys(this, null);
+    private static final int WIDTH = 1000;
+    private static final int HEIGHT = 800;
 
-        if (!game.hasPlayed || "BYE WEEK".equals(game.gameName)) {
-            add(buildNotPlayedPanel(), BorderLayout.CENTER);
-        } else {
-            JTabbedPane tabs = new JTabbedPane();
-            tabs.setOpaque(true);
-            tabs.setBackground(DesktopTheme.windowBackground());
-            tabs.setForeground(DesktopTheme.textPrimary());
-            tabs.addTab("Box Score", buildBoxScorePanel());
-            tabs.addTab("Detailed Stats", buildDetailedStatsPanel());
-            tabs.addTab("Play-by-Play", buildPlayByPlayPanel());
-            add(tabs, BorderLayout.CENTER);
-        }
-        add(buildFooter(), BorderLayout.SOUTH);
-        polishDialogShell();
+    private GameBoxScoreView() {
     }
 
-    private void polishDialogShell() {
-        Color shell = DesktopTheme.windowBackground();
-        JPanel cp = (JPanel) getContentPane();
-        cp.setOpaque(true);
-        cp.setBackground(shell);
-        Component south = ((BorderLayout) cp.getLayout()).getLayoutComponent(BorderLayout.SOUTH);
-        if (south instanceof JPanel footer) {
-            footer.setOpaque(true);
-            footer.setBackground(shell);
-            for (Component c : footer.getComponents()) {
-                if (c instanceof JLabel jl) {
-                    jl.setForeground(DesktopTheme.textPrimary());
-                }
-            }
+    static void show(JFrame owner, Game game, Team viewerTeam) {
+        if (game.isByeWeek()) {
+            JOptionPane.showMessageDialog(owner, DesktopTheme.messageForDialog("No game that week."), "Open week",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return;
         }
-    }
-
-    private static String buildTitle(Game game) {
-        if ("BYE WEEK".equals(game.gameName)) return "BYE WEEK";
         if (!game.hasPlayed) {
-            return game.awayTeam.getName() + " at " + game.homeTeam.getName() + " (Upcoming)";
+            MatchupView view = new MatchupView(game, viewerTeam);
+            Hud.showPage(owner, view.title(), scout(game, view), 720, HEIGHT);
+            return;
         }
-        return game.awayTeam.getName() + " " + game.awayScore
-                + " - " + game.homeTeam.getName() + " " + game.homeScore;
+        BoxScoreView view = new BoxScoreView(game);
+        JDialog d = new JDialog(owner, view.headline(), true);
+        d.setLayout(new BorderLayout());
+        DesktopTheme.styleDialogContentPane(d.getContentPane());
+        DesktopTheme.applyWindowIcon(d);
+        DesktopTheme.installDialogKeys(d, null);
+        d.add(boxScore(game, view), BorderLayout.CENTER);
+        d.setSize(WIDTH, HEIGHT);
+        d.setLocationRelativeTo(owner);
+        d.setVisible(true);
     }
 
-    private JPanel buildNotPlayedPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setOpaque(true);
-        panel.setBackground(DesktopTheme.windowBackground());
-        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
-        String text;
-        if ("BYE WEEK".equals(game.gameName)) {
-            text = "BYE WEEK\n\nNo game is scheduled for this team this week.";
-        } else {
-            text = "Upcoming Game\n\n"
-                    + game.awayTeam.getName() + "  at  " + game.homeTeam.getName() + "\n\n"
-                    + "Game type: " + game.gameName + "\n"
-                    + "Kickoff has not been simulated yet.";
-        }
-        JTextArea area = new JTextArea(text);
-        area.setEditable(false);
-        area.setFont(DesktopTheme.font(Font.PLAIN, 14));
-        DesktopTheme.styleTextContent(area);
-        panel.add(area, BorderLayout.CENTER);
-        return panel;
+    static JPanel boxScore(Game game, BoxScoreView view) {
+        JPanel root = new JPanel(new BorderLayout());
+        root.setBackground(DesktopTheme.windowBackground());
+        JPanel top = Hud.page();
+        top.add(Hud.card("Final", MatchCards.header(game, HomeCards.record(game.awayTeam), HomeCards.record(game.homeTeam),
+                game.awayScore + "  \u2013  " + game.homeScore, view.note())));
+        root.add(top, BorderLayout.NORTH);
+
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.setFont(DesktopTheme.font(Font.BOLD, 12));
+        tabs.setOpaque(true);
+        tabs.setBackground(DesktopTheme.windowBackground());
+        tabs.setForeground(DesktopTheme.textPrimary());
+        tabs.addTab("Summary", Hud.scroll(summary(view)));
+        tabs.addTab("Player stats", Hud.scroll(players(game, view)));
+        tabs.addTab("Play by play", Hud.scroll(plays(view)));
+        root.add(tabs, BorderLayout.CENTER);
+        return root;
     }
 
-    private JPanel buildBoxScorePanel() {
-        JPanel panel = new JPanel(new BorderLayout(0, 10));
-        panel.setOpaque(true);
-        panel.setBackground(DesktopTheme.windowBackground());
-        panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+    private static JPanel summary(BoxScoreView view) {
+        JPanel quarters = Hud.stack(0);
+        quarters.add(PlayerDetailView.buildStatTable(view.score()));
+        JPanel scoring = Hud.body(6);
+        for (BoxScoreView.Score s : view.scoring()) {
+            JPanel row = Hud.line(Hud.fixed(Hud.muted(s.clock()), 66), Hud.wrapped(s.team() + ": " + s.text(), 190, DesktopTheme.textPrimary()),
+                    Hud.figure(s.away() + "-" + s.home(), DesktopTheme.textPrimary()));
+            scoring.add(scoring.getComponentCount() > 0 ? Hud.divided(row) : row);
+        }
+        if (scoring.getComponentCount() == 0) scoring.add(Hud.muted("The play-by-play of this game was not kept."));
 
-        // Scoreboard header
-        panel.add(buildScoreboard(), BorderLayout.NORTH);
+        JPanel left = Hud.stack(12);
+        left.add(Hud.card("Score by quarter", quarters));
+        left.add(Hud.card("Team stats", MatchCards.compare(view.teams())));
+        left.add(Hud.card("Leaders", MatchCards.compare(view.leaders())));
+        JPanel page = new JPanel(new GridLayout(1, 2, 12, 0));
+        return framed(page, left, Hud.card("Scoring", scoring));
+    }
 
-        // Game summary using the engine's built-in formatter
-        String[] summary = game.getGameSummaryStr();
-        StringBuilder sb = new StringBuilder();
-        for (String s : summary) {
-            if (s != null && !s.isEmpty()) {
-                sb.append(s).append("\n");
+    private static JPanel players(Game game, BoxScoreView view) {
+        return framed(new JPanel(new GridLayout(1, 2, 12, 0)), team(game.awayTeam, view.players(false)), team(game.homeTeam, view.players(true)));
+    }
+
+    private static JPanel team(Team team, List<StatTable> tables) {
+        JPanel all = Hud.stack(10);
+        for (StatTable t : tables) all.add(PlayerDetailView.buildStatTable(t, 155));
+        return Hud.card(team.getName(), all);
+    }
+
+    /** Two columns at the top of a page. */
+    private static JPanel framed(JPanel page, Component left, Component right) {
+        page.setBackground(DesktopTheme.windowBackground());
+        page.setBorder(javax.swing.BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        for (Component c : new Component[]{left, right}) {
+            JPanel top = new JPanel(new BorderLayout());
+            top.setOpaque(false);
+            top.add(c, BorderLayout.NORTH);
+            page.add(top);
+        }
+        return page;
+    }
+
+    private static JPanel plays(BoxScoreView view) {
+        JPanel page = Hud.page();
+        for (BoxScoreView.Period period : view.plays()) {
+            JPanel body = Hud.body(6);
+            for (BoxScoreView.Play p : period.plays()) {
+                JPanel words = Hud.stack(1);
+                if (!p.situation().isEmpty()) words.add(Hud.muted(p.situation()));
+                words.add(Hud.wrapped(p.text(), 500, DesktopTheme.textPrimary()));
+                JPanel row = Hud.line(Hud.fixed(Hud.muted(p.clock()), 48), words,
+                        p.score().isEmpty() ? null : Hud.pill(p.score(), DesktopTheme.successGreen()));
+                body.add(body.getComponentCount() > 0 ? Hud.divided(row) : row);
             }
+            page.add(Hud.card(period.title(), body));
         }
-        if (sb.length() == 0) {
-            sb.append("No box score details are available yet.");
-        }
-
-        JTextArea area = new JTextArea(sb.toString());
-        area.setEditable(false);
-        area.setFont(MONO);
-        area.setCaretPosition(0);
-        DesktopTheme.styleTextContent(area);
-        JScrollPane boxScroll = new JScrollPane(area);
-        boxScroll.getViewport().setBackground(DesktopTheme.textAreaEditorBackground());
-        panel.add(boxScroll, BorderLayout.CENTER);
-        return panel;
+        if (page.getComponentCount() == 0) page.add(Hud.muted("The play-by-play of this game was not kept."));
+        return page;
     }
 
-    private JPanel buildScoreboard() {
-        JPanel scoreboard = new JPanel(new GridLayout(3, 6, 8, 4));
-        scoreboard.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(60, 70, 80), 1),
-                BorderFactory.createEmptyBorder(12, 12, 12, 12)));
-        scoreboard.setBackground(DesktopTheme.tableBase());
-
-        // Header row
-        addScoreCell(scoreboard, "TEAM", true);
-        addScoreCell(scoreboard, "1ST", true);
-        addScoreCell(scoreboard, "2ND", true);
-        addScoreCell(scoreboard, "3RD", true);
-        addScoreCell(scoreboard, "4TH", true);
-        addScoreCell(scoreboard, game.numOT > 0 ? "OT" : "FINAL", true);
-
-        // Away team row
-        addScoreCell(scoreboard, game.awayTeam.getAbbr(), false);
-        for (int q = 0; q < 4; q++) {
-            addScoreCell(scoreboard, String.valueOf(game.awayQScore[q]), false);
+    static JPanel scout(Game game, MatchupView view) {
+        JPanel page = Hud.page();
+        int home = view.homeChance();
+        page.add(Hud.card("Matchup", MatchCards.header(game, 100 - home + "% to win", home + "% to win",
+                game.isNeutralSite() ? "v" : "at", view.note())));
+        List<String> advice = view.advice();
+        if (!advice.isEmpty()) page.add(Hud.card("What your staff sees", MatchCards.list(advice, 480)));
+        page.add(Hud.card("Side by side", MatchCards.compare(view.teams())));
+        for (boolean side : new boolean[]{false, true}) {
+            List<String> hurt = view.injuries(side);
+            if (!hurt.isEmpty()) page.add(Hud.card((side ? game.homeTeam : game.awayTeam).getName() + " injuries", MatchCards.list(hurt, 480)));
         }
-        addScoreCell(scoreboard, String.valueOf(game.awayScore), true);
-
-        // Home team row
-        addScoreCell(scoreboard, game.homeTeam.getAbbr(), false);
-        for (int q = 0; q < 4; q++) {
-            addScoreCell(scoreboard, String.valueOf(game.homeQScore[q]), false);
-        }
-        addScoreCell(scoreboard, String.valueOf(game.homeScore), true);
-
-        return scoreboard;
-    }
-
-    private void addScoreCell(JPanel panel, String text, boolean highlighted) {
-        JLabel label = new JLabel(text, JLabel.CENTER);
-        label.setForeground(highlighted ? DesktopTheme.selectionAccent() : DesktopTheme.textPrimary());
-        label.setFont(DesktopTheme.font(highlighted ? Font.BOLD : Font.PLAIN, 14));
-        panel.add(label);
-    }
-
-    private JPanel buildDetailedStatsPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setOpaque(true);
-        panel.setBackground(DesktopTheme.windowBackground());
-        panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-
-        String[] summary = game.getGameSummaryStrV2();
-        StringBuilder sb = new StringBuilder();
-        for (String s : summary) {
-            if (s != null && !s.isEmpty()) {
-                sb.append(s).append("\n\n");
-            }
-        }
-        if (sb.length() == 0) {
-            sb.append("No detailed stats are available yet.");
-        }
-
-        JTextArea area = new JTextArea(sb.toString());
-        area.setEditable(false);
-        area.setFont(MONO);
-        area.setCaretPosition(0);
-        DesktopTheme.styleTextContent(area);
-        JScrollPane scroll2 = new JScrollPane(area);
-        scroll2.getViewport().setBackground(DesktopTheme.textAreaEditorBackground());
-        panel.add(scroll2, BorderLayout.CENTER);
-        return panel;
-    }
-
-    private JPanel buildPlayByPlayPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setOpaque(true);
-        panel.setBackground(DesktopTheme.windowBackground());
-        panel.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-
-        String pbp = game.getPlayByPlayLog();
-        if (pbp == null || pbp.isBlank()) {
-            pbp = "No play-by-play is available yet.";
-        }
-        JTextArea area = new JTextArea(pbp);
-        area.setEditable(false);
-        area.setFont(MONO);
-        area.setLineWrap(true);
-        area.setWrapStyleWord(true);
-        area.setCaretPosition(0);
-        DesktopTheme.styleTextContent(area);
-        JScrollPane scroll3 = new JScrollPane(area);
-        scroll3.getViewport().setBackground(DesktopTheme.textAreaEditorBackground());
-        panel.add(scroll3, BorderLayout.CENTER);
-
-        JLabel hint = new JLabel("Full play-by-play event log for this game.");
-        hint.setFont(DesktopTheme.font(Font.ITALIC, 11));
-        hint.setForeground(DesktopTheme.textSecondary());
-        hint.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
-        panel.add(hint, BorderLayout.SOUTH);
-        return panel;
-    }
-
-    private JPanel buildFooter() {
-        JPanel footer = new JPanel();
-        footer.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
-        String type = game.gameName != null ? game.gameName : "Regular Season";
-        footer.add(new JLabel("Game type: " + type));
-        if (game.numOT > 0) {
-            footer.add(new JLabel("  \u2022  " + (game.numOT == 1 ? "Overtime" : game.numOT + " overtimes")));
-        }
-        return footer;
-    }
-
-    public static void show(JFrame owner, Game game, Team viewerTeam) {
-        GameBoxScoreView view = new GameBoxScoreView(owner, game, viewerTeam);
-        view.setLocationRelativeTo(owner);
-        view.setVisible(true);
+        return page;
     }
 }

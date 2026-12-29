@@ -52,10 +52,6 @@
 
     <!-- Depth chart: wrong number of starters picked -->
 
-    <!-- Scouting report scheme pickers (default label before the team abbreviation is known) -->
-    <string name="scout_offense_scheme">Offensive scheme</string>
-    <string name="scout_defense_scheme">Defensive scheme</string>
-
     <!-- Player search result count -->
     <plurals name="player_search_found">
         <item quantity="one">%1$,d player found</item>
@@ -63,17 +59,6 @@
     </plurals>
 
     <!-- Redshirt dialog (reuses the depth chart shell) -->
-
-    <!-- Box score view picker (order matches GameDialogController's sections) -->
-    <string-array name="boxscore_views">
-        <item>Game Summary</item>
-        <item>Offense Stats</item>
-        <item>Defense Stats</item>
-        <item>Special Teams Stats</item>
-        <item>Play-by-Play Log</item>
-    </string-array>
-    <string name="scout_offense_scheme_format">%1$s offensive scheme</string>
-    <string name="scout_defense_scheme_format">%1$s defensive scheme</string>
 
     <!-- Coach profile (row labels beside the live values) -->
     <string name="coach_profile_age">Age %1$d</string>

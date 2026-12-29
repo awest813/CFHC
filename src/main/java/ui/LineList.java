@@ -11,6 +11,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import antdroid.cfbcoach.R;
+import simulation.StatTable;
+import ui.components.StatTableView;
 
 /** A list of plain lines: a lead (rank, year, position), a title over a detail, and a figure. Any part may be empty. */
 public class LineList extends RowAdapter<LineList.Line> {
@@ -20,21 +22,27 @@ public class LineList extends RowAdapter<LineList.Line> {
      * @param open  runs on a tap; null when there is nothing to open
      * @param button what the row's button says, "" for a row without one
      * @param press  what the button does; null shows it greyed out
+     * @param table  figures under the title; null for none
      */
     public record Line(String lead, String title, String detail, String value, boolean yours, boolean header, Runnable open,
-                       String button, Runnable press) {
+                       String button, Runnable press, StatTable table) {
 
         public Line(String lead, String title, String detail, String value, boolean yours, boolean header, Runnable open) {
-            this(lead, title, detail, value, yours, header, open, "", null);
+            this(lead, title, detail, value, yours, header, open, "", null, null);
         }
 
         public Line withButton(String label, Runnable action) {
-            return new Line(lead, title, detail, value, yours, header, open, label, action);
+            return new Line(lead, title, detail, value, yours, header, open, label, action, table);
         }
 
         /** A heading over the lines that follow. */
         public static Line header(String title) {
             return new Line("", title, "", "", false, true, null);
+        }
+
+        /** A card that holds a table. */
+        public static Line table(StatTable table) {
+            return new Line("", "", "", "", false, false, null, "", null, table);
         }
 
         /** A sentence, for a list with nothing in it yet. */
@@ -61,6 +69,10 @@ public class LineList extends RowAdapter<LineList.Line> {
         text(holder.view(R.id.lineTitle), line.title());
         text(holder.view(R.id.lineDetail), line.detail());
         text(holder.view(R.id.lineValue), line.value());
+
+        StatTableView table = holder.view(R.id.lineTable);
+        table.setVisibility(line.table() == null ? View.GONE : View.VISIBLE);
+        if (line.table() != null) table.show(line.table());
 
         Button button = holder.view(R.id.lineButton);
         text(button, line.button());

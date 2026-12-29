@@ -89,7 +89,8 @@ public class Game implements Serializable {
     private GameCoachListener coachListener;
     private Team coachedTeam;
     private int fourthDownBias;
-    private int halftimeBoost;
+    /** How the coached team plays from halftime on. */
+    private GameCoachPlan.HalftimeFocus approach = GameCoachPlan.HalftimeFocus.NONE;
     private boolean crunchActive;
     private GameCoachPlan.FourthDownCall crunchFourthDownCall = GameCoachPlan.FourthDownCall.AUTO;
     //Marquee-game pageantry flags (session-only, re-tagged on each schedule build)
@@ -106,8 +107,6 @@ public class Game implements Serializable {
     private boolean twoMinuteWarned;
     /** Coin toss: whether the home team receives the opening kickoff (the other side gets the second half's). */
     private boolean homeReceivesOpening;
-    /** Seconds the coached team banked by burning timeouts entering the fourth quarter. */
-    private int timeoutClockBank;
     /** Clock when the last touchdown was scored: the try after it counts in that quarter. */
     private int touchdownClock;
     private boolean homeHalfAdjustment;
@@ -384,42 +383,11 @@ public class Game implements Serializable {
         int adv = 0;
 
         if (gamePoss) {
-
-            int HTstrat = 0;
-            if (homeOC != null && homeHC != null) {
-                if(homeTeam.getPlaybookOffNum() != homeOC.offStrat && homeTeam.getPlaybookOffNum() != homeHC.offStrat) HTstrat = -2;
-                else if(homeTeam.getPlaybookOffNum() == homeOC.offStrat && homeTeam.getPlaybookOffNum() != homeHC.offStrat) HTstrat = 0;
-                else if(homeTeam.getPlaybookOffNum() != homeOC.offStrat && homeTeam.getPlaybookOffNum() == homeHC.offStrat) HTstrat = -1;
-            }
-
-            int awayDCdef = awayDC != null ? awayDC.defStrat : 0;
-            int ATstrat = Math.abs(awayTeam.getPlaybookDefNum() - awayDCdef);
-            if (awayDC != null && awayHC != null) {
-                if(awayTeam.getPlaybookDefNum() != awayDC.defStrat && awayTeam.getPlaybookDefNum() != awayHC.defStrat) ATstrat = -2;
-                else if(awayTeam.getPlaybookDefNum() == awayDC.defStrat && awayTeam.getPlaybookDefNum() != awayHC.defStrat) ATstrat = 0;
-                else if(awayTeam.getPlaybookDefNum() != awayDC.defStrat && awayTeam.getPlaybookDefNum() == awayHC.defStrat) ATstrat = -1;
-            }
-
-            adv = (int)Math.round(((homeHC != null ? homeHC.ratOff : 0) + 2*(homeOC != null ? homeOC.ratOff : 0) + HTstrat - ATstrat - 2*(awayDC != null ? awayDC.ratDef : 0) - (awayHC != null ? awayHC.ratDef : 0)) / 5.0);
-
+            adv = (int) Math.round(((homeHC != null ? homeHC.ratOff : 0) + 2 * (homeOC != null ? homeOC.ratOff : 0)
+                    - 2 * (awayDC != null ? awayDC.ratDef : 0) - (awayHC != null ? awayHC.ratDef : 0)) / 5.0);
         } else {
-
-            int HTstrat = 0;
-            if (homeDC != null && homeHC != null) {
-                if(homeTeam.getPlaybookDefNum() != homeDC.defStrat && homeTeam.getPlaybookDefNum() != homeHC.defStrat) HTstrat = -2;
-                else if(homeTeam.getPlaybookDefNum() == homeDC.defStrat && homeTeam.getPlaybookDefNum() != homeHC.defStrat) HTstrat = 0;
-                else if(homeTeam.getPlaybookDefNum() != homeDC.defStrat && homeTeam.getPlaybookDefNum() == homeHC.defStrat) HTstrat = -1;
-            }
-
-            int awayOCoff = awayOC != null ? awayOC.offStrat : 0;
-            int ATstrat = Math.abs(awayTeam.getPlaybookOffNum() - awayOCoff);
-            if (awayOC != null && awayHC != null) {
-                if(awayTeam.getPlaybookOffNum() != awayOC.offStrat && awayTeam.getPlaybookOffNum() != awayHC.offStrat) ATstrat = -2;
-                else if(awayTeam.getPlaybookOffNum() == awayOC.offStrat && awayTeam.getPlaybookOffNum() != awayHC.offStrat) ATstrat = 0;
-                else if(awayTeam.getPlaybookOffNum() != awayOC.offStrat && awayTeam.getPlaybookOffNum() == awayHC.offStrat) ATstrat = -1;
-            }
-
-            adv = (int)Math.round(((awayHC != null ? awayHC.ratOff : 0) + 2*(awayOC != null ? awayOC.ratOff : 0) + ATstrat - HTstrat - 2*(homeDC != null ? homeDC.ratDef : 0) - (homeHC != null ? homeHC.ratDef : 0)) / 5.0);
+            adv = (int) Math.round(((awayHC != null ? awayHC.ratOff : 0) + 2 * (awayOC != null ? awayOC.ratOff : 0)
+                    - 2 * (homeDC != null ? homeDC.ratDef : 0) - (homeHC != null ? homeHC.ratDef : 0)) / 5.0);
         }
         adv += getTeamChemistryAdv();
         if (gamePoss) {
@@ -433,8 +401,23 @@ public class Game implements Serializable {
         }
         if (adv > 4) adv = 4;
         if (adv < -4) adv = -4;
-        return adv;
+        // After the cap: the best staffs used to run any book for free.
+        Team offense = gamePoss ? homeTeam : awayTeam;
+        Team defense = gamePoss ? awayTeam : homeTeam;
+        return adv - unknownBook(offense, true) + unknownBook(defense, false);
     }
+
+    /** Coaching edge lost by running a book the staff does not know ({@link SchemeMatchup} has it in points). */
+    private static int unknownBook(Team team, boolean offense) {
+        return switch (team.schemeFit(offense, offense ? team.getPlaybookOffNum() : team.getPlaybookDefNum())) {
+            case HEAD_COACH_ONLY -> HEAD_COACH_BOOK_COST;
+            case NEITHER -> STRANGE_BOOK_COST;
+            default -> 0;
+        };
+    }
+
+    static final int HEAD_COACH_BOOK_COST = 2;
+    static final int STRANGE_BOOK_COST = 6;
 
     /**
      * Chemistry (character + football IQ) and staff discipline can't change
@@ -495,7 +478,7 @@ public class Game implements Serializable {
      * a campus-site CFP first round — rather than by matching words in its name, so
      * custom bowl names (e.g. "Citrus Classic", no "Bowl") are neutral too.
      */
-    boolean isNeutralSite() {
+    public boolean isNeutralSite() {
         if (gameName == null) return false;
         return !isRegularSeasonSlot()
                 && !gameName.contains("CCG")
@@ -532,10 +515,6 @@ public class Game implements Serializable {
         }
         if (offenseIsHome && homeHalfAdjustment) adj += 1;
         if (!offenseIsHome && awayHalfAdjustment) adj += 1;
-        // The coached team's halftime focus.
-        if (offense == coachedTeam) {
-            adj += halftimeBoost;
-        }
         return Math.max(-4, Math.min(4, adj));
     }
 
@@ -700,112 +679,25 @@ public class Game implements Serializable {
     private void coachingStrategyAdjustments() {
         //Stash the season-long playbooks once; counter-adjustments below must not leak past this game
         stashSeasonPlaybooks();
-        HeadCoach homeHC = homeTeam.getHeadCoach();
-        HeadCoach awayHC = awayTeam.getHeadCoach();
-
-        if (awayTeam.isUserControlled() || homeTeam.isUserControlled()) {
-
-            //Counter Strategies - performed in snake order.
-            if (!homeTeam.isUserControlled() && homeHC != null && homeHC.ratDef > tacticalCoach && SimRandom.nextDouble() < 0.35) {
-                if (awayTeam.getPlaybookOffNum() == 0) homeTeam.setPlaybookDefNum(0);
-                if (awayTeam.getPlaybookOffNum() == 1) homeTeam.setPlaybookDefNum(1);
-                if (awayTeam.getPlaybookOffNum() == 2) {
-                    if (SimRandom.nextDouble() > 0.50) homeTeam.setPlaybookDefNum(2);
-                    else homeTeam.setPlaybookDefNum(3);
-                }
-                if (awayTeam.getPlaybookOffNum() == 3) homeTeam.setPlaybookDefNum(4);
-                if (awayTeam.getPlaybookOffNum() == 4) homeTeam.setPlaybookDefNum(1);
-                if (awayTeam.getPlaybookOffNum() == 5) homeTeam.setPlaybookDefNum(3);
-            }
-
-            if (!awayTeam.isUserControlled() && awayHC != null && awayHC.ratDef > tacticalCoach && SimRandom.nextDouble() < 0.35) {
-                if (homeTeam.getPlaybookOffNum() == 0) awayTeam.setPlaybookDefNum(0);
-                if (homeTeam.getPlaybookOffNum() == 1) awayTeam.setPlaybookDefNum(1);
-                if (homeTeam.getPlaybookOffNum() == 2) {
-                    if (SimRandom.nextDouble() > 0.50) awayTeam.setPlaybookDefNum(2);
-                    else awayTeam.setPlaybookDefNum(3);
-                }
-                if (homeTeam.getPlaybookOffNum() == 3) awayTeam.setPlaybookDefNum(4);
-                if (homeTeam.getPlaybookOffNum() == 4) awayTeam.setPlaybookDefNum(1);
-                if (homeTeam.getPlaybookOffNum() == 5) awayTeam.setPlaybookDefNum(3);
-            }
-
-            if (!awayTeam.isUserControlled() && awayHC != null && awayHC.ratOff > tacticalCoach && SimRandom.nextDouble() < 0.35) {
-                if (awayTeam.getPlaybookOffNum() == 1 && homeTeam.getPlaybookDefNum() == 1 || awayTeam.getPlaybookOffNum() == 4 && homeTeam.getPlaybookDefNum() == 1) {
-                    awayTeam.setPlaybookOffNum((int) (SimRandom.nextDouble() * 3) + 1);
-                    if (awayTeam.getPlaybookOffNum() == 1) awayTeam.setPlaybookOffNum(0);
-                }
-
-                if (awayTeam.getPlaybookOffNum() == 3 && homeTeam.getPlaybookDefNum() == 4) {
-                    awayTeam.setPlaybookOffNum((int) (SimRandom.nextDouble() * 3));
-                }
-            }
-
-            if (!homeTeam.isUserControlled() && homeHC != null && homeHC.ratOff > tacticalCoach && SimRandom.nextDouble() < 0.35) {
-                if (homeTeam.getPlaybookOffNum() == 1 && awayTeam.getPlaybookDefNum() == 1 || homeTeam.getPlaybookOffNum() == 4 && awayTeam.getPlaybookDefNum() == 1) {
-                    homeTeam.setPlaybookOffNum((int) (SimRandom.nextDouble() * 3) + 1);
-                    if (homeTeam.getPlaybookOffNum() == 1) homeTeam.setPlaybookOffNum(0);
-                }
-
-                if (homeTeam.getPlaybookOffNum() == 3 && awayTeam.getPlaybookDefNum() == 4) {
-                    homeTeam.setPlaybookOffNum((int) (SimRandom.nextDouble() * 3));
-                }
-            }
-
-        } else {
-
-            //Counter Strategies - performed in snake order.
-            if (homeHC != null && homeHC.ratDef > tacticalCoach && SimRandom.nextDouble() < 0.45) {
-                if (awayTeam.getPlaybookOffNum() == 0) homeTeam.setPlaybookDefNum(0);
-                if (awayTeam.getPlaybookOffNum() == 1) homeTeam.setPlaybookDefNum(1);
-                if (awayTeam.getPlaybookOffNum() == 2) {
-                    if (SimRandom.nextDouble() > 0.50) homeTeam.setPlaybookDefNum(2);
-                    else homeTeam.setPlaybookDefNum(3);
-                }
-                if (awayTeam.getPlaybookOffNum() == 3) homeTeam.setPlaybookDefNum(4);
-                if (awayTeam.getPlaybookOffNum() == 4) homeTeam.setPlaybookDefNum(1);
-                if (awayTeam.getPlaybookOffNum() == 5) homeTeam.setPlaybookDefNum(3);
-            }
-
-            if (awayHC != null && awayHC.ratDef > tacticalCoach && SimRandom.nextDouble() < 0.45) {
-                if (homeTeam.getPlaybookOffNum() == 0) awayTeam.setPlaybookDefNum(0);
-                if (homeTeam.getPlaybookOffNum() == 1) awayTeam.setPlaybookDefNum(1);
-                if (homeTeam.getPlaybookOffNum() == 2) {
-                    if (SimRandom.nextDouble() > 0.50) awayTeam.setPlaybookDefNum(2);
-                    else awayTeam.setPlaybookDefNum(3);
-                }
-                if (homeTeam.getPlaybookOffNum() == 3) awayTeam.setPlaybookDefNum(4);
-                if (homeTeam.getPlaybookOffNum() == 4) awayTeam.setPlaybookDefNum(1);
-                if (homeTeam.getPlaybookOffNum() == 5) awayTeam.setPlaybookDefNum(3);
-            }
-
-            if (awayHC != null && awayHC.ratOff > tacticalCoach && SimRandom.nextDouble() < 0.45) {
-                if (awayTeam.getPlaybookOffNum() == 1 && homeTeam.getPlaybookDefNum() == 1 || awayTeam.getPlaybookOffNum() == 4 && homeTeam.getPlaybookDefNum() == 1) {
-                    awayTeam.setPlaybookOffNum((int) (SimRandom.nextDouble() * 3) + 1);
-                    if (awayTeam.getPlaybookOffNum() == 1) awayTeam.setPlaybookOffNum(0);
-                }
-
-                if (awayTeam.getPlaybookOffNum() == 3 && homeTeam.getPlaybookDefNum() == 4) {
-                    awayTeam.setPlaybookOffNum((int) (SimRandom.nextDouble() * 3));
-                }
-            }
-
-            if (homeHC != null && homeHC.ratOff > tacticalCoach && SimRandom.nextDouble() < 0.45) {
-                if (homeTeam.getPlaybookOffNum() == 1 && awayTeam.getPlaybookDefNum() == 1 || homeTeam.getPlaybookOffNum() == 4 && awayTeam.getPlaybookDefNum() == 1) {
-                    homeTeam.setPlaybookOffNum((int) (SimRandom.nextDouble() * 3) + 1);
-                    if (homeTeam.getPlaybookOffNum() == 1) homeTeam.setPlaybookOffNum(0);
-                }
-
-                if (homeTeam.getPlaybookOffNum() == 3 && awayTeam.getPlaybookDefNum() == 4) {
-                    homeTeam.setPlaybookOffNum((int) (SimRandom.nextDouble() * 3));
-                }
-            }
-        }
+        // Defenses answer the season's books first, then offenses answer the defenses.
+        counter(homeTeam, awayTeam, false);
+        counter(awayTeam, homeTeam, false);
+        counter(awayTeam, homeTeam, true);
+        counter(homeTeam, awayTeam, true);
         // CPU staffs only run a read-option book with a quarterback who can run
         // it (Team.getCPUOffense), but the book was picked in the preseason: when
         // the running QB is hurt or suspended, his backup ran the option all game.
         keepOptionBookForRunningQb(homeTeam, homeOffense);
         keepOptionBookForRunningQb(awayTeam, awayOffense);
+    }
+
+    /** A tactical CPU head coach sometimes switches to the best answer to the opponent's book. */
+    private void counter(Team team, Team opponent, boolean offense) {
+        HeadCoach hc = team.getHeadCoach();
+        if (team.isUserControlled() || hc == null || (offense ? hc.ratOff : hc.ratDef) <= tacticalCoach) return;
+        if (SimRandom.nextDouble() >= (opponent.isUserControlled() ? 0.35 : 0.45)) return;
+        if (offense) team.setPlaybookOffNum(SchemeMatchup.best(team, true, opponent.getPlaybookDefNum()));
+        else team.setPlaybookDefNum(SchemeMatchup.best(team, false, opponent.getPlaybookOffNum()));
     }
 
     private static void keepOptionBookForRunningQb(Team t, int seasonBook) {
@@ -1028,7 +920,7 @@ public class Game implements Serializable {
                 boolean possBefore = gamePoss;
                 if (gamePoss) runPlay(homeTeam, awayTeam);
                 else runPlay(awayTeam, homeTeam);
-                spendBankedTimeout(offense, clockBefore);
+                approachTempo(offense, possBefore, clockBefore);
                 clockTimeout(offense, possBefore, clockBefore);
             }
 
@@ -1246,6 +1138,11 @@ public class Game implements Serializable {
                 preferRush += 0.25;
                 preferPass -= 0.10;
             }
+            if (attacking(offense) && gameDown < 4) {
+                preferPass += ATTACK_PASS_LEAN;
+            } else if (controlling(offense) && gameDown < 4) {
+                preferRush += CONTROL_RUN_LEAN;
+            }
             if (hurryUpPass) {
                 preferPass += 0.45 + 0.15 * SimRandom.nextDouble();
                 preferRush -= 0.15;
@@ -1272,10 +1169,7 @@ public class Game implements Serializable {
             // ball over on downs with time left), otherwise it plays fourth down as usual.
             if (gameTime > 20 && canKneelOut(offense)) {
                 Team kneelDefense = defense;
-                // The user's staff keeps its timeouts when the coaching
-                // checkpoints are on (as in clockTimeout).
-                boolean userKeepsTimeouts = coachListener != null && kneelDefense == coachedTeam;
-                if (timeoutsLeft(kneelDefense) > 0 && !userKeepsTimeouts) {
+                if (timeoutsLeft(kneelDefense) > 0) {
                     if (kneelDefense == homeTeam) homeTimeouts--; else awayTimeouts--;
                     calls(kneelDefense).timeouts++;
                     gameTime -= 3;
@@ -1857,6 +1751,8 @@ public class Game implements Serializable {
                 int coverage = pos.equals("WR") ? selCB.getRatCoverage() : selLB.getRatCoverage();
                 double pickChance = interceptionChance(qbSkill, pressureOnQB, topSafety(defense).ratOvr, coverage, schemeEdge);
                 pickChance += getArchetypeIntBonus(topSafety(defense), pickChance);
+                if (attacking(offense)) pickChance *= ATTACK_PICKS;
+                else if (controlling(offense)) pickChance *= CONTROL_TURNOVERS;
                 if (SimRandom.nextDouble() < pickChance) {
                     //Interception
                     // Who comes down with it. Safeties took ~17% of picks (FBS ~35%), and on
@@ -2019,7 +1915,7 @@ public class Game implements Serializable {
                 // Breaks into the open field. This used to add 100 yards, so every
                 // breakaway was a touchdown from anywhere and catches of 40-59 yards
                 // almost never happened.
-                if (escapeChance > 80 && SimRandom.nextDouble() < (PASS_BREAKAWAY_CHANCE + (offense.getPlaybookOffense().getPassPotential() - defense.getPlaybookDefense().getPassCoverage()) / 200)) {
+                if (escapeChance > 80 && SimRandom.nextDouble() < (PASS_BREAKAWAY_CHANCE + (attacking(offense) ? ATTACK_BREAKAWAY : 0) + (offense.getPlaybookOffense().getPassPotential() - defense.getPlaybookDefense().getPassCoverage()) / 200)) {
                     yardsGain += openFieldYards(receiverSpeed(pos, selRB, selWR, selTE));
                 }
 
@@ -2252,6 +2148,7 @@ public class Game implements Serializable {
             }
             //check for fumble (wet weather increases the odds)
             double fumChance = ((topSafety(defense).getRatTackle() + selLB.getRatTackle()) / 2 + defense.getCompositeDLRush() - getHFadv()) / 2 + offense.getPlaybookOffense().getRunProtection();  //STRATEGIES
+            if (controlling(offense)) fumChance *= CONTROL_TURNOVERS;
             if (100 * SimRandom.nextDouble() < fumChance * weather.fumbleMultiplier() / FUMBLE_DIVISOR) {
                 //Fumble!
 
@@ -3616,38 +3513,13 @@ public class Game implements Serializable {
     }
 
     /**
-     * A banked timeout stops the clock after a fourth-quarter snap by the coached
-     * offense that kept the ball: the runoff past 10 seconds comes back, up to what
-     * is banked. The clock never ends up above where the snap started, and never
-     * comes back once it has hit 0:00.
-     */
-    private void spendBankedTimeout(Team offense, int clockBefore) {
-        if (timeoutClockBank <= 0 || offense != coachedTeam || playingOT) return;
-        if (gameTime <= 0 || gameTime >= 900 || clockBefore > 900) return;
-        if ((offense == homeTeam) != gamePoss) return;
-        // Banked timeouts stop the clock for a team that needs time; a leading
-        // team's kneels and clock-milking used to be undone by them.
-        int margin = offense == homeTeam ? homeScore - awayScore : awayScore - homeScore;
-        if (margin > 0) return;
-        int saved = Math.min(timeoutClockBank, clockBefore - gameTime - 10);
-        if (saved > 0) {
-            int target = Math.min(gameTime + saved, lastLoggedClock);
-            if (target > gameTime) {
-                timeoutClockBank -= target - gameTime;
-                gameTime = target;
-            }
-        }
-    }
-
-    /**
      * Timeouts the staffs call to stop a running clock after a snap where the
      * offense kept the ball (a run or a catch in bounds): in the last 3:00 the
      * defense calls them when it trails by 1-16 and needs the ball back, in the
      * last 2:00 the trailing offense calls them in its drive, and in the last
      * minute of the first half an offense past its own 45 calls them to get a
      * try at points. The runoff past 10 seconds (the snap itself) comes back.
-     * Timeouts used to go unused except to ice kickers. The user's staff keeps
-     * its own timeouts when the interactive coaching checkpoints are on.
+     * Timeouts used to go unused except to ice kickers.
      */
     void clockTimeout(Team offense, boolean possBefore, int clockBefore) {
         if (playingOT || gamePoss != possBefore || (offense == homeTeam) != gamePoss) return;
@@ -3665,7 +3537,7 @@ public class Game implements Serializable {
         } else if (gameYardLine >= 45 && timeoutsLeft(offense) > 0) {
             caller = offense;
         }
-        if (caller == null || (coachListener != null && caller == coachedTeam)) return;
+        if (caller == null) return;
         if (caller == homeTeam) homeTimeouts--; else awayTimeouts--;
         calls(caller).timeouts++;
         // Never rewind past a time already printed in the log (an injury line
@@ -3674,6 +3546,34 @@ public class Game implements Serializable {
         if (homeTeam.league != null && homeTeam.league.fullGameLog) {
             gameEventLog.append("\n").append(caller.getAbbr()).append(" calls timeout to stop the clock.");
         }
+    }
+
+    // What the coached team's second-half approach changes. Attack: more passes and deep shots,
+    // no huddle, more picks. Ball control: more runs, the play clock run down, fewer turnovers.
+    // Attack helps a team that is behind and costs one that leads; ball control the reverse.
+    static final double ATTACK_PASS_LEAN = 0.35;
+    static final double ATTACK_BREAKAWAY = 0.03;
+    static final double ATTACK_PICKS = 1.2;
+    static final double CONTROL_RUN_LEAN = 0.35;
+    static final double CONTROL_TURNOVERS = 0.8;
+    /** Seconds either approach moves a snap that leaves the clock running. */
+    static final int APPROACH_SECONDS = 7;
+
+    private boolean attacking(Team offense) {
+        return approach == GameCoachPlan.HalftimeFocus.AGGRESSIVE && offense == coachedTeam && !playingOT;
+    }
+
+    private boolean controlling(Team offense) {
+        return approach == GameCoachPlan.HalftimeFocus.CONSERVATIVE && offense == coachedTeam && !playingOT;
+    }
+
+    /** The clock between snaps of a drive: an attacking team hurries, a controlling one waits. */
+    private void approachTempo(Team offense, boolean possBefore, int clockBefore) {
+        boolean attack = attacking(offense);
+        if (!attack && !controlling(offense)) return;
+        if (gamePoss != possBefore || (offense == homeTeam) != gamePoss || clockBefore - gameTime <= timePerPlay) return;
+        if (!attack) gameTime -= APPROACH_SECONDS;
+        else if (gameTime > 0) gameTime = Math.max(gameTime, Math.min(gameTime + APPROACH_SECONDS, lastLoggedClock));
     }
 
     int timeoutsLeft(Team t) {
@@ -3733,16 +3633,11 @@ public class Game implements Serializable {
                         coachedTeam.setPlaybookDefNum(plan.defScheme);
                         gameEventLog.append("\n").append(coachedTeam.getAbbr()).append(" switches defensive schemes at the half.");
                     }
-                    switch (plan.halftimeFocus) {
-                        case AGGRESSIVE -> {
-                            halftimeBoost = 1;
-                            gameEventLog.append("\n").append(coachedTeam.getAbbr()).append(" coaches challenge their squad to attack in the second half.");
-                        }
-                        case CONSERVATIVE -> {
-                            halftimeBoost = -1;
-                            gameEventLog.append("\n").append(coachedTeam.getAbbr()).append(" coaches preach ball control for the second half.");
-                        }
-                        default -> halftimeBoost = 0;
+                    approach = plan.halftimeFocus;
+                    if (approach == GameCoachPlan.HalftimeFocus.AGGRESSIVE) {
+                        gameEventLog.append("\n").append(coachedTeam.getAbbr()).append(" coaches challenge their squad to attack in the second half.");
+                    } else if (approach == GameCoachPlan.HalftimeFocus.CONSERVATIVE) {
+                        gameEventLog.append("\n").append(coachedTeam.getAbbr()).append(" coaches preach ball control for the second half.");
                     }
                 }
             }
@@ -3770,23 +3665,12 @@ public class Game implements Serializable {
             // the last two minutes. Timeouts are now spent by clockTimeout.
             twoMinuteWarned = true;
 
-            // Interactive coaching: crunch-time decision (timeouts + fourth-down intent).
+            // Interactive coaching: crunch-time decision (fourth downs).
             if (coachListener != null && coachedTeam != null) {
                 GameCoachPlan plan = coachListener.decide(this, GameCoachListener.Checkpoint.CRUNCH_TIME);
                 if (plan != null) {
                     crunchFourthDownCall = plan.crunchFourthDownCall;
                     crunchActive = true;
-                    int left = coachedTeam == homeTeam ? homeTimeouts : awayTimeouts;
-                    int burn = Math.min(Math.max(0, plan.timeoutsToBurn), left);
-                    if (burn > 0) {
-                        if (coachedTeam == homeTeam) homeTimeouts -= burn; else awayTimeouts -= burn;
-                        // Saved clock from the whistle stops, spent as the coached offense's
-                        // plays end (spendBankedTimeout). It used to be added to the clock
-                        // here, starting the fourth quarter at 15:35+ (shown as Q3).
-                        timeoutClockBank += 35 * burn;
-                        gameEventLog.append("\n").append(coachedTeam.getAbbr()).append(" burns ").append(burn)
-                                .append(" timeout").append(burn == 1 ? "" : "s").append(" entering the fourth quarter.");
-                    }
                     if (crunchFourthDownCall != GameCoachPlan.FourthDownCall.AUTO) {
                         gameEventLog.append("\n").append(coachedTeam.getAbbr()).append(" coaches signal their fourth-down intent: ")
                                 .append(crunchFourthDownCall.name().replace('_', ' ').toLowerCase(java.util.Locale.ROOT)).append('.');
@@ -3897,15 +3781,6 @@ public class Game implements Serializable {
     }
 
 
-    public String[] getGameSummaryStrV2() {
-        return getBoxScore().getGameSummaryStrV2();
-    }
-
-    public String[] getGameSummaryStr() {
-        return getBoxScore().getGameSummaryStr();
-    }
-
-
     /**
      * Returns the full play-by-play event log for this game.
      * The log is built incrementally during simulation and contains
@@ -3916,10 +3791,6 @@ public class Game implements Serializable {
      */
     public String getPlayByPlayLog() {
         return getBoxScore().getPlayByPlayLog();
-    }
-
-    public String[] getGameScoutStr() {
-        return getBoxScore().getGameScoutStr();
     }
 
     private void addNewsStory() {

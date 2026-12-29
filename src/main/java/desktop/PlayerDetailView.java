@@ -323,6 +323,10 @@ public class PlayerDetailView extends JDialog {
     }
 
     static JPanel buildStatTable(simulation.StatTable stats) {
+        return buildStatTable(stats, 160);
+    }
+
+    static JPanel buildStatTable(simulation.StatTable stats, int labelWidth) {
         List<String> headers = new ArrayList<>(stats.columns());
         headers.add(0, stats.title());
         DefaultTableModel model = new DefaultTableModel(headers.toArray(), 0) {
@@ -345,7 +349,13 @@ public class PlayerDetailView extends JDialog {
         JScrollPane tableScroll = new JScrollPane(table);
         DesktopTheme.styleDataTableInScroll(tableScroll, table, "Player season stats");
         wrapper.add(tableScroll, BorderLayout.CENTER);
-        table.getColumnModel().getColumn(0).setPreferredWidth(160);
+        table.getColumnModel().getColumn(0).setPreferredWidth(labelWidth);
+        // The rest share the width by their longest value, so "14/31" is not cut off beside single digits.
+        for (int c = 1; c < headers.size(); c++) {
+            int longest = headers.get(c).length();
+            for (List<String> row : stats.rows()) longest = Math.max(longest, row.get(c).length());
+            table.getColumnModel().getColumn(c).setPreferredWidth(26 + 9 * longest);
+        }
         java.awt.Insets edge = tableScroll.getInsets();
         int height = table.getTableHeader().getPreferredSize().height
                 + table.getRowHeight() * table.getRowCount() + edge.top + edge.bottom + 2;

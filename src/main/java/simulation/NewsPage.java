@@ -44,7 +44,7 @@ public final class NewsPage {
     public record Section(String title, List<Story> stories) {
     }
 
-    private static final String TOP = "Top stories";
+    static final String TOP = "Top stories";
     private static final String NEXT = "Coming up";
     private static final String POLLS = "Rankings";
     private static final String COACHES = "Coaching";

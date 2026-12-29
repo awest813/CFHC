@@ -79,14 +79,12 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
     private SimulationFacade facade;
     private DesktopBulkSimulator bulkSimulator;
     private boolean bulkRunning;
-    /** Interactive gameday (Phase 5 part 3): coach the user team's games. */
-    private boolean interactiveCoaching;
+    private static final String KEY_COACH_GAMES = "coachGamesLive";
+    /** Whether the user's games stop for coaching decisions; kept between sessions. */
+    private boolean interactiveCoaching = java.util.prefs.Preferences.userRoot().node(DesktopTheme.PREF_NODE).getBoolean(KEY_COACH_GAMES, false);
 
     /** Tracks whether the league has been modified since the last save. */
     private boolean dirty = false;
-
-    /** Avoid re-showing the same game result dialog after CCG/bowl advances. */
-    private simulation.Game lastSummarizedGame;
 
     private static final String[] NAV_TITLES = {
             "Home", "Recruiting", "Standings", "Scoreboard", "My Coach",
@@ -138,6 +136,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         this.leagueCore = league;
         this.currentRecord = league.toRecord();
         this.lastSavePath = loadedFrom;
+        installCoaching();
         // New careers have never been written to disk — treat as dirty so quit prompts.
         this.dirty = loadedFrom == null;
         rebuildLiveTeamMap();
@@ -362,14 +361,13 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         advanceFull.setEnabled(!bridge.isAwaitingDockedRecruiting());
         season.add(advanceFull);
 
-        JCheckBoxMenuItem coachToggle = new JCheckBoxMenuItem("Interactive Coaching");
+        JCheckBoxMenuItem coachToggle = new JCheckBoxMenuItem("Coach Games Live");
         coachToggle.setMnemonic(KeyEvent.VK_I);
         coachToggle.setSelected(interactiveCoaching);
         coachToggle.addActionListener(e -> {
             interactiveCoaching = coachToggle.isSelected();
-            leagueCore.setGameCoachListener(interactiveCoaching
-                    ? (game, checkpoint) -> CoachDecisionDialog.show(this, game, checkpoint)
-                    : null);
+            java.util.prefs.Preferences.userRoot().node(DesktopTheme.PREF_NODE).putBoolean(KEY_COACH_GAMES, interactiveCoaching);
+            installCoaching();
         });
         season.add(coachToggle);
 
@@ -1088,7 +1086,6 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         return dirty || lastSavePath == null;
     }
 
-    /** Marks the league state as modified since the last save. */
     /** Opens the screen an item on the home screen's to-do list is about. */
     private void openAgendaItem(simulation.CoachAgenda.Target target) {
         switch (target) {
@@ -1098,12 +1095,20 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
             case DEPTH_CHART -> openUserTeamDetail(TeamDetailView.DEPTH_CHART);
             case RECRUITING -> selectRecruitingTab();
             case PRACTICE -> openSettingsDialog();
+            case SCHEMES -> PlaybookDialog.show(this, leagueCore.userTeam, this::markDirty);
             case PROGRAM -> CoachProgramDialog.show(this, leagueCore.userTeam, this::markDirty);
             case COACH -> selectScreen("My Coach");
         }
         // Whatever was decided there changes what the home screen lists.
         rebuildContentCards();
         selectScreen(selectedScreen);
+    }
+
+    /** Stops the user's games for {@link CoachDecisionDialog}, except in a bulk simulation. */
+    private void installCoaching() {
+        leagueCore.setGameCoachListener(interactiveCoaching
+                ? (game, checkpoint) -> bulkRunning ? null : CoachDecisionDialog.show(this, game, checkpoint)
+                : null);
     }
 
     private void markDirty() {
@@ -1144,7 +1149,6 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
             return;
         }
 
-        int weekBefore = leagueCore.currentWeek;
         bridge.clearNewSeasonPending();
         simulation.SeasonAdvanceResult advance = controller.advanceWeek();
         // One cue per advance: the week's result cue (chosen by SeasonController
@@ -1166,8 +1170,9 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
             startNewSeason();
         } else {
             refresh();
-            // Show week-in-review (result + league texture) for the user team
-            showWeekResultSummary(weekBefore, advance.getWeekDigest());
+            if (leagueCore.userTeam != null && advance.getWeekReview() != null) {
+                WeekReviewDialog.show(this, advance.getWeekReview(), leagueCore.userTeam);
+            }
         }
     }
 
@@ -1175,43 +1180,6 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         if (leagueCore.userTeam != null && leagueCore.userTeam.disciplineAction) {
             leagueCore.userTeam.suspendPlayerSetup(bridge);
         }
-    }
-
-    private void showWeekResultSummary(int weekBefore, String weekDigest) {
-        if (leagueCore.userTeam == null) return;
-        simulation.Game g = DesktopWeekResult.findPlayedGame(
-                leagueCore.userTeam, weekBefore, leagueCore.regSeasonWeeks);
-
-        String digestBlock = weekDigest == null || weekDigest.isEmpty() ? "" : "\n\n" + weekDigest;
-        String weekName = weekBefore > 0 && weekBefore < leagueCore.regSeasonWeeks - 1
-                ? "Week " + weekBefore
-                : simulation.SeasonPresentation.getScoreboardWeekType(weekBefore, leagueCore.regSeasonWeeks);
-
-        if (g == null || g == lastSummarizedGame) {
-            // No user game this week (BYE / dead week) — still surface the week in review.
-            if (!digestBlock.isEmpty()) {
-                JOptionPane.showMessageDialog(this, DesktopTheme.messageForDialog(weekDigest),
-                        weekName + " In Review", JOptionPane.INFORMATION_MESSAGE);
-            }
-            return;
-        }
-        lastSummarizedGame = g;
-
-        String opp = DesktopWeekResult.opponentAbbr(g, leagueCore.userTeam);
-        String site = DesktopWeekResult.userIsHome(g, leagueCore.userTeam) ? "vs " : "at ";
-        int score = DesktopWeekResult.userScore(g, leagueCore.userTeam);
-        int oppScore = DesktopWeekResult.opponentScore(g, leagueCore.userTeam);
-
-        String result = score > oppScore ? "Win" : (score < oppScore ? "Loss" : "Tie");
-
-        // One headline line; the digest below already carries the league texture
-        // (it used to repeat the result under a "-----" divider).
-        String msg = String.format(Locale.ROOT, "%s %s%s, %d-%d\nRecord: %d-%d%s",
-                result, site, opp, score, oppScore,
-                leagueCore.userTeam.getWins(), leagueCore.userTeam.getLosses(), digestBlock);
-
-        JOptionPane.showMessageDialog(this, DesktopTheme.messageForDialog(msg), weekName + " Result",
-                score >= oppScore ? JOptionPane.INFORMATION_MESSAGE : JOptionPane.WARNING_MESSAGE);
     }
 
     /**
@@ -1227,7 +1195,6 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         controller = new SeasonController(leagueCore, bridge);
         facade.setLeague(leagueCore, leagueCore.userTeam, leagueCore.userTeam);
         bulkSimulator = new DesktopBulkSimulator(bulkHost());
-        lastSummarizedGame = null;
         markDirty();
         refresh();
         JOptionPane.showMessageDialog(this,

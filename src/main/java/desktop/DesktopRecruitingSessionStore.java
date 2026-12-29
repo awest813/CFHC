@@ -7,7 +7,6 @@ import simulation.LeagueSaveStorage;
 import simulation.PlatformLog;
 import simulation.SimulationFacade;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -40,9 +39,7 @@ final class DesktopRecruitingSessionStore {
         if (file != null && file.isFile()) {
             // java.nio.file would fail Android's lint, which checks this file too.
             try (InputStream in = new FileInputStream(file)) {
-                ByteArrayOutputStream text = new ByteArrayOutputStream();
-                IoStreams.copy(in, text);
-                session.restoreProgress(new String(text.toByteArray(), StandardCharsets.UTF_8));
+                session.restoreProgress(new String(IoStreams.readAllBytes(in), StandardCharsets.UTF_8));
             } catch (IOException ex) {
                 PlatformLog.w(TAG, "Could not read recruiting progress: " + ex.getMessage());
             }

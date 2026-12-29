@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One row of ui.LineList: lead pill (rank, year, position) · title over a detail · figure on the right. -->
+<!-- One row of ui.LineList: lead pill (rank, year, position) · title over a detail or a table · figure on the right. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -42,6 +42,12 @@
             android:layout_height="wrap_content"
             android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption"
             tools:text="Cole Hart, Clemson, 2031" />
+
+        <ui.components.StatTableView
+            android:id="@+id/lineTable"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
     </LinearLayout>
 
     <TextView

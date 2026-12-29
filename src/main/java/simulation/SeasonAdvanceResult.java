@@ -58,7 +58,7 @@ public final class SeasonAdvanceResult {
         private final int weekBefore;
         private int weekAfter;
         private final List<Event> events = new ArrayList<>();
-        private String weekDigest = "";
+        private WeekReview weekReview;
         private AudioEvent audioEvent;
 
         Builder(int weekBefore) {
@@ -67,8 +67,8 @@ public final class SeasonAdvanceResult {
         }
 
         /** Week-in-review text for in-season advances ("" outside the season). */
-        public Builder weekDigest(String digest) {
-            this.weekDigest = digest != null ? digest : "";
+        public Builder weekReview(WeekReview review) {
+            this.weekReview = review;
             return this;
         }
 
@@ -119,28 +119,28 @@ public final class SeasonAdvanceResult {
         }
 
         public SeasonAdvanceResult build() {
-            return new SeasonAdvanceResult(weekBefore, weekAfter, events, weekDigest, audioEvent);
+            return new SeasonAdvanceResult(weekBefore, weekAfter, events, weekReview, audioEvent);
         }
     }
 
     public final int weekBefore;
     public final int weekAfter;
     public final List<Event> events;
-    private final String weekDigest;
+    private final WeekReview weekReview;
     private final AudioEvent audioEvent;
 
     private SeasonAdvanceResult(int weekBefore, int weekAfter, List<Event> events,
-                                String weekDigest, AudioEvent audioEvent) {
+                                WeekReview weekReview, AudioEvent audioEvent) {
         this.weekBefore = weekBefore;
         this.weekAfter = weekAfter;
         this.events = Collections.unmodifiableList(new ArrayList<>(events));
-        this.weekDigest = weekDigest != null ? weekDigest : "";
+        this.weekReview = weekReview;
         this.audioEvent = audioEvent;
     }
 
-    /** Week-in-review text for in-season advances; empty otherwise. */
-    public String getWeekDigest() {
-        return weekDigest;
+    /** The week just played, for in-season advances; null otherwise. */
+    public WeekReview getWeekReview() {
+        return weekReview;
     }
 
     /** Optional result-atmosphere audio cue; null when none applies. */

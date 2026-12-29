@@ -19,7 +19,7 @@ public interface GameCoachListener {
         PREGAME,
         /** Halftime locker room: focus, scheme switch. */
         HALFTIME,
-        /** Start of the fourth quarter: timeouts, crunch fourth-down intent. */
+        /** Start of the fourth quarter: fourth-down intent. */
         CRUNCH_TIME
     }
 

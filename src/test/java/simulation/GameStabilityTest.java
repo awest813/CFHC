@@ -42,26 +42,10 @@ public class GameStabilityTest {
     }
 
     @Test
-    public void gameEventLog_includesScorePlay() {
-        Game game = new Game(league.userTeam, league.getTeamList().get(1), "OOC");
-        game.playGame();
-        String log = game.getPlayByPlayLog();
-        String[] summary = game.getGameSummaryStr();
-        assertNotNull("Game summary should exist", summary);
-    }
-
-    @Test
     public void olLoop_handlesEmptyTeamOLs() {
         Team team = league.getTeamList().get(0);
         float talent = team.getOffTalent();
         assertTrue("Off talent should be non-negative", talent >= 0);
     }
 
-    @Test
-    public void getAllPlayers_caching_doesNotThrow() {
-        Game game = new Game(league.userTeam, league.getTeamList().get(1), "OOC");
-        game.playGame();
-        String[] summary = game.getGameSummaryStr();
-        assertNotNull(summary);
-    }
 }

@@ -69,8 +69,6 @@
     <!-- Depth chart -->
 
     <!-- Scouting -->
-    <string name="dlg_scout_gameplan">Gameplan</string>
-    <string name="dlg_scout_report">Scouting report</string>
 
     <!-- Coach program -->
     <string name="dlg_program_department">Athletic department</string>

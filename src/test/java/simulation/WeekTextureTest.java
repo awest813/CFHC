@@ -79,18 +79,19 @@ public class WeekTextureTest {
     }
 
     @Test
-    public void weekDigest_containsUserResultAndPoll_andAudioCues() {
+    public void weekReview_hasTheResultAndThePoll_andAudioCues() {
         assertEquals("Preseason advance should cue WHISTLE",
                 AudioEvent.WHISTLE, controller.advanceWeek().getAudioEvent());
 
         SeasonAdvanceResult result = controller.advanceWeek(); // week 1 played
-        String digest = result.getWeekDigest();
-        assertTrue("Digest should exist for a regular week", digest != null && !digest.isEmpty());
-        assertTrue("Digest should be titled with the week", digest.contains("Week 1 In Review"));
-        assertTrue("Digest should show the user result", digest.contains("Your Result:"));
-        assertTrue("Digest should show the poll", digest.contains("Top 10"));
-        assertTrue("Digest should name the user team somewhere",
-                digest.contains(userTeam.getName()) || digest.contains(userTeam.getAbbr()));
+        WeekReview review = result.getWeekReview();
+        assertEquals("Week 1", review.title);
+        assertTrue(review.result, review.game == null ? review.result.equals("Open week") : review.result.matches("(Won|Lost) \\d+-\\d+ (at|v) .+"));
+        assertEquals("the top ten, and the user below it", userTeam.getRankTeamPollScore() > 10 ? 11 : 10, review.poll.size());
+        assertNotNull(review.next);
+        int moved = 0;
+        for (int week = 0; week < 4; week++) for (WeekReview.Ranked r : controller.advanceWeek().getWeekReview().poll) if (r.move() != 0) moved++;
+        assertTrue("teams move in the poll from week to week", moved > 0);
 
         // Audio: a regular week cues the user's result (win cue or LOSS), or
         // nothing on a bye. Never a postseason/title cue.

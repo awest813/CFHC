@@ -71,8 +71,9 @@ public class SaveBoxScoreRoundTripTest {
                 g.awayKickingStats, g.homeDefenseStats, g.awayDefenseStats)) {
             sb.append("LINES ").append(lines).append('\n');
         }
-        sb.append("SUMMARY ").append(String.join("|", g.getGameSummaryStr())).append('\n');
-        sb.append("SUMMARY2 ").append(String.join("|", g.getGameSummaryStrV2())).append('\n');
+        BoxScoreView view = new BoxScoreView(g);
+        sb.append("VIEW ").append(view.score()).append(view.teams()).append(view.leaders()).append(view.players(true))
+                .append(view.players(false)).append(view.scoring()).append(view.plays()).append('\n');
         return sb.toString();
     }
 

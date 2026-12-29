@@ -144,7 +144,7 @@ public final class UiSnapshotTool {
 
     /**
      * Menu audit: dumps the full menu tree (including the Phase 5 additions)
-     * and smoke-tests the Interactive Coaching toggle end to end.
+     * and smoke-tests the Coach Games Live toggle end to end.
      */
     private static void auditMenus(javax.swing.JFrame view, League league) {
         System.out.println("== MENU AUDIT ==");
@@ -173,7 +173,7 @@ public final class UiSnapshotTool {
                 }
                 System.out.println(indent + "ITEM: " + item.getText() + flags);
 
-                if ("Interactive Coaching".equals(item.getText())
+                if ("Coach Games Live".equals(item.getText())
                         && c instanceof javax.swing.JCheckBoxMenuItem) {
                     javax.swing.JCheckBoxMenuItem toggle = (javax.swing.JCheckBoxMenuItem) c;
                     toggle.doClick(); // fires the action synchronously

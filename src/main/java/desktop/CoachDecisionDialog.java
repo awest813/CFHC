@@ -1,218 +1,177 @@
 package desktop;
 
+import java.awt.BorderLayout;
+import java.awt.event.ActionEvent;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+
+import javax.swing.AbstractAction;
+import javax.swing.ButtonGroup;
+import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JPanel;
+import javax.swing.JRadioButton;
+import javax.swing.KeyStroke;
+
 import simulation.Game;
 import simulation.GameCoachListener;
 import simulation.GameCoachPlan;
-
-import javax.swing.BorderFactory;
-import javax.swing.ButtonGroup;
-import javax.swing.DefaultComboBoxModel;
-import javax.swing.JComboBox;
-import javax.swing.JDialog;
-import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JRadioButton;
-import javax.swing.JSpinner;
-import javax.swing.SpinnerNumberModel;
-import java.awt.BorderLayout;
-import java.awt.Dimension;
-import java.awt.GridLayout;
-import java.awt.event.KeyEvent;
+import simulation.GameCoachPlan.FourthDownCall;
+import simulation.GameCoachPlan.HalftimeFocus;
+import simulation.MatchupView;
+import simulation.SchemeRoom;
+import simulation.Team;
 
 /**
- * Keyboard-driven coaching decision dialog for interactive gameday (Phase 5
- * part 3). One modal dialog per {@link GameCoachListener.Checkpoint}; shown
- * from the desktop's synchronous coach listener, so the simulation waits for
- * the coach. "Let CPU Decide" (or Escape) defers with a {@code null} plan.
+ * Coaching a game as it is played: one dialog before kickoff, at the half and before the fourth quarter.
+ * The simulation waits for the answer; no answer leaves the calls to the staff.
  */
 final class CoachDecisionDialog {
 
-    private CoachDecisionDialog() {}
+    private CoachDecisionDialog() {
+    }
 
-    static GameCoachPlan show(javax.swing.JFrame owner, Game game, GameCoachListener.Checkpoint checkpoint) {
-        GameCoachPlan plan = new GameCoachPlan();
-        JDialog dialog = new JDialog(owner, titleFor(checkpoint), true);
-        DesktopTheme.applyWindowIcon(dialog);
-        dialog.setLayout(new BorderLayout(0, 8));
+    /** A dialog's content and the plan its controls fill in. */
+    record Form(JPanel page, GameCoachPlan plan) {
+    }
 
-        JPanel body = new JPanel(new GridLayout(0, 1, 0, 6));
-        body.setBorder(BorderFactory.createEmptyBorder(10, 14, 4, 14));
-        body.setOpaque(false);
-
-        JComboBox<String> offBox = null;
-        JComboBox<String> defBox = null;
-        JSpinner aggression = null;
-        JComboBox<String> focusBox = null;
-        JSpinner timeouts = null;
-        JComboBox<String> intentBox = null;
-
-        switch (checkpoint) {
-            case PREGAME:
-                offBox = schemeCombo(planOffNames(game));
-                defBox = schemeCombo(planDefNames(game));
-                aggression = new JSpinner(new SpinnerNumberModel(0, -2, 2, 1));
-                body.add(new JLabel("Offense"));
-                body.add(offBox);
-                body.add(new JLabel("Defense"));
-                body.add(defBox);
-                body.add(new JLabel("Fourth-down aggression (punt-happy \u2190 \u2192 gambler)"));
-                body.add(aggression);
-                break;
-
-            case HALFTIME:
-                offBox = schemeCombo(planOffNames(game));
-                defBox = schemeCombo(planDefNames(game));
-                focusBox = new JComboBox<>(new DefaultComboBoxModel<>(
-                        new String[]{"Balanced", "Attack \u2014 aggressive second half", "Conservative \u2014 protect the lead"}));
-                body.add(new JLabel("Locker room"));
-                body.add(focusBox);
-                body.add(new JLabel("Offense (optional switch)"));
-                body.add(offBox);
-                body.add(new JLabel("Defense (optional switch)"));
-                body.add(defBox);
-                break;
-
-            case CRUNCH_TIME:
-            default:
-                int timeoutsLeft = timeoutsLeft(game);
-                timeouts = new JSpinner(new SpinnerNumberModel(0, 0, Math.max(0, timeoutsLeft), 1));
-                intentBox = new JComboBox<>(new DefaultComboBoxModel<>(
-                        new String[]{"Auto (coordinator's call)", "Go for it on fourth down",
-                                "Kick field goals", "Punt"}));
-                body.add(new JLabel("Timeouts to burn now (" + timeoutsLeft + " left)"));
-                body.add(timeouts);
-                body.add(new JLabel("Fourth-down calls from here on"));
-                body.add(intentBox);
-                break;
-        }
-
-        JRadioButton cpu = new JRadioButton("Let the CPU decide");
-        cpu.setMnemonic(KeyEvent.VK_C);
-        JRadioButton coach = new JRadioButton(checkpoint == GameCoachListener.Checkpoint.PREGAME
-                ? "Coach this game" : "Apply");
-        coach.setMnemonic(KeyEvent.VK_O);
-        coach.setSelected(true);
-        ButtonGroup group = new ButtonGroup();
-        group.add(cpu);
-        group.add(coach);
-        JPanel choice = new JPanel(new GridLayout(1, 2, 8, 0));
-        choice.setOpaque(false);
-        choice.add(cpu);
-        choice.add(coach);
-        body.add(choice);
-
-        dialog.add(body, BorderLayout.CENTER);
-
-        final JComboBox<String> fOff = offBox;
-        final JComboBox<String> fDef = defBox;
-        final JSpinner fAgg = aggression;
-        final JComboBox<String> fFocus = focusBox;
-        final JSpinner fTo = timeouts;
-        final JComboBox<String> fIntent = intentBox;
-
-        Runnable applyAndClose = () -> {
-            if (cpu.isSelected()) {
-                dialog.dispose();
-                return; // null plan = defer to CPU
-            }
-            if (fOff != null && fOff.getSelectedIndex() > 0) {
-                plan.offScheme = fOff.getSelectedIndex() - 1; // index 0 = "keep current"
-            }
-            if (fDef != null && fDef.getSelectedIndex() > 0) {
-                plan.defScheme = fDef.getSelectedIndex() - 1;
-            }
-            if (fAgg != null) {
-                plan.fourthDownBias = (Integer) fAgg.getValue();
-            }
-            if (fFocus != null) {
-                switch (fFocus.getSelectedIndex()) {
-                    case 1 -> plan.halftimeFocus = GameCoachPlan.HalftimeFocus.AGGRESSIVE;
-                    case 2 -> plan.halftimeFocus = GameCoachPlan.HalftimeFocus.CONSERVATIVE;
-                    default -> plan.halftimeFocus = GameCoachPlan.HalftimeFocus.BALANCED;
-                }
-            }
-            if (fTo != null) {
-                plan.timeoutsToBurn = (Integer) fTo.getValue();
-            }
-            if (fIntent != null) {
-                switch (fIntent.getSelectedIndex()) {
-                    case 1 -> plan.crunchFourthDownCall = GameCoachPlan.FourthDownCall.GO_FOR_IT;
-                    case 2 -> plan.crunchFourthDownCall = GameCoachPlan.FourthDownCall.FIELD_GOAL;
-                    case 3 -> plan.crunchFourthDownCall = GameCoachPlan.FourthDownCall.PUNT;
-                    default -> plan.crunchFourthDownCall = GameCoachPlan.FourthDownCall.AUTO;
-                }
-            }
-            dialog.dispose();
-        };
-
-        javax.swing.JButton ok = new javax.swing.JButton("OK");
-        ok.setDefaultCapable(true);
-        ok.addActionListener(e -> applyAndClose.run());
-        dialog.getRootPane().setDefaultButton(ok);
-
-        JPanel buttons = new JPanel(new BorderLayout());
-        buttons.setOpaque(false);
-        JPanel right = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 6, 6));
-        right.setOpaque(false);
-        right.add(ok);
-        buttons.add(right, BorderLayout.EAST);
-        dialog.add(buttons, BorderLayout.SOUTH);
-
-        dialog.getRootPane().getInputMap(javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW)
-                .put(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), "close");
-        dialog.getRootPane().getActionMap().put("close", new javax.swing.AbstractAction() {
+    static GameCoachPlan show(JFrame owner, Game game, GameCoachListener.Checkpoint checkpoint) {
+        Form form = form(game, checkpoint);
+        JButton staff = new JButton("Leave it to the staff");
+        DesktopTheme.styleSecondaryButton(staff);
+        JButton go = new JButton(switch (checkpoint) {
+            case PREGAME -> "Kick off";
+            case HALFTIME -> "Start the second half";
+            case CRUNCH_TIME -> "Start the fourth quarter";
+        });
+        DesktopTheme.stylePrimaryButton(go);
+        JDialog d = Hud.dialog(owner, title(checkpoint), form.page(), 640, 760, staff, go);
+        boolean[] coached = {false};
+        staff.addActionListener(e -> d.dispose());
+        go.addActionListener(e -> {
+            coached[0] = true;
+            d.dispose();
+        });
+        d.getRootPane().getInputMap(JComponent.WHEN_IN_FOCUSED_WINDOW).put(KeyStroke.getKeyStroke("ESCAPE"), "staff");
+        d.getRootPane().getActionMap().put("staff", new AbstractAction() {
             @Override
-            public void actionPerformed(java.awt.event.ActionEvent e) {
-                dialog.dispose();
+            public void actionPerformed(ActionEvent e) {
+                d.dispose();
             }
         });
-
-        dialog.pack();
-        dialog.setMinimumSize(new Dimension(420, dialog.getPreferredSize().height));
-        dialog.setLocationRelativeTo(owner);
-        dialog.setVisible(true);
-
-        return cpu.isSelected() ? null : plan;
+        d.setVisible(true);
+        return coached[0] ? form.plan() : null;
     }
 
-    private static String titleFor(GameCoachListener.Checkpoint checkpoint) {
+    private static String title(GameCoachListener.Checkpoint checkpoint) {
+        return switch (checkpoint) {
+            case PREGAME -> "Before kickoff";
+            case HALFTIME -> "Halftime";
+            case CRUNCH_TIME -> "Fourth quarter";
+        };
+    }
+
+    static Form form(Game game, GameCoachListener.Checkpoint checkpoint) {
+        GameCoachPlan plan = new GameCoachPlan();
+        boolean home = game.homeTeam.isUserControlled();
+        Team user = home ? game.homeTeam : game.awayTeam;
+        MatchupView matchup = new MatchupView(game, user);
+        JPanel page = Hud.page();
+        boolean pregame = checkpoint == GameCoachListener.Checkpoint.PREGAME;
+        page.add(Hud.card(title(checkpoint), pregame
+                ? MatchCards.header(game, 100 - matchup.homeChance() + "% to win", matchup.homeChance() + "% to win",
+                        game.isNeutralSite() ? "v" : "at", matchup.note())
+                : MatchCards.header(game, HomeCards.record(game.awayTeam), HomeCards.record(game.homeTeam),
+                        game.awayScore + "  \u2013  " + game.homeScore, situation(game, home))));
+
         switch (checkpoint) {
-            case PREGAME: return "Gameplan";
-            case HALFTIME: return "Halftime";
-            default: return "Crunch Time";
+            case PREGAME -> {
+                page.add(Hud.card("What your staff sees", MatchCards.list(matchup.advice(), 420)));
+                page.add(schemes(game, user, plan));
+                page.add(Hud.card("Fourth downs", choices(List.of(
+                        new String[]{"Usual calls", "Go for it when the odds favor it"},
+                        new String[]{"Go for it more", "Gamble in more spots"},
+                        new String[]{"Go for it less", "Punt and kick more often"}),
+                        i -> plan.fourthDownBias = i == 1 ? 1 : i == 2 ? -1 : 0)));
+            }
+            case HALFTIME -> {
+                HalftimeFocus[] focus = {HalftimeFocus.NONE, HalftimeFocus.AGGRESSIVE, HalftimeFocus.CONSERVATIVE};
+                page.add(Hud.card("Second half", choices(List.of(
+                        new String[]{"Keep to the game plan", "The staff calls it as in the first half"},
+                        new String[]{"Attack", "More passes and deep shots, no huddle, more interceptions"},
+                        new String[]{"Control the ball", "More runs, a slower clock, fewer turnovers"}), i -> plan.halftimeFocus = focus[i])));
+                page.add(schemes(game, user, plan));
+            }
+            case CRUNCH_TIME -> {
+                FourthDownCall[] calls = {FourthDownCall.AUTO, FourthDownCall.GO_FOR_IT, FourthDownCall.FIELD_GOAL, FourthDownCall.PUNT};
+                page.add(Hud.card("Fourth downs", choices(List.of(
+                        new String[]{"The staff decides", "By score, distance and clock"},
+                        new String[]{"Go for it", "Every fourth down from here"},
+                        new String[]{"Kick field goals", "Take the points past midfield"},
+                        new String[]{"Punt", "Pin them deep from your side of the field"}), i -> plan.crunchFourthDownCall = calls[i])));
+            }
         }
+        return new Form(page, plan);
     }
 
-    private static int timeoutsLeft(Game game) {
-        return game.homeTeam.isUserControlled() ? game.getHomeTimeouts() : game.getAwayTimeouts();
+    private static String situation(Game game, boolean home) {
+        int margin = home ? game.homeScore - game.awayScore : game.awayScore - game.homeScore;
+        return margin == 0 ? "Tied" : (margin > 0 ? "You lead by " : "You trail by ") + Math.abs(margin);
     }
 
-    // Option i + 1 selects scheme index i (plan.offScheme / plan.defScheme). The
-    // names used to come from the 1-based constructor with 0-based numbers: every
-    // label was one scheme off, the first was a random book and the last was missing.
-    static String[] planOffNames(Game game) {
-        boolean userHome = game.homeTeam.isUserControlled();
-        int current = userHome ? game.homeTeam.getPlaybookOffNum() : game.awayTeam.getPlaybookOffNum();
-        String[] names = new String[simulation.Team.OFFENSE_PLAYBOOKS + 1];
-        names[0] = "Keep current (" + simulation.PlaybookOffense.forIndex(current).getStratName() + ")";
-        for (int i = 0; i < simulation.Team.OFFENSE_PLAYBOOKS; i++) {
-            names[i + 1] = simulation.PlaybookOffense.forIndex(i).getStratName();
+    private static CustomCardPanel schemes(Game game, Team user, GameCoachPlan plan) {
+        SchemeRoom room = new SchemeRoom(user, game.homeTeam == user ? game.awayTeam : game.homeTeam);
+        JPanel body = Hud.body(8);
+        for (boolean offense : new boolean[]{true, false}) {
+            JComboBox<String> box = new JComboBox<>(schemeNames(room, offense));
+            DesktopTheme.styleFormControl(box);
+            box.getAccessibleContext().setAccessibleName(offense ? "Offense" : "Defense");
+            box.addActionListener(e -> {
+                int scheme = box.getSelectedIndex() - 1; // the first entry keeps the current one
+                if (offense) plan.offScheme = scheme;
+                else plan.defScheme = scheme;
+            });
+            body.add(Hud.line(Hud.fixed(Hud.muted(offense ? "Offense" : "Defense"), 70), box, null));
         }
-        return names;
+        body.add(Hud.muted("Points are what each scheme is worth a game against theirs. A change is for this game only."));
+        return Hud.card("Schemes", body);
     }
 
-    static String[] planDefNames(Game game) {
-        boolean userHome = game.homeTeam.isUserControlled();
-        int current = userHome ? game.homeTeam.getPlaybookDefNum() : game.awayTeam.getPlaybookDefNum();
-        String[] names = new String[simulation.Team.DEFENSE_PLAYBOOKS + 1];
-        names[0] = "Keep current (" + simulation.PlaybookDefense.forIndex(current).getStratName() + ")";
-        for (int i = 0; i < simulation.Team.DEFENSE_PLAYBOOKS; i++) {
-            names[i + 1] = simulation.PlaybookDefense.forIndex(i).getStratName();
+    /** "Keep Air Raid, +1.0 pts", then every scheme in order: entry i + 1 is scheme i. */
+    static String[] schemeNames(SchemeRoom room, boolean offense) {
+        List<String> names = new ArrayList<>();
+        for (SchemeRoom.Option o : room.options(offense)) {
+            String line = o.name() + ", " + o.worthText();
+            names.add(line);
+            if (o.current()) names.add(0, "Keep " + line);
         }
-        return names;
+        return names.toArray(new String[0]);
     }
 
-    private static JComboBox<String> schemeCombo(String[] names) {
-        return new JComboBox<>(new DefaultComboBoxModel<>(names));
+    /** Radio buttons, each with what it does; the first is on. */
+    private static JPanel choices(List<String[]> options, Consumer<Integer> chosen) {
+        JPanel body = Hud.body(6);
+        ButtonGroup group = new ButtonGroup();
+        for (int i = 0; i < options.size(); i++) {
+            int index = i;
+            JRadioButton button = new JRadioButton(options.get(i)[0], i == 0);
+            button.setOpaque(false);
+            button.setFont(DesktopTheme.font(java.awt.Font.BOLD, Hud.ROW));
+            button.setForeground(DesktopTheme.textPrimary());
+            button.getAccessibleContext().setAccessibleDescription(options.get(i)[1]);
+            button.addActionListener(e -> chosen.accept(index));
+            group.add(button);
+            JPanel row = new JPanel(new BorderLayout(10, 0));
+            row.setOpaque(false);
+            button.setPreferredSize(new java.awt.Dimension(180, button.getPreferredSize().height));
+            row.add(button, BorderLayout.WEST);
+            row.add(Hud.muted(options.get(i)[1]), BorderLayout.CENTER);
+            body.add(row);
+        }
+        return body;
     }
 }

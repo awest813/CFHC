@@ -14,10 +14,13 @@ import staff.HeadCoach;
 public final class CoachAgenda {
 
     /** The screen that deals with an item. */
-    public enum Target { INJURIES, PORTAL, REDSHIRTS, DEPTH_CHART, RECRUITING, PRACTICE, PROGRAM, COACH }
+    public enum Target { INJURIES, PORTAL, REDSHIRTS, DEPTH_CHART, RECRUITING, PRACTICE, SCHEMES, PROGRAM, COACH }
 
     /** One thing to do: a short instruction, and why. */
     public record Item(String title, String detail, Target target) {}
+
+    /** Points a game a better scheme must gain before the list mentions it. */
+    private static final double SCHEME_GAIN = 3;
 
     private CoachAgenda() {}
 
@@ -33,6 +36,7 @@ public final class CoachAgenda {
         if (hasGameLeft(team)) {
             injuries(team, items);
             shortHanded(team, items);
+            schemes(team, items);
         }
         if (SeasonFlowOrder.isRedshirtWindow(league.currentWeek)) {
             items.add(new Item("Decide who redshirts", "The window closes when Week 1 kicks off.", Target.REDSHIRTS));
@@ -91,6 +95,26 @@ public final class CoachAgenda {
                         able + " available for " + AwardText.count(spots, "starting spot") + ".", Target.DEPTH_CHART));
             }
         }
+    }
+
+    /** The side of the ball where another scheme would help most against the next opponent. */
+    private static void schemes(Team team, List<Item> items) {
+        SchemeRoom room = new SchemeRoom(team);
+        String title = null;
+        String detail = null;
+        double most = SCHEME_GAIN;
+        for (boolean offense : new boolean[] {true, false}) {
+            SchemeRoom.Option better = room.better(offense);
+            if (better == null) continue;
+            double now = room.options(offense).get(offense ? team.getPlaybookOffNum() : team.getPlaybookDefNum()).worth();
+            if (better.worth() - now >= most) {
+                most = better.worth() - now;
+                title = offense ? "Look at your offensive scheme" : "Look at your defensive scheme";
+                detail = better.name() + " is worth " + SchemeRoom.points(most).substring(1) + " more against "
+                        + SchemeRoom.nextOpponent(team).getName() + ".";
+            }
+        }
+        if (title != null) items.add(new Item(title, detail, Target.SCHEMES));
     }
 
     private static void coach(Team team, List<Item> items) {

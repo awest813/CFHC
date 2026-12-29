@@ -166,7 +166,7 @@ public class NewsPageTest {
             for (String s : page) {
                 if (!s.startsWith("Player Spotlight>")) continue;
                 spotlights++;
-                assertFalse(s, s.matches(".*\\b0 .*"));
+                assertFalse(s, s.matches(".*(?<!-)\\b0 .*")); // a 9-0 record may stand
             }
         }
         assertEquals(7, spotlights);

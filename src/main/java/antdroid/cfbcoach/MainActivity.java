@@ -654,6 +654,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             case DEPTH_CHART -> depthChartDialog();
             case RECRUITING -> simulateWeek();
             case PRACTICE -> changeSettingsDialog();
+            case SCHEMES -> TeamStrategyDialogController.show(this, userTeam);
             case PROGRAM -> CoachProgramDialogController.show(this, userTeam);
             case COACH -> CoachProfileDialogController.showProfile(this, userTeam.getHeadCoach(),
                     () -> showCoachHistoryDialog(userTeam.getHeadCoach()));
@@ -1463,16 +1464,13 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         AudioEvent cue = advance != null ? advance.getAudioEvent() : null;
         audioManager.play(cue != null ? cue : AudioEvent.ADVANCE);
         if (advance != null) {
-            String digest = advance.getWeekDigest();
-            if (digest != null && !digest.isEmpty()) {
-                showWeekDigestDialog(digest);
-            }
+            showWeekReview(advance.getWeekReview());
         }
     }
 
-    /** Auto-popup week-in-review (desktop parity: the result dialog fires there). */
-    private void showWeekDigestDialog(String digest) {
-        WeekDigestDialogController.show(this, digest);
+    /** Opens after each week of the season; {@code review} is null outside it. */
+    private void showWeekReview(simulation.WeekReview review) {
+        if (review != null && userTeam != null) WeekReviewDialogController.show(this, review, userTeam);
     }
 
     /**
@@ -1508,7 +1506,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         final String[] bulkError = new String[1];
         final Thread worker = new Thread(() -> {
             int played = 0;
-            String lastDigest = "";
+            simulation.WeekReview lastReview = null;
             SeasonAdvanceResult last = null;
             try {
                 while (!cancelBulk && played < 60) {
@@ -1532,9 +1530,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
                     if (r == null) break;
                     played++;
                     last = r;
-                    if (r.getWeekDigest() != null && !r.getWeekDigest().isEmpty()) {
-                        lastDigest = r.getWeekDigest();
-                    }
+                    if (r.getWeekReview() != null) lastReview = r.getWeekReview();
                     if (!pendingBulkDialogs.isEmpty()) break; // decision point reached
                     if (r.hasEvent(SeasonAdvanceResult.EventType.NEEDS_DIALOG)) break;
                     if (r.hasEvent(SeasonAdvanceResult.EventType.RECRUITING_STARTED)
@@ -1551,7 +1547,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
             }
 
             final int playedFinal = played;
-            final String digestFinal = lastDigest;
+            final simulation.WeekReview reviewFinal = lastReview;
             final SeasonAdvanceResult lastFinal = last;
             runOnUiThread(() -> {
                 bulkRunning = false;
@@ -1565,8 +1561,8 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
                 while (!pendingBulkDialogs.isEmpty()) {
                     pendingBulkDialogs.remove(0).run(); // dialogs stack; user works top-down
                 }
-                if (digestFinal != null && !digestFinal.isEmpty()) {
-                    showWeekDigestDialog(digestFinal);
+                if (reviewFinal != null) {
+                    showWeekReview(reviewFinal);
                 } else if (lastFinal != null && simLeague != null && simLeague.currentWeek == 0) {
                     Toast.makeText(MainActivity.this,
                             "Season complete. The new season is ready.",

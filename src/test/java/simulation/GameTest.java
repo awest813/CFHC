@@ -55,7 +55,7 @@ public class GameTest {
         g.playGame();
 
         assertTrue(g.hasPlayed);
-        assertNotNull(g.getGameSummaryStr());
+        assertFalse(new BoxScoreView(g).teams().isEmpty());
     }
 
     @Test
@@ -75,16 +75,6 @@ public class GameTest {
         int total = g.homeScore + g.awayScore;
         assertTrue("Total score should be positive: " + total, total > 0);
         assertTrue("Total score should be reasonable: " + total, total < 200);
-    }
-
-    @Test
-    public void playGame_gameSummaryContainsBothTeamNames() {
-        Game g = new Game(homeTeam, awayTeam, "Summary Test");
-        g.playGame();
-
-        String[] summary = g.getGameSummaryStr();
-        assertNotNull(summary);
-        assertTrue(summary.length > 0);
     }
 
     @Test
@@ -109,16 +99,6 @@ public class GameTest {
             sumScores += g.homeScore + g.awayScore;
         }
         assertTrue("Games should produce positive total scores: " + sumScores, sumScores > 0);
-    }
-
-    @Test
-    public void getGameSummaryStr_returnsSummaryAfterPlay() {
-        Game g = new Game(homeTeam, awayTeam, "Summary");
-        g.playGame();
-
-        String[] result = g.getGameSummaryStr();
-        assertNotNull("getGameSummaryStr should not return null", result);
-        assertTrue("Summary should have content", result.length >= 3);
     }
 
     @Test

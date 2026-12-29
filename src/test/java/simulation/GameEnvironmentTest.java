@@ -93,15 +93,9 @@ public class GameEnvironmentTest {
             assertTrue("Each side must stay inside a sane flag count",
                     g.homePenalties <= 25 && g.awayPenalties <= 25);
 
-            // buildStatistics() already ran inside playGame's post-processing.
-            String[] summary = g.getGameSummaryStrV2();
-            boolean hasPenaltyRow = false;
-            for (String block : summary) {
-                if (block != null && block.contains(" for ") && block.contains(" yds")) {
-                    hasPenaltyRow = true;
-                }
-            }
-            assertTrue("Box score should carry penalty lines", hasPenaltyRow);
+            BoxScoreView.Compare flags = new BoxScoreView(g).teams().get(4);
+            assertEquals("Penalties", flags.label());
+            assertEquals(g.homePenalties + " for " + g.homePenaltyYards, flags.home());
         }
         assertTrue("Undisciplined teams should draw flags (got " + totalFlags + ")", totalFlags >= 3);
     }

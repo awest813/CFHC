@@ -5,10 +5,13 @@ import android.content.SharedPreferences;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 
-import simulation.GameCoachPlan;
+import simulation.GameCoachPlan.FourthDownCall;
+import simulation.GameCoachPlan.HalftimeFocus;
 import simulation.GamedayPlan;
 import simulation.League;
+import ui.LineList;
 
 /**
  * Interactive gameday coaching on Android. Desktop pauses the sim for a live
@@ -44,87 +47,67 @@ final class GamedayPlanDialogController {
                 .edit().putString(KEY_PLAN, plan.encode()).apply();
     }
 
-    /** Five quick card steps; the plan is saved and installed after the last one. */
-    static void show(final MainActivity activity, final League league) {
-        final GamedayPlan current = load(activity);
-        final GamedayPlan plan = new GamedayPlan();
-        final String pill = activity.getString(R.string.gameday_pill);
-
-        // Step 1: fourth downs (all game).
-        List<ChoiceCardDialog.Choice> fourth = new ArrayList<>();
-        fourth.add(choice(activity, R.string.gameday_fourth_aggressive, R.string.gameday_fourth_aggressive_body, current.fourthDownBias > 0));
-        fourth.add(choice(activity, R.string.gameday_staff, R.string.gameday_fourth_staff_body, current.fourthDownBias == 0));
-        fourth.add(choice(activity, R.string.gameday_fourth_cautious, R.string.gameday_fourth_cautious_body, current.fourthDownBias < 0));
-        ChoiceCardDialog.show(activity, pill, activity.getString(R.string.gameday_fourth_title),
-                activity.getString(R.string.gameday_fourth_subtitle), fourth, i -> {
-                    plan.fourthDownBias = i == 0 ? 1 : (i == 2 ? -1 : 0);
-                    halftimeStep(activity, league, current, plan, pill, true);
-                });
+    /** Every choice on one page; each is kept as soon as it is made. */
+    static void show(MainActivity activity, League league) {
+        new LinesDialog(activity, activity.getString(R.string.menu_gameday_plan))
+                .subtitle(activity.getString(R.string.gameday_subtitle))
+                .page("", () -> lines(activity, league))
+                .show();
     }
 
-    private static final GameCoachPlan.HalftimeFocus[] HALFTIME = {
-            GameCoachPlan.HalftimeFocus.AGGRESSIVE,
-            GameCoachPlan.HalftimeFocus.CONSERVATIVE,
-            GameCoachPlan.HalftimeFocus.NONE
-    };
+    private static List<LineList.Line> lines(MainActivity activity, League league) {
+        GamedayPlan plan = load(activity);
+        List<LineList.Line> out = new ArrayList<>();
+        Choices fourth = new Choices(activity, league, plan, out, R.string.gameday_fourth_title);
+        fourth.add(R.string.gameday_staff, R.string.gameday_fourth_staff_body, plan.fourthDownBias == 0, () -> plan.fourthDownBias = 0);
+        fourth.add(R.string.gameday_fourth_aggressive, R.string.gameday_fourth_aggressive_body, plan.fourthDownBias > 0, () -> plan.fourthDownBias = 1);
+        fourth.add(R.string.gameday_fourth_cautious, R.string.gameday_fourth_cautious_body, plan.fourthDownBias < 0, () -> plan.fourthDownBias = -1);
 
-    private static void halftimeStep(MainActivity activity, League league, GamedayPlan current,
-                                     GamedayPlan plan, String pill, boolean trailing) {
-        GameCoachPlan.HalftimeFocus was = trailing ? current.halftimeIfTrailing : current.halftimeIfLeading;
-        List<ChoiceCardDialog.Choice> choices = new ArrayList<>();
-        choices.add(choice(activity, R.string.gameday_half_attack, R.string.gameday_half_attack_body, was == HALFTIME[0]));
-        choices.add(choice(activity, R.string.gameday_half_control, R.string.gameday_half_control_body, was == HALFTIME[1]));
-        choices.add(choice(activity, R.string.gameday_staff, R.string.gameday_half_staff_body,
-                was != HALFTIME[0] && was != HALFTIME[1]));
-        ChoiceCardDialog.show(activity, pill,
-                activity.getString(trailing ? R.string.gameday_half_trailing_title : R.string.gameday_half_leading_title),
-                activity.getString(R.string.gameday_half_subtitle), choices, i -> {
-                    if (trailing) {
-                        plan.halftimeIfTrailing = HALFTIME[i];
-                        halftimeStep(activity, league, current, plan, pill, false);
-                    } else {
-                        plan.halftimeIfLeading = HALFTIME[i];
-                        crunchStep(activity, league, current, plan, pill, true);
-                    }
-                });
+        half(new Choices(activity, league, plan, out, R.string.gameday_half_trailing_title), plan.halftimeIfTrailing, f -> plan.halftimeIfTrailing = f);
+        half(new Choices(activity, league, plan, out, R.string.gameday_half_leading_title), plan.halftimeIfLeading, f -> plan.halftimeIfLeading = f);
+
+        Choices behind = new Choices(activity, league, plan, out, R.string.gameday_crunch_trailing_title);
+        FourthDownCall was = plan.crunchIfTrailing;
+        behind.add(R.string.gameday_staff, R.string.gameday_crunch_staff_body, was == FourthDownCall.AUTO, () -> plan.crunchIfTrailing = FourthDownCall.AUTO);
+        behind.add(R.string.gameday_crunch_go, R.string.gameday_crunch_go_body, was == FourthDownCall.GO_FOR_IT, () -> plan.crunchIfTrailing = FourthDownCall.GO_FOR_IT);
+        behind.add(R.string.gameday_crunch_fg, R.string.gameday_crunch_fg_body, was == FourthDownCall.FIELD_GOAL, () -> plan.crunchIfTrailing = FourthDownCall.FIELD_GOAL);
+
+        Choices ahead = new Choices(activity, league, plan, out, R.string.gameday_crunch_leading_title);
+        FourthDownCall now = plan.crunchIfLeading;
+        ahead.add(R.string.gameday_staff, R.string.gameday_crunch_staff_body, now == FourthDownCall.AUTO, () -> plan.crunchIfLeading = FourthDownCall.AUTO);
+        ahead.add(R.string.gameday_crunch_go, R.string.gameday_crunch_go_body, now == FourthDownCall.GO_FOR_IT, () -> plan.crunchIfLeading = FourthDownCall.GO_FOR_IT);
+        ahead.add(R.string.gameday_crunch_punt, R.string.gameday_crunch_punt_body, now == FourthDownCall.PUNT, () -> plan.crunchIfLeading = FourthDownCall.PUNT);
+        return out;
     }
 
-    private static void crunchStep(MainActivity activity, League league, GamedayPlan current,
-                                   GamedayPlan plan, String pill, boolean trailing) {
-        final GameCoachPlan.FourthDownCall[] calls = trailing
-                ? new GameCoachPlan.FourthDownCall[]{GameCoachPlan.FourthDownCall.GO_FOR_IT,
-                        GameCoachPlan.FourthDownCall.FIELD_GOAL, GameCoachPlan.FourthDownCall.AUTO}
-                : new GameCoachPlan.FourthDownCall[]{GameCoachPlan.FourthDownCall.PUNT,
-                        GameCoachPlan.FourthDownCall.GO_FOR_IT, GameCoachPlan.FourthDownCall.AUTO};
-        GameCoachPlan.FourthDownCall was = trailing ? current.crunchIfTrailing : current.crunchIfLeading;
-        List<ChoiceCardDialog.Choice> choices = new ArrayList<>();
-        if (trailing) {
-            choices.add(choice(activity, R.string.gameday_crunch_go, R.string.gameday_crunch_go_trailing_body, was == calls[0]));
-            choices.add(choice(activity, R.string.gameday_crunch_fg, R.string.gameday_crunch_fg_body, was == calls[1]));
-        } else {
-            choices.add(choice(activity, R.string.gameday_crunch_punt, R.string.gameday_crunch_punt_body, was == calls[0]));
-            choices.add(choice(activity, R.string.gameday_crunch_go, R.string.gameday_crunch_go_leading_body, was == calls[1]));
+    private static void half(Choices choices, HalftimeFocus was, Consumer<HalftimeFocus> set) {
+        choices.add(R.string.gameday_staff, R.string.gameday_half_staff_body, was == HalftimeFocus.NONE, () -> set.accept(HalftimeFocus.NONE));
+        choices.add(R.string.gameday_half_attack, R.string.gameday_half_attack_body, was == HalftimeFocus.AGGRESSIVE, () -> set.accept(HalftimeFocus.AGGRESSIVE));
+        choices.add(R.string.gameday_half_control, R.string.gameday_half_control_body, was == HalftimeFocus.CONSERVATIVE, () -> set.accept(HalftimeFocus.CONSERVATIVE));
+    }
+
+    /** One decision: a heading, then a line for each answer. */
+    private static final class Choices {
+        private final MainActivity activity;
+        private final League league;
+        private final GamedayPlan plan;
+        private final List<LineList.Line> lines;
+
+        Choices(MainActivity activity, League league, GamedayPlan plan, List<LineList.Line> lines, int title) {
+            this.activity = activity;
+            this.league = league;
+            this.plan = plan;
+            this.lines = lines;
+            lines.add(LineList.Line.header(activity.getString(title)));
         }
-        choices.add(choice(activity, R.string.gameday_staff, R.string.gameday_crunch_staff_body, was == calls[2]));
-        ChoiceCardDialog.show(activity, pill,
-                activity.getString(trailing ? R.string.gameday_crunch_trailing_title : R.string.gameday_crunch_leading_title),
-                activity.getString(R.string.gameday_crunch_subtitle), choices, i -> {
-                    if (trailing) {
-                        plan.crunchIfTrailing = calls[i];
-                        crunchStep(activity, league, current, plan, pill, false);
-                    } else {
-                        plan.crunchIfLeading = calls[i];
-                        save(activity, plan);
-                        install(activity, league);
-                        PlatformUiHelper.snack(activity, activity.getString(plan.isEmpty()
-                                ? R.string.gameday_saved_off : R.string.gameday_saved));
-                    }
-                });
-    }
 
-    private static ChoiceCardDialog.Choice choice(Context context, int title, int body, boolean current) {
-        return new ChoiceCardDialog.Choice(context.getString(title),
-                current ? context.getString(R.string.gameday_current) : null,
-                context.getString(body));
+        void add(int title, int body, boolean current, Runnable choose) {
+            LineList.Line line = new LineList.Line("", activity.getString(title), activity.getString(body), "", current, false, null);
+            lines.add(current ? line : line.withButton(activity.getString(R.string.gameday_choose), () -> {
+                choose.run();
+                save(activity, plan);
+                install(activity, league);
+            }));
+        }
     }
 }

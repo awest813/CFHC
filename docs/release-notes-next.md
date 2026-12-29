@@ -40,6 +40,11 @@ Changes since v1.5.0. Version numbers are not bumped yet.
 - **Fixed:** The desktop let you sign players during the season on a board that was thrown away on signing day. That page
   now shows what next season's roster needs.
 - **Fixed:** Alaska and Arkansas swapped places in the recruiting regions, and prospects and players disagreed about them.
+- **Matchday pages.** The box score, the scouting report, the week's review and the scheme page are new on desktop and
+  phone: score by quarter, team stats, leaders, every player's line and a play-by-play in plain sentences; both teams side
+  by side with what your staff sees; and your result, next game, poll moves and injuries after each week.
+- **Schemes you can weigh.** Each offense and defense shows what it does and what it is worth in points against your next
+  opponent, your staff's know-how included. "This week" tells you when another scheme would help a lot.
 - **History worth keeping.** Champions, final polls, records, the Hall of Fame, all-time leaders among schools and coaches,
   and every season of a school or coach have readable pages on desktop and phone, and most lines open the player, coach or
   poll behind them.
@@ -111,11 +116,15 @@ Changes since v1.5.0. Version numbers are not bumped yet.
 - **Playing hurt.** The new Injury Report shows who is out and who is close. You can ask a player within two weeks of
   healthy to play: his ratings drop, and he might make it worse. CPU coaches make the same call in games that matter.
 - **Fairer suspensions.** A long suspension used to wipe out a player's potential; it now costs a little.
+- **Coaching calls that matter.** At halftime keep to the plan, attack or control the ball; each really changes how your
+  team plays. Your staff now handles the timeouts. Changing to a scheme your staff does not know costs points.
 - **Home field and backfields.** Home teams win about 57% of games between FBS schools (was 53%). A third running
   back spells the starters, so 1,000-yard rushers are less common.
 
 ## Saves
 
+- **Fixed:** When a lower-division school was promoted after playing in the league that season, a save made that
+  offseason mixed the old opponent with the new school, and could change team ratings after loading.
 - A save made at any week — including the playoffs and mid-recruiting — reloads and plays on exactly as if it had
   never been saved (box scores, news and awards included).
 - Saves end with an integrity line, so a cut-off file is refused instead of loading as a smaller league; writes
