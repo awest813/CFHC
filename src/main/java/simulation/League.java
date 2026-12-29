@@ -4879,7 +4879,9 @@ Then conferences can see if they want to add them to their list if the teams mee
         for (int i = 1; i < confSize; ++i) {
             if (conferences.get(i).getChampionshipGame() == null) {
                 // No title game this season: the top two in the standings go up.
-                promotedTeams.addAll(conferences.get(i).confTeams.subList(0, 2));
+                ArrayList<Team> standings = conferences.get(i).titleStandings();
+                if (standings.size() < 2) standings = conferences.get(i).confTeams; // the rest are banned
+                promotedTeams.addAll(standings.subList(0, 2));
                 continue;
             }
             for (int t = 0; t < conferences.get(i).confTeams.size(); t++) {

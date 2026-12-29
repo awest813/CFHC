@@ -719,6 +719,13 @@ public class Conference {
         Collections.sort(teams, new CompTeamConfWins());
         breakTies(teams, 0);
         breakTies(teams, 1);
+        // Once a champion is crowned he stays first, however the poll moves in the playoff.
+        for (Team t : teams) {
+            if (!"CC".equals(t.getConfChampion())) continue;
+            teams.remove(t);
+            teams.add(0, t);
+            break;
+        }
         return teams;
     }
 

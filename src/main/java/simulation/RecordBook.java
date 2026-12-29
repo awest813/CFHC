@@ -320,6 +320,8 @@ public final class RecordBook {
         if (tags.contains("NCW ")) out.add("National champions");
         else if (tags.contains("NCL ")) out.add("Lost the title game");
         else if (tags.contains("SFL ")) out.add("Playoff semifinal");
+        else if (tags.contains("QTL ")) out.add("Playoff quarterfinal");
+        else if (tags.contains("SRL ") || tags.contains("FRL ")) out.add("Made the playoff");
         if (tags.contains(" CC ")) out.add(out.isEmpty() ? "Conference champions" : "conference champions");
         if (out.isEmpty() && tags.contains("BW ")) out.add("Won their bowl");
         return String.join(", ", out);

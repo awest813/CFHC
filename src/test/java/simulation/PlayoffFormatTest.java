@@ -125,17 +125,26 @@ public class PlayoffFormatTest {
         for (int i = 16; i < 20; i++) assertTrue(league.cfpGames[i].hasPlayed && league.cfpGames[i].isNeutralSite());
 
         playTo(r + 4);
+        for (Conference c : league.getConferences()) {
+            if (c.hasTitleRace()) assertEquals(c.confName, "CC", c.titleStandings().get(0).getConfChampion());
+        }
         List<GameBoard.Section> board = GameBoard.bowlsAndPlayoff(league);
         assertEquals(List.of(1, 2, 4, 8, 8), board.subList(0, 5).stream().map(s -> s.games().size()).toList());
         assertEquals(List.of("National championship", "Semifinals", "Quarterfinals", "Second round", "First round"),
                 board.subList(0, 5).stream().map(GameBoard.Section::title).toList());
         assertTrue(field.contains(league.ncg.homeTeam) && field.contains(league.ncg.awayTeam));
+        Team quarterLoser = loser(league.cfpGames[16]);
+        Team roundTwoLoser = loser(league.cfpGames[8]);
         int champions = 0;
         for (Team t : league.getTeamList()) {
             assertTrue(t.getName(), t.getWins() + t.getLosses() <= 17);
             if ("NCW".equals(t.getNatChampWL())) champions++;
         }
         assertEquals(1, champions);
+
+        playTo(SeasonFlowOrder.recruitingWeek(r));
+        assertEquals("Playoff quarterfinal", honor(quarterLoser));
+        assertEquals("Made the playoff", honor(roundTwoLoser));
     }
 
     @Test
@@ -145,6 +154,15 @@ public class PlayoffFormatTest {
         Set<Integer> before = sizes();
         playTo(SeasonFlowOrder.recruitingWeek(league.regSeasonWeeks));
         assertEquals("everyone who went up was replaced", before, sizes());
+    }
+
+    private static Team loser(Game g) {
+        return g.homeScore > g.awayScore ? g.awayTeam : g.homeTeam;
+    }
+
+    /** What the history page says of his season, a conference title aside. */
+    private static String honor(Team t) {
+        return RecordBook.campaigns(t).get(0).honor().replace(", conference champions", "");
     }
 
     private Set<Integer> sizes() {

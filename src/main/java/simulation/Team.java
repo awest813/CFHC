@@ -3116,10 +3116,10 @@ public class Team {
         String histYear;
         if (teamPrestige > teamPrestigeStart)
             histYear = league.getYear() + ": #" + rankTeamPollScore + " " + name + " (" + wins + "-" + losses + ") "
-                    + confChampion + " " + semiFinalWL + natChampWL + " Prs: " + teamPrestige + " (+" + (teamPrestige - teamPrestigeStart) + ")";
+                    + confChampion + " " + sweet16 + qtFinalWL + semiFinalWL + natChampWL + " Prs: " + teamPrestige + " (+" + (teamPrestige - teamPrestigeStart) + ")";
         else
             histYear = league.getYear() + ": #" + rankTeamPollScore + " " + name + " (" + wins + "-" + losses + ") "
-                    + confChampion + " " + semiFinalWL + natChampWL + " Prs: " + teamPrestige + " (" + (teamPrestige - teamPrestigeStart) + ")";
+                    + confChampion + " " + sweet16 + qtFinalWL + semiFinalWL + natChampWL + " Prs: " + teamPrestige + " (" + (teamPrestige - teamPrestigeStart) + ")";
         histYear += ">Head Coach: " + (HC != null ? HC.name : "Vacant");
         for (int i = League.REGULAR_SEASON_GAMES; i < gameSchedule.size(); ++i) {
             Game g = gameSchedule.get(i);
@@ -3142,10 +3142,10 @@ public class Team {
         String histYear;
         if (teamPrestige > teamPrestigeStart)
             histYear = league.getYear() + ": [" + c.position + "] #" + rankTeamPollScore + " " + name + " (" + wins + "-" + losses + ") "
-                    + confChampion + " " + semiFinalWL + natChampWL + " Prs: " + teamPrestige + " (+" + (teamPrestige - teamPrestigeStart) + ")";
+                    + confChampion + " " + sweet16 + qtFinalWL + semiFinalWL + natChampWL + " Prs: " + teamPrestige + " (+" + (teamPrestige - teamPrestigeStart) + ")";
         else
             histYear = league.getYear() + ": [" + c.position + "] #" + rankTeamPollScore + " " + name + " (" + wins + "-" + losses + ") "
-                    + confChampion + " " + semiFinalWL + natChampWL + " Prs: " + teamPrestige + " (" + (teamPrestige - teamPrestigeStart) + ")";
+                    + confChampion + " " + sweet16 + qtFinalWL + semiFinalWL + natChampWL + " Prs: " + teamPrestige + " (" + (teamPrestige - teamPrestigeStart) + ")";
 
         for (int i = League.REGULAR_SEASON_GAMES; i < gameSchedule.size(); ++i) {
             Game g = gameSchedule.get(i);

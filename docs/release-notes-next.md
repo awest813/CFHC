@@ -53,7 +53,7 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   season ends; twelve stays the default. With 24 teams no conference plays a title game: the standings decide, and the
   first round takes that week. (The real smaller conferences have not decided about their title games yet.)
 - **Your postseason at a glance.** Home names your next bowl or playoff game, tells a top seed whose winner he waits for,
-  and says when your season is over.
+  and says when your season is over. School and coach histories now record early playoff exits too.
 - **Fixed:** Schools level on a stat could swap places in the poll without a game being played, which shuffled playoff seeds.
 - **Clearer settings.** Every league rule says what it does, and why it is locked if it is. On desktop the window drew
   wrongly once the season was underway, and new leagues now start with the twelve-team playoff, as on Android.

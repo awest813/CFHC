@@ -483,7 +483,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         bowlWatch.addActionListener(e -> showBowlWatch());
         view.add(bowlWatch);
 
-        JMenuItem ccg = new JMenuItem("Conference Championships\u2026");
+        JMenuItem ccg = new JMenuItem("Conference Titles\u2026");
         ccg.setMnemonic(KeyEvent.VK_C);
         ccg.addActionListener(e -> showConfChamps());
         view.add(ccg);
