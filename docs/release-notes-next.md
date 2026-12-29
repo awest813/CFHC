@@ -45,6 +45,10 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   by side with what your staff sees; and your result, next game, poll moves and injuries after each week.
 - **Schemes you can weigh.** Each offense and defense shows what it does and what it is worth in points against your next
   opponent, your staff's know-how included. "This week" tells you when another scheme would help a lot.
+- **Team rankings and stat leaders.** One set of tables on desktop and phone: 23 team measures and 20 player stats, tied rows
+  sharing a rank, and your own players listed however far down they are. Rates need enough tries to count, so a kicker who
+  is one for one no longer leads the nation. A click or tap opens the player.
+- **Program tab.** A school's page on desktop shows its standing, money and buildings on one page, and Staff opens each coach.
 - **History worth keeping.** Champions, final polls, records, the Hall of Fame, all-time leaders among schools and coaches,
   and every season of a school or coach have readable pages on desktop and phone, and most lines open the player, coach or
   poll behind them.
@@ -118,6 +122,8 @@ Changes since v1.5.0. Version numbers are not bumped yet.
 - **Fairer suspensions.** A long suspension used to wipe out a player's potential; it now costs a little.
 - **Coaching calls that matter.** At halftime keep to the plan, attack or control the ball; each really changes how your
   team plays. Your staff now handles the timeouts. Changing to a scheme your staff does not know costs points.
+- **Realignment with some sense.** A big independent no longer joins a conference far below it, such as Notre Dame in
+  Conference USA.
 - **Home field and backfields.** Home teams win about 57% of games between FBS schools (was 53%). A third running
   back spells the starters, so 1,000-yard rushers are less common.
 

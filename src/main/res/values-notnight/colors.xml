@@ -60,10 +60,6 @@
     <color name="cf_on_crimson">#FFF1F2</color>
 
     <!-- Translucent overlays: ink instead of white glass on a light canvas -->
-    <color name="cf_glass">#0A0F172A</color>
-    <color name="cf_glass_strong">#140F172A</color>
-    <color name="cf_glass_border">#1F0F172A</color>
-    <color name="cf_scrim">#660F172A</color>
     <color name="cf_footer">#F5FFFFFF</color>
     <color name="cf_gold_glow">#1FF59E0B</color>
     <color name="cf_crimson_glow">#149F1239</color>

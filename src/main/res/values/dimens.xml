@@ -1,11 +1,6 @@
 <resources>
     <!-- Default screen margins, per the Android Design guidelines. -->
     <dimen name="activity_horizontal_margin">12dp</dimen>
-    <dimen name="activity_vertical_margin">12dp</dimen>
-    <dimen name="fab_margin">10dp</dimen>
-    <dimen name="app_bar_height">180dp</dimen>
-    <dimen name="text_margin">16dp</dimen>
-    <dimen name="nav_header_vertical_spacing">8dp</dimen>
 
     <!-- ================================================================== -->
     <!-- Broadcast-HUD design tokens (style_guide.md). cf_ = component      -->
@@ -42,15 +37,12 @@
     <dimen name="cf_sprite_avatar_height">52dp</dimen>
     <dimen name="cf_badge_size">16dp</dimen>
     <dimen name="cf_nav_indicator">4dp</dimen>
-    <dimen name="cf_footer_height">36dp</dimen>
     <dimen name="cf_card_padding_h">14dp</dimen>
     <dimen name="cf_card_padding_v">12dp</dimen>
 
     <!-- Layout tokens (redesign Wave 6 sweep): sizes formerly written as literals. -->
     <dimen name="cf_badge_min_width">22dp</dimen>
-    <dimen name="cf_chip_height">32dp</dimen>
     <dimen name="cf_chip_height_sm">28dp</dimen>
-    <dimen name="cf_column_mid">60dp</dimen>
     <dimen name="cf_column_narrow">52dp</dimen>
     <dimen name="cf_column_wide">64dp</dimen>
     <dimen name="cf_control_compact">36dp</dimen>
@@ -75,10 +67,8 @@
     <dimen name="cf_space_xsm">6dp</dimen>
     <dimen name="cf_space_xxs">2dp</dimen>
     <dimen name="cf_spinner_arrow_inset">26dp</dimen>
-    <dimen name="cf_text_jumbo">40sp</dimen>
     <dimen name="cf_text_lead">15sp</dimen>
     <dimen name="cf_text_score">34sp</dimen>
-    <dimen name="cf_text_small">11sp</dimen>
     <dimen name="cf_touch_target">44dp</dimen>
     <dimen name="cf_touch_target_lg">48dp</dimen>
     <dimen name="cf_star_size">14dp</dimen>

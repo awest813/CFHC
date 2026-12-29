@@ -17,54 +17,19 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-import comparator.CompCoachAllAmericans;
-import comparator.CompCoachAllConference;
-import comparator.CompCoachBowlWins;
-import comparator.CompCoachCC;
-import comparator.CompCoachCOTY;
-import comparator.CompCoachCareer;
-import comparator.CompCoachCareerPrestige;
-import comparator.CompCoachConfCOTY;
 import comparator.CompCoachDef;
-import comparator.CompCoachNC;
 import comparator.CompCoachOff;
 import comparator.CompCoachOvr;
 import comparator.CompCoachScore;
-import comparator.CompCoachWinPCT;
-import comparator.CompCoachWins;
 import comparator.CompConfPrestige;
-import comparator.CompKickRetTD;
-import comparator.CompKickRetYards;
 import comparator.CompPlayer;
-import comparator.CompPlayerFGMade;
-import comparator.CompPlayerFGpct;
-import comparator.CompPlayerFumblesRec;
 import comparator.CompPlayerHeisman;
-import comparator.CompPlayerInterceptions;
-import comparator.CompPlayerPassInts;
-import comparator.CompPlayerPassPCT;
-import comparator.CompPlayerPassRating;
-import comparator.CompPlayerPassTDs;
-import comparator.CompPlayerPassYards;
-import comparator.CompPlayerRecTDs;
-import comparator.CompPlayerRecYards;
-import comparator.CompPlayerReceptions;
-import comparator.CompPlayerRushTDs;
-import comparator.CompPlayerRushYards;
-import comparator.CompPlayerSacks;
-import comparator.CompPlayerTackles;
-import comparator.CompPuntRetTDs;
-import comparator.CompPuntRetYards;
-import comparator.CompTeamBowls;
 import comparator.CompTeamBudget;
-import comparator.CompTeamCC;
 import comparator.CompTeamChemistry;
 import comparator.CompTeamConfWins;
 import comparator.CompTeamDefTalent;
 import comparator.CompTeamDisciplineScore;
 import comparator.CompTeamFacilities;
-import comparator.CompTeamHoFCount;
-import comparator.CompTeamNC;
 import comparator.CompTeamOPPG;
 import comparator.CompTeamOPYPG;
 import comparator.CompTeamORYPG;
@@ -81,19 +46,15 @@ import comparator.CompTeamRecruitClass;
 import comparator.CompTeamSoS;
 import comparator.CompTeamSoW;
 import comparator.CompTeamTODiff;
-import comparator.CompTeamWins;
 import comparator.CompTeamYPG;
 import positions.Player;
 import positions.PlayerCB;
 import positions.PlayerDL;
-import positions.PlayerDefense;
 import positions.PlayerK;
 import positions.PlayerLB;
 import positions.PlayerOL;
-import positions.PlayerOffense;
 import positions.PlayerQB;
 import positions.PlayerRB;
-import positions.PlayerReturner;
 import positions.PlayerS;
 import positions.PlayerTE;
 import positions.PlayerWR;
@@ -4452,16 +4413,42 @@ public class League {
         if (p.position.equals("CB")) transferCBs.removeIf(q -> q == p);
         if (p.position.equals("S")) transferSs.removeIf(q -> q == p);
     }
-    
-    
-    
-    
 
-    
-    
-    
-    
     ///////////////////////////////////////////////////////
+
+    /** Points of prestige a school will step down to join a conference; bigger names stay independent. */
+    private static final int STEP_DOWN = 15;
+
+    /** Conferences with room invite independents nearby, the biggest names first. */
+    private void independentsJoinConferences(int maxConfTeams) {
+        ArrayList<Team> independents = new ArrayList<>();
+        for (Conference c : conferences) {
+            if (c.confTeams.size() < c.minConfTeams) independents.addAll(c.confTeams);
+        }
+        Collections.sort(independents, new CompTeamPrestige());
+        for (Conference conf : conferences) {
+            for (Team t : new ArrayList<>(independents)) {
+                if (conf.confTeams.size() >= maxConfTeams || conf.confTeams.size() < conf.minConfTeams) break;
+                if (t.getTeamPrestige() <= conf.confRelegateMin * 1.2 || t.getTeamPrestige() > averagePrestige(conf) + STEP_DOWN
+                        || SimRandom.nextDouble() >= realignmentChance
+                        || Math.abs(t.getLocation() - conf.confTeams.get(0).getLocation()) >= 2) continue;
+                conferenceOf(t).confTeams.remove(t);
+                t.setConference(conf.confName);
+                conf.confTeams.add(t);
+                independents.remove(t);
+                String news = "The " + conf.confName + " conference announced today they will be adding " + t.getName()
+                        + " to their conference next season!";
+                newsStories.get(currentWeek + 1).add("No More Independence!>" + news + " " + t.getName() + " used to be an independent.");
+                newsRealignment += news + " " + t.getName() + " used to be an independent.\n\n";
+                newsHeadlines.add(news);
+                countRealignment++;
+            }
+        }
+    }
+
+    private static double averagePrestige(Conference conf) {
+        return conf.confTeams.stream().mapToInt(Team::getTeamPrestige).average().orElse(0);
+    }
 
     /*
 Conference Realignment v2:
@@ -4482,45 +4469,7 @@ Then conferences can see if they want to add them to their list if the teams mee
 
         //Independent Home finding...
         if (advancedRealignment && SimRandom.nextDouble() < realignmentChance) {
-            ArrayList<Conference> confList = conferences;
-            promoteTeamList = new ArrayList<>();
-
-
-            //find the Independents
-            for (int c = 0; c < confList.size(); c++) {
-                if (confList.get(c).confTeams.size() < confList.get(c).minConfTeams) {
-                    for (int i = 0; i < confList.get(c).confTeams.size(); i++) {
-                        promoteTeamList.add(confList.get(c).confTeams.get(i));
-                    }
-                }
-            }
-
-            //Sort Prestige
-            Collections.sort(promoteTeamList, new CompTeamPrestige());
-
-            //try to find a conference for the independents
-            for (int c = 0; c < conferences.size(); c++) {
-                if (conferences.get(c).confTeams.size() < maxConfTeams && conferences.get(c).confTeams.size() >= conferences.get(c).minConfTeams) {
-                    Conference conf = conferences.get(c);
-                    for (int i = 0; i < promoteTeamList.size(); i++) {
-                        if (promoteTeamList.get(i).getTeamPrestige() > (conf.confRelegateMin * 1.2) && SimRandom.nextDouble() < realignmentChance && Math.abs(promoteTeamList.get(i).getLocation() - conf.confTeams.get(0).getLocation()) < 2) {
-                            final Team teamA = promoteTeamList.get(i);
-                            conferenceOf(teamA).confTeams.remove(teamA);
-                            teamA.setConference(conf.confName);
-                            conf.confTeams.add(teamA);
-
-                            //break the news
-                            newsStories.get(currentWeek + 1).add("No More Independence!>The " + conf.confName + " conference announced today they will be adding " + teamA.getName() + " to their conference next season! " + teamA.getName() + " used to be unaffiliated as an Independent.");
-
-                            newsRealignment += ("The " + conf.confName + " conference announced today they will be adding " + teamA.getName() + " to their conference next season! " + teamA.getName() + " used to be unaffiliated as an Independent.\n\n");
-                            newsHeadlines.add("The " + conf.confName + " conference announced today they will be adding Indpendent " + teamA.getName() + " to their conference next season!");
-                            countRealignment++;
-                            promoteTeamList.remove(teamA);
-                        }
-                    }
-                }
-            }
-
+            independentsJoinConferences(maxConfTeams);
         }
 
         //Advanced Realignment Craziness
@@ -4528,43 +4477,7 @@ Then conferences can see if they want to add them to their list if the teams mee
         if (advancedRealignment && SimRandom.nextDouble() < confRealignmentChance && leagueHistory.size() > 4) {
 
             ArrayList<Conference> confList = conferences;
-            promoteTeamList = new ArrayList<>();
-
-
-            //find the Independents
-            for (int c = 0; c < confList.size(); c++) {
-                if (confList.get(c).confTeams.size() < confList.get(c).minConfTeams) {
-                    for (int i = 0; i < confList.get(c).confTeams.size(); i++) {
-                        promoteTeamList.add(confList.get(c).confTeams.get(i));
-                    }
-                }
-            }
-
-            //Sort Prestige
-            Collections.sort(promoteTeamList, new CompTeamPrestige());
-
-            //Smaller Conferences Will Try to Expand Their Empire...
-            for (int c = 0; c < conferences.size(); c++) {
-                if (conferences.get(c).confTeams.size() < maxConfTeams && conferences.get(c).confTeams.size() >= conferences.get(c).minConfTeams) {
-                    Conference conf = conferences.get(c);
-                    for (int i = 0; i < promoteTeamList.size(); i++) {
-                        if (promoteTeamList.get(i).getTeamPrestige() > (conf.confRelegateMin * 1.2) && SimRandom.nextDouble() < realignmentChance && Math.abs(promoteTeamList.get(i).getLocation() - conf.confTeams.get(0).getLocation()) < 2) {
-                            final Team teamA = promoteTeamList.get(i);
-                            conferenceOf(teamA).confTeams.remove(teamA);
-                            teamA.setConference(conf.confName);
-                            conf.confTeams.add(teamA);
-
-                            //break the news
-                            newsStories.get(currentWeek + 1).add("No More Independence!>The " + conf.confName + " conference announced today they will be adding " + teamA.getName() + " to their conference next season! " + teamA.getName() + " used to be unaffiliated as an Independent.");
-
-                            newsRealignment += ("The " + conf.confName + " conference announced today they will be adding " + teamA.getName() + " to their conference next season! " + teamA.getName() + " used to be unaffiliated as an Independent.\n\n");
-                            newsHeadlines.add("The " + conf.confName + " conference announced today they will be adding " + teamA.getName() + " to their conference next season!");
-                            countRealignment++;
-                            promoteTeamList.remove(teamA);
-                        }
-                    }
-                }
-            }
+            independentsJoinConferences(maxConfTeams);
 
             //find the teams do not meet conference threshold
             Collections.sort(confList, new CompConfPrestige());
@@ -5409,210 +5322,6 @@ Then conferences can see if they want to add them to their list if the teams mee
         }
     }
 
-    /**
-     * Get list of all the teams and their rankings based on selection
-     *
-     * @param selection stat to sort by, 0-13
-     * @return list of the teams: ranking,str rep,stat
-     */
-    public ArrayList<String> getTeamRankingsStr(int selection) {
-        /*
-         */
-        // A copy: these lists are read by screens, and sorting the league's own list
-        // reordered the teams the next week is played in (changing results).
-        ArrayList<Team> teams = new ArrayList<>(teamList);
-
-        ArrayList<HeadCoach> HC = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            if (teamList.get(i).getHeadCoach() != null) HC.add(teamList.get(i).getHeadCoach());
-        }
-
-        ArrayList<String> rankings = new ArrayList<>();
-        Team t;
-        switch (selection) {
-            case 0:
-                Collections.sort(teams, new CompTeamPoll());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + df2.format(t.getTeamPollScore()));
-                }
-                break;
-            case 1:
-                Collections.sort(teams, new CompTeamPrestige());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    if (currentWeek > 15 && (t.getTeamPrestige() - t.getTeamPrestigeStart()) > 0)
-                        rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + t.getTeamPrestige() + "  (+" + (t.getTeamPrestige() - t.getTeamPrestigeStart()) + ")");
-                    else if (currentWeek > 15 && (t.getTeamPrestige() - t.getTeamPrestigeStart()) < 0)
-                        rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + t.getTeamPrestige() + "  (" + (t.getTeamPrestige() - t.getTeamPrestigeStart()) + ")");
-                    else
-                        rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + t.getTeamPrestige());
-                }
-                break;
-            case 2:
-                Collections.sort(teams, new CompTeamRPI());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + df3.format(t.getTeamRPI()));
-                }
-                break;
-            case 3:
-                Collections.sort(teams, new CompTeamSoS());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + df3.format(t.getTeamSOS()));
-                }
-                break;
-            case 4:
-                Collections.sort(teams, new CompTeamSoW());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + t.getTeamStrengthOfWins());
-                }
-                break;
-            case 5:
-                Collections.sort(teams, new CompTeamPPG());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + df2.format((float) t.getTeamPoints() / t.numGames()));
-                }
-                break;
-            case 6:
-                Collections.sort(teams, new CompTeamOPPG());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + df2.format((float) t.getTeamOppPoints() / t.numGames()));
-                }
-                break;
-            case 7:
-                Collections.sort(teams, new CompTeamYPG());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + df2.format((float) t.getTeamYards() / t.numGames()));
-                }
-                break;
-            case 8:
-                Collections.sort(teams, new CompTeamOYPG());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + df2.format((float) t.getTeamOppYards() / t.numGames()));
-                }
-                break;
-            case 9:
-                Collections.sort(teams, new CompTeamPYPG());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + df2.format((float) t.getTeamPassYards() / t.numGames()));
-                }
-                break;
-            case 10:
-                Collections.sort(teams, new CompTeamRYPG());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + df2.format((float) t.getTeamRushYards() / t.numGames()));
-                }
-                break;
-            case 11:
-                Collections.sort(teams, new CompTeamOPYPG());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + df2.format((float) t.getTeamOppPassYards() / t.numGames()));
-                }
-                break;
-            case 12:
-                Collections.sort(teams, new CompTeamORYPG());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + df2.format((float) t.getTeamOppRushYards() / t.numGames()));
-                }
-                break;
-            case 13:
-                Collections.sort(teams, new CompTeamTODiff());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    if (t.getTeamTODiff() > 0)
-                        rankings.add(t.getRankStr(i + 1) + "," + t.getName() + ",+" + t.getTeamTODiff());
-                    else
-                        rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + t.getTeamTODiff());
-                }
-                break;
-            case 14:
-                Collections.sort(teams, new CompTeamOffTalent());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + df2.format(t.getTeamOffTalent()));
-                }
-                break;
-            case 15:
-                Collections.sort(teams, new CompTeamDefTalent());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + df2.format(t.getTeamDefTalent()));
-                }
-                break;
-            case 16:
-                Collections.sort(teams, new CompTeamChemistry());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + df2.format(t.getTeamChemistry()));
-                }
-                break;
-            case 17:
-                Collections.sort(teams, new CompTeamRecruitClass());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    // Three comma-separated fields for TeamRankingsList: rank, school, score · headline recruit
-                    String top = t.getTopRecruit().replace(',', ' ');
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + ","
-                            + df2.format(t.getRecruitingClassRat()) + " · " + top);
-                }
-                break;
-            case 18:
-                Collections.sort(teams, new CompTeamDisciplineScore());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + (t.getTeamDisciplineScore()) + "%");
-                }
-                break;
-            case 19:
-                Collections.sort(teams, new CompTeamBudget());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + ",$" + t.getTeamBudget());
-                }
-                break;
-            case 20:
-                Collections.sort(teams, new CompTeamFacilities());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + ",L" + t.getTeamFacilities());
-                }
-                break;
-            case 21:
-                Collections.sort(HC, new CompCoachOvr());
-                for (int i = 0; i < HC.size(); ++i) {
-                    rankings.add((i + 1) + ". ," + HC.get(i).team.getName() + "," + HC.get(i).getStaffOverall(HC.get(i).overallWt));
-                }
-                break;
-            case 22:
-                Collections.sort(HC, new CompCoachScore());
-                for (int i = 0; i < HC.size(); ++i) {
-                    rankings.add((i + 1) + ". ," + HC.get(i).team.getName() + "," + HC.get(i).getCoachScore());
-                }
-                break;
-
-            default:
-                Collections.sort(teams, new CompTeamPoll());
-                for (int i = 0; i < teams.size(); ++i) {
-                    t = teams.get(i);
-                    rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + t.getTeamPollScore());
-                }
-                break;
-        }
-
-        return rankings;
-    }
-
     /** Every coach with a record (active staffs, the coach pool, free agents), without touching league state. */
     private ArrayList<Staff> buildCoachDatabase() {
         ArrayList<Staff> coachDatabase = new ArrayList<>();
@@ -5788,362 +5497,6 @@ Then conferences can see if they want to add them to their list if the teams mee
         return coachCandidates;
     }
 
-
-    //PLAYER RANKINGS STUFF
-
-    public ArrayList<String> getPlayerRankStr(int selection) {
-        int rankNum = 0;
-        ArrayList<PlayerQB> pQB = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamQBs().size(); ++p) {
-                if (teamList.get(i).getTeamQBs().get(p).getPassAtt() >= (10 * currentWeek)) {
-                    rankNum++;
-                    pQB.add(teamList.get(i).getTeamQBs().get(p));
-                }
-            }
-        }
-        ArrayList<PlayerRB> pRB = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamRBs().size(); ++p) {
-                pRB.add(teamList.get(i).getTeamRBs().get(p));
-            }
-        }
-        ArrayList<PlayerWR> pWR = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamWRs().size(); ++p) {
-                pWR.add(teamList.get(i).getTeamWRs().get(p));
-            }
-        }
-        ArrayList<PlayerTE> pTE = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamTEs().size(); ++p) {
-                pTE.add(teamList.get(i).getTeamTEs().get(p));
-            }
-        }
-        ArrayList<PlayerOL> pOL = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamOLs().size(); ++p) {
-                pOL.add(teamList.get(i).getTeamOLs().get(p));
-            }
-        }
-        ArrayList<PlayerK> pK = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamKs().size(); ++p) {
-                pK.add(teamList.get(i).getTeamKs().get(p));
-            }
-        }
-        ArrayList<PlayerDL> pDL = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamDLs().size(); ++p) {
-                pDL.add(teamList.get(i).getTeamDLs().get(p));
-            }
-        }
-        ArrayList<PlayerLB> pLB = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamLBs().size(); ++p) {
-                pLB.add(teamList.get(i).getTeamLBs().get(p));
-            }
-        }
-        ArrayList<PlayerCB> pCB = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamCBs().size(); ++p) {
-                pCB.add(teamList.get(i).getTeamCBs().get(p));
-            }
-        }
-        ArrayList<PlayerS> pS = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamSs().size(); ++p) {
-                pS.add(teamList.get(i).getTeamSs().get(p));
-            }
-        }
-        ArrayList<HeadCoach> HC = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            if (teamList.get(i).getHeadCoach() != null) HC.add(teamList.get(i).getHeadCoach());
-        }
-
-        ArrayList<PlayerOffense> off = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamQBs().size(); ++p) {
-                off.add(new PlayerOffense(teamList.get(i),
-                        teamList.get(i).getTeamQBs().get(p).name,
-                        "QB",
-                        teamList.get(i).getTeamQBs().get(p).year,
-                        teamList.get(i).getTeamQBs().get(p).getRushYards(),
-                        teamList.get(i).getTeamQBs().get(p).getRushTDs(),
-                        0, 0, 0,
-                        teamList.get(i).getTeamQBs().get(p).getFumbles()));
-            }
-        }
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamRBs().size(); ++p) {
-                off.add(new PlayerOffense(teamList.get(i),
-                        teamList.get(i).getTeamRBs().get(p).name,
-                        "RB",
-                        teamList.get(i).getTeamRBs().get(p).year,
-                        teamList.get(i).getTeamRBs().get(p).getRushYards(),
-                        teamList.get(i).getTeamRBs().get(p).getRushTDs(),
-                        teamList.get(i).getTeamRBs().get(p).getReceptions(),
-                        teamList.get(i).getTeamRBs().get(p).getRecYards(),
-                        teamList.get(i).getTeamRBs().get(p).getRecTDs(),
-                        teamList.get(i).getTeamRBs().get(p).getFumbles()));
-            }
-        }
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamWRs().size(); ++p) {
-                off.add(new PlayerOffense(teamList.get(i),
-                        teamList.get(i).getTeamWRs().get(p).name,
-                        "WR",
-                        teamList.get(i).getTeamWRs().get(p).year,
-                        0, 0,
-                        teamList.get(i).getTeamWRs().get(p).getReceptions(),
-                        teamList.get(i).getTeamWRs().get(p).getRecYards(),
-                        teamList.get(i).getTeamWRs().get(p).getRecTDs(),
-                        teamList.get(i).getTeamWRs().get(p).getFumbles()));
-            }
-        }
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamTEs().size(); ++p) {
-                off.add(new PlayerOffense(teamList.get(i),
-                        teamList.get(i).getTeamTEs().get(p).name,
-                        "TE",
-                        teamList.get(i).getTeamTEs().get(p).year,
-                        0, 0,
-                        teamList.get(i).getTeamTEs().get(p).getReceptions(),
-                        teamList.get(i).getTeamTEs().get(p).getRecYards(),
-                        teamList.get(i).getTeamTEs().get(p).getRecTDs(),
-                        teamList.get(i).getTeamTEs().get(p).getFumbles()));
-            }
-        }
-
-        ArrayList<PlayerDefense> def = new ArrayList<>();
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamDLs().size(); ++p) {
-                def.add(new PlayerDefense(teamList.get(i),
-                        teamList.get(i).getTeamDLs().get(p).name,
-                        "DL",
-                        teamList.get(i).getTeamDLs().get(p).year,
-                        teamList.get(i).getTeamDLs().get(p).getTackles(),
-                        teamList.get(i).getTeamDLs().get(p).getSacks(),
-                        teamList.get(i).getTeamDLs().get(p).getFumblesRec(),
-                        teamList.get(i).getTeamDLs().get(p).getInterceptions()));
-            }
-            for (int p = 0; p < teamList.get(i).getTeamLBs().size(); ++p) {
-                def.add(new PlayerDefense(teamList.get(i),
-                        teamList.get(i).getTeamLBs().get(p).name,
-                        "LB",
-                        teamList.get(i).getTeamLBs().get(p).year,
-                        teamList.get(i).getTeamLBs().get(p).getTackles(),
-                        teamList.get(i).getTeamLBs().get(p).getSacks(),
-                        teamList.get(i).getTeamLBs().get(p).getFumblesRec(),
-                        teamList.get(i).getTeamLBs().get(p).getInterceptions()));
-            }
-            for (int p = 0; p < teamList.get(i).getTeamCBs().size(); ++p) {
-                def.add(new PlayerDefense(teamList.get(i),
-                        teamList.get(i).getTeamCBs().get(p).name,
-                        "CB",
-                        teamList.get(i).getTeamCBs().get(p).year,
-                        teamList.get(i).getTeamCBs().get(p).getTackles(),
-                        teamList.get(i).getTeamCBs().get(p).getSacks(),
-                        teamList.get(i).getTeamCBs().get(p).getFumblesRec(),
-                        teamList.get(i).getTeamCBs().get(p).getInterceptions()));
-            }
-            for (int p = 0; p < teamList.get(i).getTeamSs().size(); ++p) {
-                def.add(new PlayerDefense(teamList.get(i),
-                        teamList.get(i).getTeamSs().get(p).name,
-                        "S",
-                        teamList.get(i).getTeamSs().get(p).year,
-                        teamList.get(i).getTeamSs().get(p).getTackles(),
-                        teamList.get(i).getTeamSs().get(p).getSacks(),
-                        teamList.get(i).getTeamSs().get(p).getFumblesRec(),
-                        teamList.get(i).getTeamSs().get(p).getInterceptions()));
-            }
-        }
-
-        ArrayList<PlayerReturner> returner = new ArrayList<>();
-        int retNum = 0;
-        for (int i = 0; i < teamList.size(); ++i) {
-            for (int p = 0; p < teamList.get(i).getTeamRBs().size(); ++p) {
-                if (teamList.get(i).getTeamRBs().get(p).getKORets() > 0 || teamList.get(i).getTeamRBs().get(p).getPuntRets() > 0) {
-                    returner.add(new PlayerReturner(teamList.get(i).getAbbr(),
-                            teamList.get(i).getTeamRBs().get(p).name,
-                            "RB",
-                            teamList.get(i).getTeamRBs().get(p).getKORets(),
-                            teamList.get(i).getTeamRBs().get(p).getKOYards(),
-                            teamList.get(i).getTeamRBs().get(p).getKOTDs(),
-                            teamList.get(i).getTeamRBs().get(p).getPuntRets(),
-                            teamList.get(i).getTeamRBs().get(p).getPuntYards(),
-                            teamList.get(i).getTeamRBs().get(p).getPuntTDs()));
-                    retNum++;
-                }
-            }
-            for (int p = 0; p < teamList.get(i).getTeamWRs().size(); ++p) {
-                if (teamList.get(i).getTeamWRs().get(p).getKORets() > 0 || teamList.get(i).getTeamWRs().get(p).getPuntRets() > 0) {
-                    returner.add(new PlayerReturner(teamList.get(i).getAbbr(),
-                            teamList.get(i).getTeamWRs().get(p).name,
-                            "WR",
-                            teamList.get(i).getTeamWRs().get(p).getKORets(),
-                            teamList.get(i).getTeamWRs().get(p).getKOYards(),
-                            teamList.get(i).getTeamWRs().get(p).getKOTDs(),
-                            teamList.get(i).getTeamWRs().get(p).getPuntRets(),
-                            teamList.get(i).getTeamWRs().get(p).getPuntYards(),
-                            teamList.get(i).getTeamWRs().get(p).getPuntTDs()));
-                    retNum++;
-                }
-            }
-            for (int p = 0; p < teamList.get(i).getTeamCBs().size(); ++p) {
-                if (teamList.get(i).getTeamCBs().get(p).getKORets() > 0 || teamList.get(i).getTeamCBs().get(p).getPuntRets() > 0) {
-                    returner.add(new PlayerReturner(teamList.get(i).getAbbr(),
-                            teamList.get(i).getTeamCBs().get(p).name,
-                            "CB",
-                            teamList.get(i).getTeamCBs().get(p).getKORets(),
-                            teamList.get(i).getTeamCBs().get(p).getKOYards(),
-                            teamList.get(i).getTeamCBs().get(p).getKOTDs(),
-                            teamList.get(i).getTeamCBs().get(p).getPuntRets(),
-                            teamList.get(i).getTeamCBs().get(p).getPuntYards(),
-                            teamList.get(i).getTeamCBs().get(p).getPuntTDs()));
-                    retNum++;
-                }
-            }
-        }
-
-
-        ArrayList<String> rankings = new ArrayList<>();
-        switch (selection) {
-            case 0:
-                Collections.sort(pQB, new CompPlayerPassRating());
-                for (int i = 0; i < Math.min(rankNum, pQB.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pQB.get(i).name + "," + pQB.get(i).team.getAbbr() + "," + df2.format(pQB.get(i).getPasserRating()));
-                }
-                break;
-            case 1:
-                Collections.sort(pQB, new CompPlayerPassYards());
-                for (int i = 0; i < Math.min(rankNum, pQB.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pQB.get(i).name + "," + pQB.get(i).team.getAbbr() + "," + pQB.get(i).getPassYards());
-                }
-                break;
-            case 2:
-                Collections.sort(pQB, new CompPlayerPassTDs());
-                for (int i = 0; i < Math.min(rankNum, pQB.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pQB.get(i).name + "," + pQB.get(i).team.getAbbr() + "," + pQB.get(i).getPassTD());
-                }
-                break;
-            case 3:
-                Collections.sort(pQB, new CompPlayerPassInts());
-                for (int i = 0; i < Math.min(rankNum, pQB.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pQB.get(i).name + "," + pQB.get(i).team.getAbbr() + "," + pQB.get(i).getPassInt());
-                }
-                break;
-            case 4:
-                Collections.sort(pQB, new CompPlayerPassPCT());
-                for (int i = 0; i < Math.min(rankNum, pQB.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pQB.get(i).name + "," + pQB.get(i).team.getAbbr() + "," + df2.format(pQB.get(i).getPassPCT()) + "%");
-                }
-                break;
-            case 5:
-                Collections.sort(off, new CompPlayerRushYards());
-                for (int i = 0; i < Math.min(rankNum, off.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + off.get(i).position + " " + off.get(i).name + "," + off.get(i).team.getAbbr() + "," + off.get(i).rushYards);
-                }
-                break;
-            case 6:
-                Collections.sort(off, new CompPlayerRushTDs());
-                for (int i = 0; i < Math.min(rankNum, off.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + off.get(i).position + " " + off.get(i).name + "," + off.get(i).team.getAbbr() + "," + off.get(i).rushTDs);
-                }
-                break;
-            case 7:
-                Collections.sort(off, new CompPlayerReceptions());
-                for (int i = 0; i < Math.min(rankNum, off.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + off.get(i).position + " " + off.get(i).name + "," + off.get(i).team.getAbbr() + "," + off.get(i).receptions);
-                }
-                break;
-            case 8:
-                Collections.sort(off, new CompPlayerRecYards());
-                for (int i = 0; i < Math.min(rankNum, off.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + off.get(i).position + " " + off.get(i).name + "," + off.get(i).team.getAbbr() + "," + off.get(i).receptionYards);
-                }
-                break;
-            case 9:
-                Collections.sort(off, new CompPlayerRecTDs());
-                for (int i = 0; i < Math.min(rankNum, off.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + off.get(i).position + " " + off.get(i).name + "," + off.get(i).team.getAbbr() + "," + off.get(i).receptionTDs);
-                }
-                break;
-            case 10:
-                Collections.sort(def, new CompPlayerTackles());
-                for (int i = 0; i < Math.min(rankNum, def.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + def.get(i).position + " " + def.get(i).name + "," + def.get(i).team.getAbbr() + "," + def.get(i).tackles);
-                }
-                break;
-            case 11:
-                Collections.sort(def, new CompPlayerSacks());
-                for (int i = 0; i < Math.min(rankNum, def.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + def.get(i).position + " " + def.get(i).name + "," + def.get(i).team.getAbbr() + "," + def.get(i).sacks);
-                }
-                break;
-            case 12:
-                Collections.sort(def, new CompPlayerFumblesRec());
-                for (int i = 0; i < Math.min(rankNum, def.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + def.get(i).position + " " + def.get(i).name + "," + def.get(i).team.getAbbr() + "," + def.get(i).fumbles);
-                }
-                break;
-            case 13:
-                Collections.sort(def, new CompPlayerInterceptions());
-                for (int i = 0; i < Math.min(rankNum, def.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + def.get(i).position + " " + def.get(i).name + "," + def.get(i).team.getAbbr() + "," + def.get(i).interceptions);
-                }
-                break;
-            case 14:
-                Collections.sort(pK, new CompPlayerFGMade());
-                for (int i = 0; i < Math.min(rankNum, pK.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pK.get(i).name + "," + pK.get(i).team.getAbbr() + "," + pK.get(i).getFGMade());
-                }
-                break;
-            case 15:
-                Collections.sort(pK, new CompPlayerFGpct());
-                for (int i = 0; i < Math.min(rankNum, pK.size()); ++i) {
-                    rankings.add((i + 1) + ". ," + pK.get(i).name + "," + pK.get(i).team.getAbbr() + "," + pK.get(i).getFGpct() + "%");
-                }
-                break;
-            case 16:
-                Collections.sort(returner, new CompKickRetYards());
-                for (int i = 0; i < retNum; ++i) {
-                    rankings.add((i + 1) + ". ," + returner.get(i).name + "," + returner.get(i).team + "," + returner.get(i).kYards);
-                }
-                break;
-            case 17:
-                Collections.sort(returner, new CompKickRetTD());
-                for (int i = 0; i < retNum; ++i) {
-                    rankings.add((i + 1) + ". ," + returner.get(i).name + "," + returner.get(i).team + "," + returner.get(i).kTD);
-                }
-                break;
-            case 18:
-                Collections.sort(returner, new CompPuntRetYards());
-                for (int i = 0; i < retNum; ++i) {
-                    rankings.add((i + 1) + ". ," + returner.get(i).name + "," + returner.get(i).team + "," + returner.get(i).pYards);
-                }
-                break;
-            case 19:
-                Collections.sort(returner, new CompPuntRetTDs());
-                for (int i = 0; i < retNum; ++i) {
-                    rankings.add((i + 1) + ". ," + returner.get(i).name + "," + returner.get(i).team + "," + returner.get(i).pTD);
-                }
-                break;
-            case 20:
-                Collections.sort(HC, new CompCoachOvr());
-                for (int i = 0; i < HC.size(); ++i) {
-                    rankings.add((i + 1) + ". ," + HC.get(i).name + "," + HC.get(i).team.getAbbr() + "," + HC.get(i).getStaffOverall(HC.get(i).overallWt));
-                }
-                break;
-            case 21:
-                Collections.sort(HC, new CompCoachScore());
-                for (int i = 0; i < HC.size(); ++i) {
-                    rankings.add((i + 1) + ". ," + HC.get(i).name + "," + HC.get(i).team.getAbbr() + "," + HC.get(i).getCoachScore());
-                }
-                break;
-        }
-        return rankings;
-    }
 
     /**
      * See if a team, conference or person name has illegal characters.

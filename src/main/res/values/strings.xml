@@ -1,20 +1,7 @@
 <resources>
     <string name="app_name">College Football Head Coach</string>
-    <string name="title_activity_main">Dynasty Hub</string>
-    <string name="action_team_strategy">Manage Schemes</string>
-    <string name="action_team_lineup">Manage Lineup</string>
     <string name="action_league_history">League History and Records</string>
-    <string name="action_league_records">League Records</string>
     <string name="action_current_team_history">Team History</string>
-    <string name="action_team_history">Coach Database</string>
-    <string name="action_rankings">Team Stats</string>
-    <string name="action_player_rankings">Individual Stats</string>
-    <string name="action_heisman">Season Awards</string>
-    <string name="action_import">Import League Data</string>
-    <string name="action_news_stories">League News</string>
-    <string name="action_bowlgame_watch">Bowl Games</string>
-    <string name="action_ccg_watch">Conference Championships</string>
-    <string name="action_ccg_bowl_watch">Postseason Watch</string>
     <string name="action_save_league">Save Dynasty</string>
     <string name="action_export_league">Export Dynasty</string>
     <string name="action_return_main_menu">Exit to Main Menu</string>
@@ -36,11 +23,8 @@
     <string name="league_settings_title">League Settings</string>
     <string name="league_settings_apply">Apply Settings</string>
     <string name="title_activity_recruiting">Recruiting</string>
-    <string name="action_settings">League Settings</string>
-    <string name="title_activity_main2">League Hub</string>
     <string name="navigation_drawer_open">Open navigation drawer</string>
     <string name="navigation_drawer_close">Close navigation drawer</string>
-    <string name="nav_header_title">College Football Head Coach</string>
     <string name="main_depth_chart">Depth Chart</string>
     <string name="main_play_week">Play Week</string>
     <string name="main_playbook">Schemes</string>
@@ -104,14 +88,10 @@
     <string name="home_button_site">Antdroid</string>
     <string name="home_button_github">GitHub</string>
     <string name="home_footer_copy">(c) Achi Jones, 2016 | Anthony Nguyen, 2017-21</string>
-    <string name="league_overview_hint">Tap a team or coach entry to jump into its profile.</string>
-    <string name="dialog_shell_label">League Center</string>
     <string name="dialog_shell_rankings_title">League Overview</string>
     <string name="dialog_shell_rankings_subtitle">Browse rankings, archives, and weekly information in one place.</string>
     <string name="dialog_shell_list_title">Program Overview</string>
     <string name="dialog_shell_list_subtitle">Review this list in the same surfaced style used across the rest of the app.</string>
-    <string name="dialog_shell_archive_title">Archive View</string>
-    <string name="dialog_shell_archive_subtitle">Move through historical seasons, postseason archives, and long-form summaries in a cleaner reading surface.</string>
     <string name="dialog_shell_graph_title">Program Trends</string>
     <string name="dialog_shell_graph_subtitle">Track prestige, rankings, and long-term trajectory over the years.</string>
 
@@ -179,7 +159,4 @@
     <string name="injury_report_empty">Nobody on your team is hurt.</string>
     <string name="transfer_portal_title">Transfer Portal</string>
     <string name="transfer_portal_subtitle">See who is leaving, why, and make offers before players decide.</string>
-    <string name="transfer_tab_registry">Portal Registry</string>
-    <string name="transfer_tab_team">Your Program</string>
-    <string name="transfer_tab_league">League Summary</string>
 </resources>

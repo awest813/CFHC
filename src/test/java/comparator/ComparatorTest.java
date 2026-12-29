@@ -4,8 +4,6 @@ import simulation.FileSystemResourceProvider;
 import org.junit.Before;
 import org.junit.Test;
 import positions.Player;
-import positions.PlayerDefense;
-import positions.PlayerOffense;
 import positions.PlayerQB;
 import simulation.League;
 import simulation.PlatformResourceProvider;
@@ -90,40 +88,6 @@ public class ComparatorTest {
     public void compTeamPrestige_sameTeam_returnsZero() {
         CompTeamPrestige comp = new CompTeamPrestige();
         assertEquals("Comparing a team with itself must return 0", 0, comp.compare(teamA, teamA));
-    }
-
-    // -------------------------------------------------------------------------
-    // CompTeamWins
-    // -------------------------------------------------------------------------
-
-    @Test
-    public void compTeamWins_moreWins_sortsFirst() {
-        league.currentWeek = 5; // in-season -> uses totalWins + wins
-
-        teamA.wins = 4;
-        teamA.totalWins = 0;
-        teamB.wins = 2;
-        teamB.totalWins = 0;
-        teamC.wins = 3;
-        teamC.totalWins = 0;
-
-        List<Team> teams = new ArrayList<>(Arrays.asList(teamA, teamB, teamC));
-        Collections.sort(teams, new CompTeamWins());
-
-        assertEquals("Team with most wins must sort first", 4, teams.get(0).wins);
-        assertEquals("Team with fewest wins must sort last", 2, teams.get(2).wins);
-    }
-
-    @Test
-    public void compTeamWins_offseason_usesTotalWins() {
-        league.currentWeek = 20; // post-season -> uses totalWins only
-
-        teamA.wins = 0; teamA.totalWins = 100;
-        teamB.wins = 0; teamB.totalWins = 80;
-
-        CompTeamWins comp = new CompTeamWins();
-        assertTrue("Higher totalWins must sort first", comp.compare(teamA, teamB) < 0);
-        assertTrue("Lower totalWins must sort last",  comp.compare(teamB, teamA) > 0);
     }
 
     // -------------------------------------------------------------------------
@@ -218,24 +182,6 @@ public class ComparatorTest {
     }
 
     // -------------------------------------------------------------------------
-    // CompPlayerPassYards
-    // -------------------------------------------------------------------------
-
-    @Test
-    public void compPlayerPassYards_higherYards_sortsFirst() {
-        PlayerQB qb1 = new PlayerQB(league.getRandName(), 2, 8, teamA);
-        PlayerQB qb2 = new PlayerQB(league.getRandName(), 2, 6, teamB);
-        // getPassYards() reads stats[13]
-        qb1.stats[13] = 3500;
-        qb2.stats[13] = 2000;
-
-        List<PlayerQB> players = new ArrayList<>(Arrays.asList(qb2, qb1));
-        Collections.sort(players, new CompPlayerPassYards());
-
-        assertEquals("Higher pass yards must sort first", 3500, players.get(0).getPassYards());
-    }
-
-    // -------------------------------------------------------------------------
     // CompConfPrestige
     // -------------------------------------------------------------------------
 
@@ -311,36 +257,6 @@ public class ComparatorTest {
     }
 
     // -------------------------------------------------------------------------
-    // CompCoachWins
-    // -------------------------------------------------------------------------
-
-    @Test
-    public void compCoachWins_moreWins_sortsFirst() {
-        Staff coachA = teamA.getHeadCoach();
-        Staff coachB = teamB.getHeadCoach();
-        Staff coachC = teamC.getHeadCoach();
-
-        // Use recordWins to set stats[0]
-        coachA.recordWins(8);
-        coachB.recordWins(3);
-        coachC.recordWins(5);
-
-        List<Staff> coaches = new ArrayList<>(Arrays.asList(coachA, coachB, coachC));
-        Collections.sort(coaches, new CompCoachWins());
-
-        assertTrue("Coach with most wins must sort first",
-                coaches.get(0).getWins() >= coaches.get(1).getWins());
-        assertTrue("Coach with fewest wins must sort last",
-                coaches.get(2).getWins() <= coaches.get(1).getWins());
-    }
-
-    @Test
-    public void compCoachWins_sameCoach_returnsZero() {
-        CompCoachWins comp = new CompCoachWins();
-        assertEquals(0, comp.compare(teamA.getHeadCoach(), teamA.getHeadCoach()));
-    }
-
-    // -------------------------------------------------------------------------
     // CompCoachOvr
     // -------------------------------------------------------------------------
 
@@ -368,51 +284,4 @@ public class ComparatorTest {
         assertEquals(0, comp.compare(coach, coach));
     }
 
-    // -------------------------------------------------------------------------
-    // CompPlayerRushYards
-    // -------------------------------------------------------------------------
-
-    @Test
-    public void compPlayerRushYards_higherYards_sortsFirst() {
-        PlayerOffense rb1 = new PlayerOffense(teamA, "RB One", "RB", 1, 1500, 10, 20, 150, 1, 2);
-        PlayerOffense rb2 = new PlayerOffense(teamA, "RB Two", "RB", 2, 800,  5, 10, 80,  0, 1);
-
-        List<PlayerOffense> players = new ArrayList<>(Arrays.asList(rb2, rb1));
-        Collections.sort(players, new CompPlayerRushYards());
-
-        assertEquals("Higher rush yards must sort first", 1500, players.get(0).rushYards);
-        assertEquals("Lower rush yards must sort last",    800, players.get(1).rushYards);
-    }
-
-    // -------------------------------------------------------------------------
-    // CompPlayerTackles
-    // -------------------------------------------------------------------------
-
-    @Test
-    public void compPlayerTackles_moreTackles_sortsFirst() {
-        PlayerDefense lb1 = new PlayerDefense(teamA, "LB One", "LB", 1, 100, 10, 2, 1);
-        PlayerDefense lb2 = new PlayerDefense(teamA, "LB Two", "LB", 2, 45,  5, 1, 0);
-
-        List<PlayerDefense> players = new ArrayList<>(Arrays.asList(lb2, lb1));
-        Collections.sort(players, new CompPlayerTackles());
-
-        assertEquals("More tackles must sort first", 100, players.get(0).tackles);
-        assertEquals("Fewer tackles must sort last",  45, players.get(1).tackles);
-    }
-
-    // -------------------------------------------------------------------------
-    // CompPlayerSacks
-    // -------------------------------------------------------------------------
-
-    @Test
-    public void compPlayerSacks_moreSacks_sortsFirst() {
-        PlayerDefense dl1 = new PlayerDefense(teamA, "DL One", "DL", 1, 30, 12, 1, 0);
-        PlayerDefense dl2 = new PlayerDefense(teamA, "DL Two", "DL", 2, 20,  4, 0, 0);
-
-        List<PlayerDefense> players = new ArrayList<>(Arrays.asList(dl2, dl1));
-        Collections.sort(players, new CompPlayerSacks());
-
-        assertEquals("More sacks must sort first", 12, players.get(0).sacks);
-        assertEquals("Fewer sacks must sort last",  4, players.get(1).sacks);
-    }
 }

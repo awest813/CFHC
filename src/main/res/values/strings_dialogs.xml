@@ -5,20 +5,9 @@
     <!-- Shared chrome -->
     <string name="dlg_close">Close</string>
     <string name="dlg_cancel">Cancel</string>
-    <string name="dlg_score_separator">–</string>
     <string name="dlg_portal_count">%d in the portal</string>
 
     <!-- Box score -->
-    <string name="dlg_box_view">View</string>
-    <string name="dlg_box_scoring">Scoring by quarter</string>
-    <string name="dlg_box_summary">Game summary</string>
-    <string name="dlg_box_play_log">Play by play</string>
-    <string name="dlg_box_col_team">Team</string>
-    <string name="dlg_box_col_q1">1</string>
-    <string name="dlg_box_col_q2">2</string>
-    <string name="dlg_box_col_q3">3</string>
-    <string name="dlg_box_col_q4">4</string>
-    <string name="dlg_box_col_ot">OT</string>
 
     <!-- Player / coach profile -->
     <string name="dlg_cd_player_avatar">Player sprite</string>
@@ -45,8 +34,6 @@
     <string name="dlg_settings_convert_pro_rel">Convert to Pro-Rel</string>
 
     <!-- Team strategy -->
-    <string name="dlg_strategy_offense">Offensive identity</string>
-    <string name="dlg_strategy_defense">Defensive identity</string>
 
     <!-- Transfer portal / player search -->
     <string name="dlg_portal_mode">Mode</string>
@@ -55,8 +42,6 @@
     <string name="dlg_search_filters">Filters</string>
 
     <!-- Postseason / archive -->
-    <string name="dlg_bowl_select">Select bracket</string>
-    <string name="dlg_bowl_results">Results</string>
 
     <!-- Rankings / list shells -->
     <string name="dlg_rankings_view">View</string>

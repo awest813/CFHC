@@ -8,7 +8,6 @@ import androidx.appcompat.app.AlertDialog;
 import simulation.League;
 import simulation.SeasonReview;
 import simulation.Team;
-import ui.TeamRankingsList;
 
 public final class SeasonalDialogController {
     private SeasonalDialogController() {}
@@ -70,24 +69,6 @@ public final class SeasonalDialogController {
 
     private static void text(AlertDialog dialog, int id, String value) {
         ((TextView) dialog.findViewById(id)).setText(value);
-    }
-
-    public static void showPrestigeChange(MainActivity activity, League simLeague, Team userTeam) {
-        AlertDialog.Builder builder = Dialogs.builder(activity);
-        builder.setCancelable(false);
-        builder.setTitle(R.string.seasonal_prestige_title)
-                .setPositiveButton(R.string.action_ok, (dialog, which) -> {})
-                .setView(activity.getLayoutInflater().inflate(R.layout.simple_list_dialog, null, false));
-        AlertDialog dialog = builder.create();
-        dialog.setCancelable(false);
-        activity.showImmersive(dialog);
-        PlatformUiHelper.bindSimpleListDialogShell(dialog,
-                activity.getString(R.string.seasonal_prestige_shell_title),
-                activity.getString(R.string.seasonal_prestige_shell_subtitle));
-
-        androidx.recyclerview.widget.RecyclerView teamRankingsList = dialog.findViewById(R.id.listViewDialog);
-        ui.RecyclerLists.setAdapter(teamRankingsList, new TeamRankingsList(activity,
-                simLeague.getTeamRankingsStr(1), userTeam.getName()));
     }
 
     public static void showSuspensions(MainActivity activity, Team userTeam) {

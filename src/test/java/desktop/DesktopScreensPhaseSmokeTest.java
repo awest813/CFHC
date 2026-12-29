@@ -112,8 +112,8 @@ public class DesktopScreensPhaseSmokeTest {
         m.put("Player Search", new PlayerSearchPanel());
         m.put("Standings", new StandingsPanel());
         m.put("Poll Rankings", new PollRankingsPanel());
-        m.put("Team Rankings", new TeamRankingsPanel());
-        m.put("Player Stats", new PlayerStatsPanel());
+        m.put("Team Rankings", LeaderboardPanel.teams());
+        m.put("Player Stats", LeaderboardPanel.players());
         m.put("League History", new LeagueHistoryPanel());
         m.put("Coaches", new CoachDatabasePanel());
         m.put("Hall of Fame", new HallOfFamePanel());

@@ -65,7 +65,6 @@ import simulation.Team;
 import staff.HeadCoach;
 import staff.Staff;
 import ui.SaveFilesList;
-import ui.TeamRankingsList;
 
 
 public class MainActivity extends AppCompatActivity implements NavigationView.OnNavigationItemSelectedListener, GameUiBridge, LeagueImportFlowController.Host {
@@ -1335,17 +1334,6 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         }
     }
 
-    public void examinePlayerandTeam(String player, String teamAbbr) {
-        Team tempTeam = simLeague.findTeamAbbr(teamAbbr);
-        if (tempTeam == null) {
-            return;
-        }
-        Player p = tempTeam.findTeamPlayer(player);
-        if (p != null) {
-            PlayerProfileDialogController.showProfile(this, p, userTeam);
-        }
-    }
-
     public void openPlayerProfile(final Player p) {
         PlayerProfileDialogController.showProfile(this, p, userTeam);
     }
@@ -1677,12 +1665,12 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
 
     //Team Stats Rankings
     private void showTeamRankingsDialog() {
-        TeamRankingsDialogController.show(this, simLeague, userTeam);
+        LeaderboardsDialogController.showTeams(this, simLeague);
     }
 
     //Player Stats Rankings
     private void showPlayerRankingsDialog() {
-        PlayerRankingsDialogController.show(this, simLeague, userTeam);
+        LeaderboardsDialogController.showPlayers(this, simLeague);
     }
 
     //Bowl Games Schedule
@@ -1918,7 +1906,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     }
 
     private void showPrestigeChange() {
-        SeasonalDialogController.showPrestigeChange(this, simLeague, userTeam);
+        LeaderboardsDialogController.showTeams(this, simLeague, simulation.Leaderboards.TeamStat.PRESTIGE, R.string.leaders_prestige);
     }
 
     /** The app was closed with job offers or a coordinator search open: ask again. */
@@ -2006,25 +1994,8 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         setDialogMessageTextSize(dialog);
     }
 
-    //Show Prestige Change
     private void showBudget() {
-        AlertDialog.Builder builder = Dialogs.builder(this);
-        builder.setCancelable(false);
-        builder.setTitle("Budget Rankings")
-                .setPositiveButton(R.string.action_ok, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                    }
-                })
-                .setView(getLayoutInflater().inflate(R.layout.simple_list_dialog, null, false));
-        AlertDialog dialog = builder.create(); dialog.setCancelable(false);
-        showImmersive(dialog);
-        PlatformUiHelper.bindSimpleListDialogShell(dialog, "Athletic Budgets", "");
-
-        final androidx.recyclerview.widget.RecyclerView teamRankingsList = dialog.findViewById(R.id.listViewDialog);
-        final TeamRankingsList teamRankingsAdapter =
-                new TeamRankingsList(this, simLeague.getTeamRankingsStr(19), userTeam.getName());
-        ui.RecyclerLists.setAdapter(teamRankingsList, teamRankingsAdapter);
+        LeaderboardsDialogController.showTeams(this, simLeague, simulation.Leaderboards.TeamStat.BUDGET, R.string.leaders_budgets);
     }
 
     /** The user's injury report, also opened from the injuries line on the home page. */

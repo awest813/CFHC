@@ -79,7 +79,7 @@ public class TeamDetailView extends JDialog {
         tabs.addTab("COACHES", buildCoachesTab(team, liveTeam));
         if (liveTeam != null) {
             tabs.addTab("TEAM STATS", buildTeamStatsTab(liveTeam));
-            tabs.addTab("BUDGET & FACILITIES", buildBudgetFacilitiesTab(liveTeam));
+            tabs.addTab("PROGRAM", buildProgramTab(ownerFrame, liveTeam));
         }
         if (liveTeam != null && !liveTeam.getTeamHistory().isEmpty()) {
             tabs.addTab("HISTORY", buildHistoryTab(liveTeam));
@@ -395,64 +395,49 @@ public class TeamDetailView extends JDialog {
     }
 
     // -------------------------------------------------------------------------
-    // Budget & Facilities tab
+    // Program tab
     // -------------------------------------------------------------------------
 
-    private JPanel buildBudgetFacilitiesTab(Team team) {
-        JPanel panel = new JPanel(new BorderLayout(0, 10));
-        panel.setOpaque(true);
-        panel.setBackground(DesktopTheme.windowBackground());
-        panel.setBorder(BorderFactory.createEmptyBorder(16, 16, 16, 16));
-
-        DefaultTableModel model = new DefaultTableModel(new String[]{"Category", "Value"}, 0) {
-            @Override public boolean isCellEditable(int r, int c) { return false; }
-        };
-
-        model.addRow(new Object[]{"Team Budget", "$" + String.format(Locale.ROOT, "%,d", team.getTeamBudget())});
-        model.addRow(new Object[]{"Recruiting Budget",
-                DesktopRecruitingBudget.format(DesktopRecruitingBudget.forTeam(team, ownerFrame))});
-        model.addRow(new Object[]{"Discipline Budget", "$" + String.format(Locale.ROOT, "%,d", team.getTeamDisciplineBudget())});
-        model.addRow(new Object[]{"", ""});
-        model.addRow(new Object[]{"Facilities Level", team.getTeamFacilities()});
+    static JScrollPane buildProgramTab(JFrame owner, Team team) {
+        JPanel page = Hud.page();
+        page.add(Hud.card("Standing", facts(
+                "Prestige", team.getTeamPrestige() + " (#" + team.getRankTeamPrestige() + ")",
+                "Discipline", team.getTeamDisciplineScore() + "%",
+                "Ticket demand", String.format(Locale.ROOT, "%,d fans", simulation.AthleticDepartment.ticketDemand(team)))));
+        page.add(Hud.card("Money", facts(
+                "Athletic budget", money(team.getTeamBudget()),
+                "Recruiting", DesktopRecruitingBudget.format(DesktopRecruitingBudget.forTeam(team, owner)),
+                "Budget plan", team.getBudgetPlan().displayName())));
         simulation.NilCollectiveStatus nil = simulation.NilCollectiveStatus.of(team);
-        model.addRow(new Object[]{"NIL collective", nil.tierLabel()});
-        model.addRow(new Object[]{"NIL effects", nil.effectsLine()});
-        model.addRow(new Object[]{"NIL next tier", nil.isMaxed() ? "Maxed"
-                : String.format(java.util.Locale.ROOT, "Tier %d at $%,d (%d%% funded)",
-                        nil.nextTier, nil.nextTierCost, nil.progressPercent())});
-        model.addRow(new Object[]{"Discipline Score", team.getTeamDisciplineScore() + "%"});
-        model.addRow(new Object[]{"", ""});
-        model.addRow(new Object[]{"Prestige", team.getTeamPrestige()});
-        model.addRow(new Object[]{"Prestige Rank", "#" + team.getRankTeamPrestige()});
+        JPanel built = Hud.body(8);
+        built.add(Hud.divided(project(team, "Training facilities", "Level " + team.getTeamFacilities(),
+                simulation.AthleticDepartment.nextCost(team, simulation.AthleticDepartment.Project.FACILITIES))));
+        built.add(Hud.divided(project(team, "NIL collective", nil.tierLabel() + ". " + nil.effectsLine(),
+                nil.isMaxed() ? 0 : nil.nextTierCost)));
+        built.add(project(team, "Stadium", simulation.AthleticDepartment.stadiumLabel(team),
+                simulation.AthleticDepartment.nextCost(team, simulation.AthleticDepartment.Project.STADIUM)));
+        page.add(Hud.card("What it has built", built));
+        if (team.isUserControlled()) {
+            page.add(Hud.muted("The budget is spent each offseason on your budget plan. Set it under Coach Program."));
+        }
+        return Hud.scroll(page);
+    }
 
-        model.addRow(new Object[]{"Stadium", simulation.AthleticDepartment.stadiumLabel(team)});
-        model.addRow(new Object[]{"Ticket Demand",
-                String.format(Locale.ROOT, "%,d fans", simulation.AthleticDepartment.ticketDemand(team))});
-        model.addRow(new Object[]{"Budget Plan", team.getBudgetPlan().displayName()});
+    /** @param cost of the next step; 0 when there is none */
+    private static JPanel project(Team team, String name, String now, int cost) {
+        boolean affordable = cost > 0 && team.getTeamBudget() > cost;
+        return Hud.line(null, Hud.twoLines(name, now, false), Hud.text(cost <= 0 ? "Complete" : "Next step " + money(cost), Hud.ROW, affordable,
+                affordable ? DesktopTheme.successGreen() : DesktopTheme.textSecondary()));
+    }
 
-        int nextUpgradeCost = simulation.AthleticDepartment.nextCost(team,
-                simulation.AthleticDepartment.Project.FACILITIES);
-        model.addRow(new Object[]{"", ""});
-        model.addRow(new Object[]{"Next Facility Upgrade Cost", "$" + String.format(Locale.ROOT, "%,d", nextUpgradeCost)});
-        boolean canAfford = team.getTeamBudget() > nextUpgradeCost;
-        model.addRow(new Object[]{"Can Afford Upgrade?", canAfford ? "Yes" : "No"});
+    private static JPanel facts(String... labelsAndValues) {
+        JPanel body = Hud.body(0);
+        body.add(Hud.facts(3, labelsAndValues));
+        return body;
+    }
 
-        JTable table = new JTable(model);
-        table.setRowHeight(26);
-        StripedRowRenderer.install(table);
-        table.setFont(DesktopTheme.font(Font.PLAIN, 14));
-        table.getColumnModel().getColumn(0).setPreferredWidth(240);
-        table.getColumnModel().getColumn(1).setPreferredWidth(200);
-        panel.add(new JScrollPane(table), BorderLayout.CENTER);
-
-        JLabel hint = new JLabel(
-                "The budget is spent each offseason on the program's budget plan. Set yours under Coach Program.");
-        hint.setFont(DesktopTheme.font(Font.ITALIC, 11));
-        hint.setForeground(DesktopTheme.textSecondary());
-        hint.setBorder(BorderFactory.createEmptyBorder(4, 0, 0, 0));
-        panel.add(hint, BorderLayout.SOUTH);
-
-        return panel;
+    private static String money(int amount) {
+        return "$" + String.format(Locale.ROOT, "%,d", amount);
     }
 
     // -------------------------------------------------------------------------
@@ -494,8 +479,8 @@ public class TeamDetailView extends JDialog {
             DesktopTheme.styleHudQuickButton(schemesBtn, false);
             actionPanel.add(schemesBtn);
 
-            JButton coachBtn = new JButton("Coach / NIL");
-            coachBtn.setToolTipText("Upgrade coach skill tree and manage NIL tier");
+            JButton coachBtn = new JButton("Coach Program");
+            coachBtn.setToolTipText("Upgrade coaching skills and set the budget plan");
             coachBtn.addActionListener(e -> CoachProgramDialog.show(ownerFrame, live, onChanged));
             DesktopTheme.styleHudQuickButton(coachBtn, false);
             actionPanel.add(coachBtn);

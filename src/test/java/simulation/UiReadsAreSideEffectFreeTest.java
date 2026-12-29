@@ -49,7 +49,7 @@ public class UiReadsAreSideEffectFreeTest {
             while (league.currentWeek < target) controller.advanceWeek();
             String before = SimRandom.exportState();
             AwardsView.of(league);
-            for (int i = 0; i <= 21; i++) league.getTeamRankingsStr(i);
+            for (Leaderboards.TeamStat stat : Leaderboards.TeamStat.values()) Leaderboards.teams(league, stat);
             ArrayList<HeadCoach> coaches = new ArrayList<>();
             for (Team t : league.getTeamList()) {
                 if (t.getHeadCoach() == null) continue;
@@ -104,8 +104,8 @@ public class UiReadsAreSideEffectFreeTest {
     }
 
     static void readEverything(League l) {
-        for (int i = 0; i <= 22; i++) l.getTeamRankingsStr(i);
-        for (int i = 0; i <= 21; i++) l.getPlayerRankStr(i);
+        for (Leaderboards.TeamStat stat : Leaderboards.TeamStat.values()) Leaderboards.teams(l, stat);
+        for (Leaderboards.PlayerStat stat : Leaderboards.PlayerStat.values()) Leaderboards.players(l, stat);
         AwardsView.of(l);
         RecordBook.league(l);
         RecordBook.seasons(l);

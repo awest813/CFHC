@@ -29,9 +29,6 @@
     <string name="seasonal_midseason_empty">No player rating changes to report this midseason.</string>
     <string name="seasonal_summary_title_format">%1$d Season Summary</string>
     <string name="seasonal_all_prestige_changes">All Prestige Changes</string>
-    <string name="seasonal_prestige_title">Prestige Rankings</string>
-    <string name="seasonal_prestige_shell_title">Prestige Movement</string>
-    <string name="seasonal_prestige_shell_subtitle">See which programs are rising and falling across college football.</string>
     <string name="seasonal_discipline_title">Disciplinary Action</string>
     <string name="seasonal_exit_message">Return to the main menu? Any progress since the start of the season will be lost.</string>
     <string name="seasonal_exit_confirm">Yes, Exit</string>
@@ -85,4 +82,10 @@
     <string name="profile_cut_title">Cut Player</string>
     <string name="profile_cut_message_format">Cut %1$s %2$s?\n\nIf you cut him during the season, a walk-on may take his roster spot.</string>
     <string name="profile_cut_action">Cut Player</string>
+    <string name="leaders_teams">Team rankings</string>
+    <string name="leaders_players">Stat leaders</string>
+    <string name="leaders_players_note">Your players are always listed.</string>
+    <string name="leaders_prestige">Prestige</string>
+    <string name="leaders_budgets">Athletic budgets</string>
+    <string name="leaders_none">Nothing yet. It fills in as games are played.</string>
 </resources>

@@ -17,7 +17,7 @@ public class CoachDatabasePanel implements LeagueScreen {
 
     @Override
     public JPanel build(LeagueScreenContext ctx) {
-        LeagueHistoryPanel.LeaderCard<RecordBook.CoachStat> card = new LeagueHistoryPanel.LeaderCard<>("Career leaders",
+        LeagueHistoryPanel.LeaderCard<RecordBook.CoachStat, RecordBook.Leader> card = LeagueHistoryPanel.careers("Career leaders",
                 RecordBook.CoachStat.values(), s -> RecordBook.coaches(ctx.league(), s),
                 l -> CoachProfilePanel.show(ctx.parent(), l.coach()));
         stat = card.choice;

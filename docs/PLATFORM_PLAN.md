@@ -46,8 +46,7 @@ stale scoreboard week state in the shell.
 | `ScoreboardPanel` | Weekly scores + box scores | 12KB |
 | `CoachProfilePanel` | My Coach view | 10KB |
 | `PollRankingsPanel` | Top 25 polls | 6KB |
-| `TeamRankingsPanel` | Team stat rankings | 8KB |
-| `PlayerStatsPanel` | Player stat rankings | 8KB |
+| `LeaderboardPanel` | Team rankings and player stat leaders | 4KB |
 | `PlayerSearchPanel` | Player search + detail | 10KB |
 | `NewsPanel` | News stories | 6KB |
 | `CoachesPanel` | Coach database | 8KB |

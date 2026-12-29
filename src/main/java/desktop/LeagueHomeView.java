@@ -429,7 +429,7 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         transferItem.addActionListener(e -> TransferPortalDialog.show(this, leagueCore));
         team.add(transferItem);
 
-        JMenuItem coordinatorsItem = new JMenuItem("Staff & Coordinators\u2026");
+        JMenuItem coordinatorsItem = new JMenuItem("Staff\u2026");
         // Hiring happens only at the offseason Coordinator Hiring step, which opens the
         // hiring dialog itself (same rule as Android). Opening it from the menu also ran
         // the league-wide coordinator carousel mid-season, so the menu is a staff view.
@@ -1197,16 +1197,11 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         bulkSimulator = new DesktopBulkSimulator(bulkHost());
         markDirty();
         refresh();
-        JOptionPane.showMessageDialog(this,
-                DesktopTheme.messageForDialog(
-                "Season " + leagueCore.getYear() + " is ready!\n"
-                        + "Press Space or click the Play button to begin."),
-                "New Season", JOptionPane.INFORMATION_MESSAGE);
         int saveChoice = JOptionPane.showConfirmDialog(this,
                 DesktopTheme.messageForDialog(
-                        "Save your league for Season " + leagueCore.getYear() + " now?\n"
-                                + "Desktop does not auto-save — File > Save (Ctrl+S) anytime."),
-                "Save New Season?",
+                        "The " + leagueCore.getYear() + " season is ready. Save your league now?\n"
+                                + "It is not saved for you. File > Save (Ctrl+S) works any time."),
+                "New season",
                 JOptionPane.YES_NO_OPTION,
                 JOptionPane.QUESTION_MESSAGE);
         if (saveChoice == JOptionPane.YES_OPTION) {
@@ -1807,13 +1802,24 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
     private void showStaffSummary() {
         Team t = leagueCore.userTeam;
         if (t == null) return;
-        StringBuilder sb = new StringBuilder();
-        sb.append("Head Coach: ").append(t.getHeadCoach() != null ? t.getHeadCoach().getName() : "Vacant").append('\n');
-        sb.append("Offensive Coordinator: ").append(t.getOC() != null ? t.getOC().getName() : "Vacant").append('\n');
-        sb.append("Defensive Coordinator: ").append(t.getDC() != null ? t.getDC().getName() : "Vacant").append("\n\n");
-        sb.append("Coordinators are hired during the offseason, at the Coordinator Hiring step.");
-        JOptionPane.showMessageDialog(this, DesktopTheme.messageForDialog(sb.toString()),
-                "Staff & Coordinators", JOptionPane.INFORMATION_MESSAGE);
+        JPanel body = Hud.body(4);
+        staffRow(body, "Head coach", t.getHeadCoach());
+        staffRow(body, "Offensive coordinator", t.getOC());
+        staffRow(body, "Defensive coordinator", t.getDC());
+        JPanel page = Hud.page();
+        page.add(Hud.card("Your staff", body));
+        page.add(Hud.muted("You hire coordinators in the offseason, at the Coordinator Hiring step."));
+        Hud.showPage(this, "Staff", page, 480, 420);
+    }
+
+    private void staffRow(JPanel body, String job, staff.Staff coach) {
+        if (coach == null) {
+            body.add(Hud.twoLines("Open", job, false));
+            return;
+        }
+        body.add(Hud.linkRow(null, Hud.twoLines(coach.name, job + ", " + coach.getWins() + "-" + coach.getLosses(), false),
+                Hud.figure(String.valueOf(coach.getStaffOverall(coach.overallWt)), Hud.ratingColor(coach.getStaffOverall(coach.overallWt))),
+                "Open " + coach.name, () -> CoachProfilePanel.show(this, coach)));
     }
 
     private void showDraft() {
@@ -1881,8 +1887,8 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         screens.put("Player Search", new PlayerSearchPanel());
         screens.put("Standings", new StandingsPanel());
         screens.put("Poll Rankings", new PollRankingsPanel());
-        screens.put("Team Rankings", new TeamRankingsPanel());
-        screens.put("Player Stats", new PlayerStatsPanel());
+        screens.put("Team Rankings", LeaderboardPanel.teams());
+        screens.put("Player Stats", LeaderboardPanel.players());
         screens.put("League History", new LeagueHistoryPanel());
         screens.put("Coaches", new CoachDatabasePanel());
         screens.put("Hall of Fame", new HallOfFamePanel());

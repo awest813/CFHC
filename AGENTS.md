@@ -72,6 +72,8 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
   `AwardsView` is the awards page over `LeagueAwards`. `League.getYear()` moves on at the summary step, so date anything about
   the season just played with `League.lastSeason()`. Rename a school with `League.renameTeam`. Android lists of this kind are
   `LinesDialog` pages of `ui.LineList` lines.
+- `simulation.Leaderboards` ranks schools (`TeamStat`) and players (`PlayerStat`) this season for both apps. A `Player` stat getter
+  throws for a position that does not keep that stat, so check the position before reading one across a roster.
 - News: `simulation.NewsPage` arranges a page of `newsStories` (`"Headline>Body"` strings) into sections and lists; its `KINDS`
   table matches headlines and rewrites bodies, so change a story's wording and its pattern together (`NewsPageTest` checks).
 - Desktop look: colours, fonts and buttons come from `DesktopTheme`, card building blocks from `Hud`, home cards from

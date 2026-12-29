@@ -2,7 +2,6 @@ package desktop;
 
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 
@@ -28,7 +27,7 @@ public class LeagueHistoryPanel implements LeagueScreen {
         JPanel both = new JPanel(new GridLayout(1, 2, 12, 0));
         both.setOpaque(false);
         both.add(top(champions(ctx)));
-        LeaderCard<RecordBook.SchoolStat> schools = new LeaderCard<>("All-time schools", RecordBook.SchoolStat.values(),
+        LeaderCard<RecordBook.SchoolStat, RecordBook.Leader> schools = careers("All-time schools", RecordBook.SchoolStat.values(),
                 s -> RecordBook.schools(ctx.league(), s), l -> ctx.nav().openTeamDetail(l.team()));
         stat = schools.choice;
         both.add(top(schools));
@@ -77,12 +76,22 @@ public class LeagueHistoryPanel implements LeagueScreen {
         return stat;
     }
 
+    /** Schools or coaches by a career total, {@code open} running for a clicked one. */
+    static <S> LeaderCard<S, RecordBook.Leader> careers(String title, S[] stats, Function<S, List<RecordBook.Leader>> leaders,
+                                                        java.util.function.Consumer<RecordBook.Leader> open) {
+        return new LeaderCard<>(title, stats, leaders,
+                l -> Hud.linkRow(Hud.line(Hud.rank(l.rank()), Hud.crest(l.team(), 28), null),
+                        Hud.twoLines(l.name(), l.detail(), l.yours()),
+                        Hud.figure(l.value(), l.yours() ? DesktopTheme.successGreen() : DesktopTheme.textPrimary()),
+                        "Open " + l.name(), () -> open.accept(l)),
+                "Nobody yet. It fills in as seasons are played.");
+    }
+
     /** A leaderboard with a choice of stat in its title bar. */
-    static final class LeaderCard<S> extends CustomCardPanel {
+    static final class LeaderCard<S, R> extends CustomCardPanel {
         final JComboBox<S> choice;
 
-        LeaderCard(String title, S[] stats, Function<S, List<RecordBook.Leader>> leaders,
-                   java.util.function.Consumer<RecordBook.Leader> open) {
+        LeaderCard(String title, S[] stats, Function<S, List<R>> leaders, Function<R, JComponent> draw, String empty) {
             super(title);
             choice = new JComboBox<>(stats);
             choice.setFont(DesktopTheme.font(java.awt.Font.PLAIN, 13));
@@ -92,14 +101,9 @@ public class LeagueHistoryPanel implements LeagueScreen {
             getContentArea().add(body, BorderLayout.CENTER);
             Runnable fill = () -> {
                 body.removeAll();
-                List<RecordBook.Leader> rows = new ArrayList<>(leaders.apply(choice.getItemAt(choice.getSelectedIndex())));
-                for (RecordBook.Leader l : rows) {
-                    body.add(Hud.linkRow(Hud.line(Hud.rank(l.rank()), Hud.crest(l.team(), 28), null),
-                            Hud.twoLines(l.name(), l.detail(), l.yours()),
-                            Hud.figure(l.value(), l.yours() ? DesktopTheme.successGreen() : DesktopTheme.textPrimary()),
-                            "Open " + l.name(), () -> open.accept(l)));
-                }
-                if (rows.isEmpty()) body.add(Hud.muted("Nobody yet. It fills in as seasons are played."));
+                List<R> rows = leaders.apply(choice.getItemAt(choice.getSelectedIndex()));
+                for (R row : rows) body.add(draw.apply(row));
+                if (rows.isEmpty()) body.add(Hud.muted(empty));
                 body.revalidate();
                 body.repaint();
             };

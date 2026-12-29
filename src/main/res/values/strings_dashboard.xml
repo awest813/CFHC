@@ -14,7 +14,6 @@
     <!-- "Tap for details" affordances (Cf.Micro) -->
     <string name="dash_tap_team_stats">Tap for team stats</string>
     <string name="dash_tap_news">Tap for all stories</string>
-    <string name="dash_tap_roster">Tap to open roster</string>
 
     <!-- Accessibility -->
     <string name="dash_title_morale">Locker Room</string>

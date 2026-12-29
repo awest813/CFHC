@@ -3,7 +3,6 @@ package simulation;
 import org.junit.Before;
 import org.junit.Test;
 
-import java.util.ArrayList;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
@@ -28,16 +27,6 @@ public class RecruitingClassRankingsTest {
         );
         league.setPlatformResourceProvider(resources);
         league.currentWeek = 0;
-    }
-
-    @Test
-    public void recruitingClassRankings_eachRowHasExactlyThreeCommaDelimitedFields() {
-        ArrayList<String> rows = league.getTeamRankingsStr(17);
-        assertFalse(rows.isEmpty());
-        for (String row : rows) {
-            String[] parts = row.split(",", 3);
-            assertEquals("Expected rank,name,detail for row: " + row, 3, parts.length);
-        }
     }
 
     @Test
