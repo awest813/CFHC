@@ -4291,7 +4291,7 @@ public class League {
                 }
                 newsStories.get(currentWeek).add("Off Coord Change: " + t.getName() + ">After an extensive search for a new coordinator, " + t.getName() + " has hired " + t.getOC().name +
                         " to lead the offense.");
-                newsHeadlines.add(t.getName() + " adds new Off Coord " + t.getOC().name);
+                newsHeadlines.add(t.getName() + " hires offensive coordinator " + t.getOC().name);
                 t.getOC().contractLength = 3;
                 t.getOC().contractYear = 0;
             }
@@ -4323,7 +4323,7 @@ public class League {
                 }
                 newsStories.get(currentWeek).add("Def Coord Change: " + t.getName() + ">After an extensive search for a new coordinator, " + t.getName() + " has hired " + t.getDC().name +
                         " to lead the defense.");
-                newsHeadlines.add(t.getName() + " adds new Def Coord " + t.getDC().name);
+                newsHeadlines.add(t.getName() + " hires defensive coordinator " + t.getDC().name);
                 t.getDC().contractLength = 3;
                 t.getDC().contractYear = 0;
             }

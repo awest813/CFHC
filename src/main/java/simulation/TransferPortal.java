@@ -482,7 +482,7 @@ public final class TransferPortal {
             l.addNewsStory(l.currentWeek + 1, to.getName() + " Transfer News>" + who
                     + " has announced his transfer to " + to.getName() + ". He was previously enrolled at "
                     + from.getName() + ".");
-            l.addNewsHeadline(who + " has announced his transfer to " + to.getName() + ".");
+            l.addNewsHeadline(who + " is transferring to " + to.getName() + ".");
         }
         record(l, leagueLine(p, to));
         p.isTransfer = reason(l, p) == Reason.DISMISSED;

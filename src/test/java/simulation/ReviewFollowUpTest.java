@@ -10,6 +10,7 @@ import java.util.List;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 /** Regression tests for the fresh-eyes review findings. */
@@ -99,6 +100,7 @@ public class ReviewFollowUpTest {
             if (p.injury != null) {
                 hurt++;
                 assertTrue(p.name + " hurt in practice but not listed", t.getPlayersInjured().contains(p));
+                assertNotNull("a real injury, not \"" + p.injury.getDescription() + "\"", p.injury.area());
             }
         }
         assertTrue("expected some practice injuries", hurt > 0);

@@ -169,9 +169,9 @@ class GameStatRecorder {
         }
 
         if (selRB.gameSim >= selQB.gameSim) {
-            game.gameEventLog.append(game.getEventLog()).append("FUMBLE!\n").append(offense.getAbbr()).append(" RB ").append(selRB.name).append(" fumbled the ball while rushing and recovered by ").append(defender).append(".");
+            game.gameEventLog.append(game.getEventLog()).append("FUMBLE!\n").append(offense.getAbbr()).append(" RB ").append(selRB.name).append(" fumbled on the run. Recovered by ").append(defender).append(".");
         } else {
-            game.gameEventLog.append(game.getEventLog()).append("FUMBLE!\n").append(offense.getAbbr()).append(" QB ").append(selQB.name).append(" fumbled the ball while rushing and recovered by ").append(defender).append(".");
+            game.gameEventLog.append(game.getEventLog()).append("FUMBLE!\n").append(offense.getAbbr()).append(" QB ").append(selQB.name).append(" fumbled on the run. Recovered by ").append(defender).append(".");
         }
 
     }
@@ -191,15 +191,15 @@ class GameStatRecorder {
         if (pos.equals("WR")) {
             selWR.gameRecTDs++;
             selWR.recordRecTDs(1);
-            game.tdInfo = offense.getAbbr() + " QB " + selQB.name + " threw a " + yardsGain + " yard TD to WR " + selWR.name + ".";
+            game.tdInfo = offense.getAbbr() + " QB " + selQB.name + " threw " + AwardText.article(yardsGain) + " " + yardsGain + " yard TD to WR " + selWR.name + ".";
         } else if (pos.equals("TE")) {
             selTE.gameRecTDs++;
             selTE.recordRecTDs(1);
-            game.tdInfo = offense.getAbbr() + " QB " + selQB.name + " threw a " + yardsGain + " yard TD to TE " + selTE.name + ".";
+            game.tdInfo = offense.getAbbr() + " QB " + selQB.name + " threw " + AwardText.article(yardsGain) + " " + yardsGain + " yard TD to TE " + selTE.name + ".";
         } else {
             selRB.gameRecTDs++;
             selRB.recordRecTDs(1);
-            game.tdInfo = offense.getAbbr() + " QB " + selQB.name + " threw a " + yardsGain + " yard TD to RB " + selRB.name + ".";
+            game.tdInfo = offense.getAbbr() + " QB " + selQB.name + " threw " + AwardText.article(yardsGain) + " " + yardsGain + " yard TD to RB " + selRB.name + ".";
         }
 
 

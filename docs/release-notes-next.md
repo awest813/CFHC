@@ -184,3 +184,5 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   articles and typos across news stories.
 - Hot-seat coaches, rising stars and stadium expansions are each one list on the news page. The midseason hot seat
   names only coaches whose season is going badly.
+- Players hurt in intense practice get a real injury ("Hamstring strain"), so playing hurt works for them too.
+- Your own suspensions show once in the headlines, not twice; clearer headline and play-by-play wording.

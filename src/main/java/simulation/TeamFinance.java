@@ -329,7 +329,7 @@ public class TeamFinance {
                 team.league.coachStarList.add(coord);
                 if(coord.getStaffOverall(ovr) >= 80) {
                     team.league.addNewsStory(team.league.currentWeek + 1,"Coordinator Advancement Rumor>After another successful season at " + team.name + ", " + age + " year " + coord.position + " " + coord.name + " has sparked interest at many of the schools looking for a replacement at Head Coach. " + team.name + " finished " + team.wins + "-" + team.losses + ".");
-                    team.league.addNewsHeadline(team.name + " " + coord.position + " " + coord.name + " heading for a possible HC job?");
+                    team.league.addNewsHeadline(team.name + " " + coord.position + " " + coord.name + " is in the running for head coaching jobs.");
                 }
             }
         }

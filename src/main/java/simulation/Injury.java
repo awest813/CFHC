@@ -70,7 +70,16 @@ public class Injury {
             return ANKLE_SPRAIN;
         }
 
-        /** The type with this name, or null (saves from before injuries had types, practice knocks). */
+        /** A knock that can take this many weeks (1 to 3), the common ones more often. No head injuries. */
+        static Type lasting(int weeks) {
+            for (int i = 0; i < 50; i++) {
+                Type t = draw();
+                if (t.area != Area.HEAD && t.minWeeks <= weeks && t.maxWeeks >= weeks && t.maxWeeks <= 4) return t;
+            }
+            return ANKLE_SPRAIN;
+        }
+
+        /** The type with this name, or null (saves from before injuries had types). */
         static Type named(String title) {
             for (Type t : values()) {
                 if (t.title.equals(title)) return t;
@@ -88,7 +97,7 @@ public class Injury {
 
     public Injury(int dur, String descrip, Player p) {
         duration = dur;
-        description = descrip;
+        description = descrip.equals("Practice (intense)") ? "Practice knock" : descrip; // older saves
         player = p;
         player.isInjured = true;
     }

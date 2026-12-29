@@ -2775,7 +2775,7 @@ public class Game implements Serializable {
                     addTryPoints(2);
                     gameEventLog.append(getEventLogScoring()).append(lead).append(" ").append(rushBack.name).append(" rushed for the 2pt conversion.");
                 } else {
-                    gameEventLog.append(getEventLogScoring()).append(lead).append(" ").append(rushBack.name).append(" stopped at the line of scrimmage, failed the 2pt conversion.");
+                    gameEventLog.append(getEventLogScoring()).append(lead).append(" ").append(rushBack.name).append(" was stopped short on the 2pt conversion.");
                 }
             }
         } else if (qb == null || wr == null || cb == null) {
@@ -3374,8 +3374,8 @@ public class Game implements Serializable {
             homeScore += 2;
         }
         gameEventLog.append(getEventLogScoring()).append("SAFETY!\n").append(ballCarrier)
-                .append(" was tackled in the endzone").append(defender.isEmpty() ? "" : " by " + defender)
-                .append("! Result is a Safety and ").append(scoring.getAbbr()).append(" will get possession.");
+                .append(" was tackled in the end zone").append(defender.isEmpty() ? "" : " by " + defender)
+                .append(" for a safety. ").append(scoring.getAbbr()).append(" gets the ball.");
         if (playingOT) {
             // No free kick in overtime (the clock reads -1, so freeKick did nothing and
             // the offense snapped again from its own end zone): the possession is over.

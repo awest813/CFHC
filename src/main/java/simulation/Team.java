@@ -2084,7 +2084,7 @@ public class Team {
             p.applyWeeklyPractice(focus, posGroup, intensity);
             if (p.injury == null && SimRandom.nextDouble() < intensity.injuryModifier()) {
                 int dur = 1 + (int)(SimRandom.nextDouble() * 3);
-                p.injury = new Injury(dur, "Practice (intense)", p);
+                p.injury = new Injury(dur, Injury.Type.lasting(dur).title, p);
                 // Register it like a game injury, so the injury report, box
                 // score and healing pass all see it.
                 addPlayerInjured(p);
@@ -3293,18 +3293,18 @@ public class Team {
             player.ratIntelligence = Math.max(0, player.ratIntelligence - Math.min(5, duration));
             player.weeksSuspended = duration;
             player.troubledTimes++;
+            if (player.ratOvr > 84 || userControlled) {
+                league.addNewsHeadline(player.team.name + " suspends " + player.position + " " + player.name + " for " + AwardText.count(duration, "week")
+                        + ": " + description.toLowerCase(java.util.Locale.ROOT) + ".");
+            }
             if (player.ratOvr > 84) {
                 league.addNewsStory(player.team.league.currentWeek + 1, "Player Suspended!>" + player.team.name + "'s " + player.position + ", " + player.name + " was suspended from the team today. The team cited the reason as: " + description
                         + ". The player will be suspended for " + duration + (duration == 1 ? " week." : " weeks."));
-                league.addNewsHeadline(player.team.name + "'s " + player.position + ", " + player.name + " was suspended for " + duration + (duration == 1 ? " week" : " weeks") + " due to " + description
-                        + ".");
             }
 
             if(userControlled) {
-                suspensionNews = "Player Suspended!\n\n" + player.team.name + "'s star " + player.position + ", " + player.name + " was suspended from the team today. The team cited the reason as: " + description
+                suspensionNews = "Player Suspended!\n\n" + player.team.name + "'s " + player.position + ", " + player.name + " was suspended from the team today. The team cited the reason as: " + description
                         + ". The player will be suspended for " + duration + (duration == 1 ? " week." : " weeks.");
-                league.addNewsHeadline(player.team.name + "'s " + player.position + ", " + player.name + " was suspended for " + duration + (duration == 1 ? " week" : " weeks") + " due to " + description
-                        + ".");
                 suspension = true;
             } else {
                 // Integer division used to make this roll 0, so repeat offenders always stayed.

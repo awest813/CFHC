@@ -90,7 +90,8 @@ public final class TransferPortalView {
         if (isRequest(p)) return "Wants to join";
         if (open() && hasOffer(p)) return "Offer out";
         if (!open() || p.team == league.userTeam) return reason(p);
-        return interest(p).label() + " interest";
+        TransferPortal.Interest i = interest(p);
+        return i == TransferPortal.Interest.NONE ? "Not interested" : i.label() + " interest";
     }
 
     /** What the offer prompt says about a player. */
