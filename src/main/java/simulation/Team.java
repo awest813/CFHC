@@ -1865,7 +1865,7 @@ public class Team {
         }
 
         league.addNewsStory(0, "FIRED! Acting Head Coach named at " + name + ">" + name + " has fired their head coach, " + hcName +
-                " and has promoted his assistant coach, " + HC.name + ", as Acting Head Coach for the remainder of the season. After the season ends, the team will determine what to do for the Head Coach vacancy.");
+                " and has promoted assistant coach " + HC.name + " to Acting Head Coach for the remainder of the season. After the season ends, the team will determine what to do for the Head Coach vacancy.");
         league.addNewsHeadline(name + " has fired " + hcName + ".");
     }
 

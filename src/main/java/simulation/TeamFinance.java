@@ -184,16 +184,16 @@ public class TeamFinance {
             // The retirement knockdown above is the prestige hit; newCoachTeamChanges()
             // used to apply the firing one on top of it.
             team.resetDisciplineForNewCoach();
-            team.league.addNewsStory(team.league.currentWeek + 1,team.name + " Coaching Retirement>" + oldCoach + " has announced his retirement at the age of " + age +
-                    ". His former team, " + team.name + " has not announced a new successor to replace the retired coach. Head Coach " + oldCoach + " had a career record of " + wins + "-" + losses + ".");
-            team.league.addNewsHeadline(team.name + " coach " + oldCoach + " has announced his retirement at age " + age + ".");
+            team.league.addNewsStory(team.league.currentWeek + 1,team.name + " Coaching Retirement>" + oldCoach + " is retiring at the age of " + age +
+                    ". " + team.name + " has not named a successor. Head Coach " + oldCoach + " had a career record of " + wins + "-" + losses + ".");
+            team.league.addNewsHeadline(team.name + " coach " + oldCoach + " is retiring at age " + age + ".");
             team.HC = null;
         }
 
         if (!team.retired) {
             if (!team.userControlled && ((team.teamPrestige > (team.HC.baselinePrestige + 9) && team.rankTeamPrestige > (int) (team.league.countTeam * 0.35) && team.HC.age < 50) || (team.teamPrestige > (team.HC.baselinePrestige + 12) && team.confPrestige < team.league.confAvg && team.rankTeamPrestige < (int) (team.league.countTeam * 0.20) && team.HC.age < 48))) {
                 team.league.addNewsStory(team.league.currentWeek + 1,"Head Coach Rumor Mill>After another successful season at " + team.name + ", " + age + " year old head coach " + team.HC.name + " has moved to the top of" +
-                        " many schools' lists for a head coaching vacancy. He has a career record of " + wins + "-" + losses + ".");
+                        " many schools' lists for a head coaching vacancy, with a career record of " + wins + "-" + losses + ".");
                 team.league.addNewsHeadline(team.name + " " + team.HC.position + " " + team.HC.name + " rumored for a bigger program?");
                 if (SimRandom.nextDouble() > 0.50) {
                     team.league.coachStarList.add(team.HC);
@@ -208,12 +208,12 @@ public class TeamFinance {
                     case EXTEND -> extend(verdict.years());
                     case PROVE_IT -> extend(CoachReview.PROVE_IT_YEARS);
                     case DISMISS -> dismiss("Head Coach Firing at ", " after " + AwardText.article(team.getWins()) + " " + team.getWins() + "-" + team.getLosses()
-                            + " season. His contract was up, and the program had slipped since he signed it.");
+                            + " season. The contract was up, and the program had slipped since it was signed.");
                 }
             } else if (userCanBeFired() && JobSecurity.warrantsBuyout(team, totalPDiff)) {
                 int yearsLeft = team.HC.contractLength - team.HC.contractYear;
                 dismiss("Head Coach Bought Out at ", ", with " + yearsLeft + (yearsLeft == 1 ? " year" : " years")
-                        + " left on his contract. The school decided it could not wait as the program slid under his watch.");
+                        + " left on the contract. The school decided it could not wait while the program slid.");
             }
         }
     }
@@ -227,13 +227,13 @@ public class TeamFinance {
         int week = team.league.currentWeek + 1;
         if (years == CoachReview.PROVE_IT_YEARS) {
             team.league.addNewsStory(week, "2-Year Prove-It Contract Given by " + team.name + ">" + team.name + " has given an additional 2-year contract to " + hc.name
-                    + " despite a disappointing tenure. He has a career record of " + hc.getWins() + "-" + hc.getLosses() + ", and the school wants to see more.");
+                    + " despite a disappointing tenure. The coach's career record is " + hc.getWins() + "-" + hc.getLosses() + ", and the school wants to see more.");
             return; // measured by the same mark as before
         }
         hc.baselinePrestige = Math.max(hc.baselinePrestige, (hc.baselinePrestige + 2 * team.teamPrestige) / 3);
         if (years >= 5) {
             team.league.addNewsStory(week, (years >= 7 ? "Long-Term Extension!>" : "New 5-Year Contract Awarded!>") + team.name + " has extended their head coach, " + hc.name
-                    + " for " + years + " additional seasons for his successful tenure at the university.");
+                    + " for " + years + " additional seasons after a successful tenure at the university.");
             team.league.addNewsHeadline(team.name + " has extended their head coach, " + hc.name + " for " + years + " additional seasons");
         }
     }
@@ -242,7 +242,7 @@ public class TeamFinance {
     private void dismiss(String headline, String why) {
         HeadCoach hc = team.HC;
         String buyout = applyBuyout(hc, headCoachSalary());
-        String record = hc.year > 1 ? " He has a career record of " + hc.getWins() + "-" + hc.getLosses() + "." : "";
+        String record = hc.year > 1 ? " The coach's career record is " + hc.getWins() + "-" + hc.getLosses() + "." : "";
         team.fired = true;
         team.league.addNewsStory(team.league.currentWeek + 1, headline + team.name + ">" + team.strRankTeamRecord() + " has fired their head coach, " + hc.name
                 + why + record + " The team is now searching for a new head coach." + buyout);
@@ -267,9 +267,9 @@ public class TeamFinance {
             coord.retired = true;
             if(coord.getWins() > 0) team.league.addCoachFreeAgent(new HeadCoach(coord, team));
             String oldCoach = coord.name;
-            team.league.addNewsStory(team.league.currentWeek + 1,team.name + " Coordinator Retirement>" + coord.position + " " + oldCoach + " has announced his retirement at the age of " + age +
-                    ". His former team, " + team.name + " has not announced a new successor to replace the retired coordinator.");
-            team.league.addNewsHeadline(team.name + " " + coord.position + " " + oldCoach + " has announced his retirement at age " + age + ".");
+            team.league.addNewsStory(team.league.currentWeek + 1,team.name + " Coordinator Retirement>" + coord.position + " " + oldCoach + " is retiring at the age of " + age +
+                    ". " + team.name + " has not named a successor.");
+            team.league.addNewsHeadline(team.name + " " + coord.position + " " + oldCoach + " is retiring at age " + age + ".");
             if(pos.equals("OC")) team.OC = null;
             if(pos.equals("DC")) team.DC = null;
         } else if (!coord.retired) {
@@ -328,7 +328,7 @@ public class TeamFinance {
             if (risingStar && stillOnStaff && SimRandom.nextDouble() > 0.50) {
                 team.league.coachStarList.add(coord);
                 if(coord.getStaffOverall(ovr) >= 80) {
-                    team.league.addNewsStory(team.league.currentWeek + 1,"Coordinator Advancement Rumor>After another successful season at " + team.name + ", " + age + " year " + coord.position + " " + coord.name + " has sparked interest at many of the schools looking for a replacement at Head Coach. He has a career record of " + team.wins + "-" + team.losses + ". ");
+                    team.league.addNewsStory(team.league.currentWeek + 1,"Coordinator Advancement Rumor>After another successful season at " + team.name + ", " + age + " year " + coord.position + " " + coord.name + " has sparked interest at many of the schools looking for a replacement at Head Coach. " + team.name + " finished " + team.wins + "-" + team.losses + ".");
                     team.league.addNewsHeadline(team.name + " " + coord.position + " " + coord.name + " heading for a possible HC job?");
                 }
             }

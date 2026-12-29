@@ -87,7 +87,7 @@
     <string name="offer_take">Take the job</string>
     <string name="offer_back">Back</string>
     <string name="offer_stay">Stay</string>
-    <string name="staff_subtitle">A coordinator\'s rating counts twice as much on game day as yours. His scheme should match yours.</string>
+    <string name="staff_subtitle">A coordinator\'s rating counts twice as much on game day as yours. A scheme like yours fits best.</string>
     <string name="staff_line">%1$s · age %2$d\n%3$s</string>
     <string name="staff_line_fits">%1$s · age %2$d\n%3$s, your scheme</string>
     <string name="retire_title">Retirement</string>

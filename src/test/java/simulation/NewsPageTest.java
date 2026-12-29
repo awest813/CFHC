@@ -44,7 +44,7 @@ public class NewsPageTest {
     /** Old sentences a list line should have shortened; seeing one means a story and its pattern drifted apart. */
     private static final String UNSHORTENED = ".*(was able to pull off|played an absolutely|their first loss of|will compete with"
             + "|took care of business|surprised many|has fired their|After an extensive|hopes to continue|has announced his transfer"
-            + "|has entered the transfer|was suspended from|television contract has|additional 2-year|let go of their|, winning \\d).*";
+            + "|has entered the transfer|was suspended from|television contract has|additional 2-year|let go of their|has struggled over|future is in jeopardy|building a strong program|stadium expansion|, winning \\d).*";
 
     @Test
     public void everyStoryOfASeason_isOnItsPage_asAShortLineOrWhole() {
@@ -129,6 +129,33 @@ public class NewsPageTest {
     private void pick(String name) {
         league.userTeam = league.findTeam(name);
         assertEquals(name, league.userTeam.getName());
+    }
+
+    @Test
+    public void hotSeatsAndStadiums_areLists_oldWordingIncluded() {
+        league.addNewsStory(5, "Coaching Hot Seat: Navy>Head Coach Pat Booth's future is in jeopardy at #127 Navy (1-6). The coach started badly.");
+        league.addNewsStory(5, "Coaching Hot Seat: Rice>Head Coach Sam Hill has struggled over the course of his current contract with #90 Rice (0-0)"
+                + " and has failed to raise the team prestige. Because this is his final contract year, the team will be evaluating.");
+        league.addNewsStory(5, "Coaching Hot Seat: UCLA>Head Coach Al Day has struggled over the course of this contract with #40 UCLA (0-0)"
+                + " and has failed to raise the team prestige. The contract has years left, but the school is ready.");
+        league.addNewsStory(5, "Stadium Expansion: Army>Army has finished a stadium expansion, raising capacity to 59,000 seats.");
+        league.addNewsStory(5, "Stadium Expansion: BYU>BYU has finished a stadium expansion, raising capacity to 71,000 seats.");
+        List<String> lines = stories(NewsPage.of(league, 5)).stream().flatMap(s -> s.lines().stream()).map(NewsPage.Line::text)
+                .collect(java.util.stream.Collectors.toList());
+        assertEquals(List.of("#127 Navy (1-6): Pat Booth", "#90 Rice: Sam Hill, final year of the contract",
+                "#40 UCLA: Al Day, could be bought out", "Army: 59,000 seats", "BYU: 71,000 seats"), lines);
+    }
+
+    @Test
+    public void aWinningCoach_isNotInJeopardyAtMidseason() {
+        playTo(8);
+        for (String story : league.getNewsStories().get(8)) {
+            if (!story.startsWith("Coaching Hot Seat: ")) continue;
+            java.util.regex.Matcher record = java.util.regex.Pattern.compile("\\((\\d+)-(\\d+)\\)").matcher(story);
+            assertTrue(story, record.find());
+            int losses = Integer.parseInt(record.group(2));
+            assertTrue(story, losses >= Integer.parseInt(record.group(1)) || losses >= 3);
+        }
     }
 
     @Test

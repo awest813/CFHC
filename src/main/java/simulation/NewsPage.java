@@ -113,7 +113,7 @@ public final class NewsPage {
                     "After an extensive search for a new coordinator, (.+?) has hired (.+?) to lead the (offense|defense)\\.",
                     m -> m.group(1) + ": " + m.group(2) + ", " + m.group(3))),
             list("Replacement Promoted: .*", COACHES, "Promoted from within", b -> rewrite(b,
-                    "(.+?) hopes to continue .* (?:his assistant coach|his Coordinator) (.+?) to the (Off Coordinator|Def Coordinator|head coaching) job .*",
+                    "(.+?) hopes to continue .* (?:(?:his )?assistant coach|his Coordinator) (.+?) to the (Off Coordinator|Def Coordinator|head coaching) job .*",
                     m -> m.group(1) + ": " + m.group(2) + ", " + switch (m.group(3)) {
                         case "Off Coordinator" -> "offense";
                         case "Def Coordinator" -> "defense";
@@ -121,6 +121,14 @@ public final class NewsPage {
                     })),
             list(".* (?:Coaching|Coordinator) Retirement", COACHES, "Retirements", b -> b),
             list("Head Coach Rumor Mill|Coordinator Advancement Rumor", COACHES, "Rumors", NewsPage::rumor),
+            list("Coaching Hot Seat: .*", COACHES, "On the hot seat", b -> {
+                String s = rewrite(b, "Head Coach (.+?)'s future is in jeopardy at (.+? \\(\\d+-\\d+\\))\\..*", m -> m.group(2) + ": " + m.group(1));
+                return !s.equals(b) ? s : rewrite(b, "Head Coach (.+?) has struggled over the course of (?:his current|this) contract with (.+?) and has failed .*",
+                        m -> m.group(2).replaceFirst(" \\(0-0\\)$", "") + ": " + m.group(1)
+                                + (b.contains("final") ? ", final year of the contract" : ", could be bought out"));
+            }),
+            list("Coaching Rising Star: .*", COACHES, "Rising stars", b -> rewrite(b,
+                    "(.+?) head coach (.+?) has been building a strong program .*", m -> m.group(1).replaceFirst(" \\(0-0\\)$", "") + ": " + m.group(2))),
             story("Coaching .*|FIRED!.*", COACHES, null),
 
             list("Portal Entry: .*", PLAYERS, "Entering the portal", b -> rewrite(b,
@@ -146,6 +154,8 @@ public final class NewsPage {
 
             list("RIVALRY WEEK", LEAGUE, "Rivalry games", b -> b.replaceAll("(?<=\\.) .*? now leads their trophy case .*", "")),
             list(".* TV Contract(?: Expires)?|.* TV Re-Branding|.* Annual Distribution", LEAGUE, "TV contracts", NewsPage::television),
+            list("Stadium Expansion: .*", LEAGUE, "Stadium expansions", b -> rewrite(b,
+                    "(.+?) has finished a stadium expansion, raising capacity to ([\\d,]+) seats\\.", m -> m.group(1) + ": " + m.group(2) + " seats")),
             story("In-Season Disciplinary Action", LEAGUE, "Discipline problems"),
             story("Post-Season Ban!|Minor Infractions!|Upgraded Facilities!|NIL Collective Investments!", LEAGUE, null));
 
@@ -303,7 +313,7 @@ public final class NewsPage {
     }
 
     private static String headCoachHire(String body) {
-        String s = rewrite(body, "Coach (.+?) has announced his departure from (.+?) after being selected by (.+?) as their new head coach\\..*",
+        String s = rewrite(body, "Coach (.+?) (?:has announced his departure from|is leaving) (.+?) after being selected by (.+?) as their new head coach\\..*",
                 m -> m.group(3) + ": " + m.group(1) + ", from " + m.group(2));
         if (!s.equals(body)) return s;
         s = rewrite(body, "Following the departure .*?, ((?:#\\d+ )?[^,]+?) has promoted assistant (.+?) to lead the team\\.",

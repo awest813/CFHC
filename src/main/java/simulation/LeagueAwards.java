@@ -149,7 +149,7 @@ public final class LeagueAwards {
         league.newsStories.get(league.currentWeek + 1).add("Head Coach of the Year Announced>This year's top head coach award was given to "
                 + winner.name + " of " + winner.team.getName() + ".");
         league.newsHeadlines.add(winner.team.getName() + " " + winner.name + " is the Head Coach of the Year!");
-        league.coachWinnerStrFull = "Congratulations to the Head Coach of the Year, " + winner.name + "! He led "
+        league.coachWinnerStrFull = "Congratulations to the Head Coach of the Year, " + winner.name + ", who led "
                 + winner.team.getName() + AwardText.recordClause(winner.team);
     }
 

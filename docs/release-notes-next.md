@@ -182,3 +182,5 @@ Changes since v1.5.0. Version numbers are not bumped yet.
 
 - Natural play-by-play ("rushed for no gain", "for a loss of 3 yards", "gain of 1 yard"); fixed plurals,
   articles and typos across news stories.
+- Hot-seat coaches, rising stars and stadium expansions are each one list on the news page. The midseason hot seat
+  names only coaches whose season is going badly.

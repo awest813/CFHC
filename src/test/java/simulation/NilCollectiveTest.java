@@ -127,10 +127,10 @@ public class NilCollectiveTest {
         teams.get(0).nilCollectiveLevel = 5;
         String story = league.buildNilCollectiveStory();
         assertTrue(story, story.startsWith(teams.size() + " programs expanded"));
-        assertTrue(story, story.contains(teams.get(0).getName() + " : NIL Tier 5"));
+        assertTrue(story, story.contains(teams.get(0).getName() + ": NIL Tier 5"));
         assertTrue(story, story.contains("Your program: " + league.userTeam.getName()));
         assertTrue(story, story.contains("...and " + (teams.size() - League.NIL_STORY_MAX_LISTED) + " more."));
-        int listed = story.split(" : NIL Tier ", -1).length - 1;
+        int listed = story.split(": NIL Tier ", -1).length - 1;
         assertEquals(League.NIL_STORY_MAX_LISTED, listed);
     }
 

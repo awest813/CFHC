@@ -26,7 +26,7 @@ public final class CoachReview {
         public String text() {
             return switch (outcome) {
                 case EXTEND -> "A new " + years + "-year contract";
-                case PROVE_IT -> "A " + years + "-year deal to prove himself";
+                case PROVE_IT -> "A " + years + "-year prove-it deal";
                 case DISMISS -> "Dismissal";
             };
         }

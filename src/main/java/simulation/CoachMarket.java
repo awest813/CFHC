@@ -106,8 +106,8 @@ public final class CoachMarket {
         switch (pick.source()) {
             case RISING -> {
                 league.coachStarList.remove(c);
-                news(league, "Rising Star Head Coach Hired: " + school.getName() + ">Coach " + hc.name + " has announced his departure from "
-                        + from.getName() + " after being selected by " + ranked + " as their new head coach. His track record had him on the lists of many schools.");
+                news(league, "Rising Star Head Coach Hired: " + school.getName() + ">Coach " + hc.name + " is leaving "
+                        + from.getName() + " after being selected by " + ranked + " as their new head coach. That track record was on the lists of many schools.");
                 league.newsHeadlines.add(school.getName() + " has hired " + hc.name + " away from " + from.getName() + ".");
                 if (pos.equals("HC")) {
                     from.setHeadCoach(null);
@@ -154,7 +154,7 @@ public final class CoachMarket {
         if (offense) from.setOC(new OC(name, from.assistantCoachStars(), 0, from));
         else from.setDC(new DC(name, from.assistantCoachStars(), 0, from));
         news(league, "Replacement Promoted: " + from.getName() + ">" + from.strRankTeamRecord() + " hopes to continue their recent success, despite the loss of "
-                + pos + " " + who + ". The team has promoted his assistant coach " + name + " to the " + (offense ? "Off" : "Def") + " Coordinator job at the school.");
+                + pos + " " + who + ". The team has promoted assistant coach " + name + " to the " + (offense ? "Off" : "Def") + " Coordinator job at the school.");
     }
 
     private static void startContract(HeadCoach hc, Team school) {

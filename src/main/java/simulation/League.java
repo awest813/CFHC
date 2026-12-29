@@ -2328,7 +2328,7 @@ public class League {
         }
 
         if (sb.length() > 0) {
-            newsStories.get(0).add("Post-Season Ban!>These teams have seen numerous violations pile up and have lost the patiences of the College Football Administration. These teams will see reduced scholarships (loss of prestige), and post-season bans!\n\n" + sb);
+            newsStories.get(0).add("Post-Season Ban!>Violations have piled up and the College Football Administration has lost patience. These teams lose scholarships and prestige, and cannot play in the postseason:\n\n" + sb);
             newsHeadlines.add("Post-Season Bans handed down!");
         }
 
@@ -2340,7 +2340,7 @@ public class League {
         }
 
         if (sb.length() > 0) {
-            newsStories.get(0).add("Minor Infractions!>The following teams have been fined by the College Football Administration for a minor infractions related to discplinary concerns surrounding the school:\n\n" + sb);
+            newsStories.get(0).add("Minor Infractions!>The following teams were fined by the College Football Administration for minor infractions:\n\n" + sb);
             newsHeadlines.add("College Administration warnings sent!");
         }
 
@@ -2350,12 +2350,12 @@ public class League {
         sb = new StringBuilder();
         for (int i = 0; i < teamList.size(); i++) {
             if (teamList.get(i).isFacilityUpgrade()) {
-                sb.append(teamList.get(i).getName() + " : Level " + teamList.get(i).getTeamFacilities() + "\n");
+                sb.append(teamList.get(i).getName() + ": Level " + teamList.get(i).getTeamFacilities() + "\n");
             }
         }
 
         if (sb.length() > 0) {
-            newsStories.get(0).add("Upgraded Facilities!>The following teams upgraded their team training facilities this off-season:\n\n" + sb);
+            newsStories.get(0).add("Upgraded Facilities!>The following teams upgraded their training facilities this offseason:\n\n" + sb);
             newsHeadlines.add("Offseason Facilities Upgrades Boost Prestige!");
         }
 
@@ -3056,7 +3056,7 @@ public class League {
         sb.append(shown < upgraded.size() ? "Top collectives:\n" : "Expansions:\n");
         for (int i = 0; i < shown; i++) {
             Team t = upgraded.get(i);
-            sb.append(t.getName()).append(" : NIL Tier ").append(t.nilCollectiveLevel).append("\n");
+            sb.append(t.getName()).append(": NIL Tier ").append(t.nilCollectiveLevel).append("\n");
         }
         if (userTeam != null && upgraded.indexOf(userTeam) >= shown) {
             sb.append("\nYour program: ").append(userTeam.getName())
@@ -3499,7 +3499,7 @@ public class League {
             int rank = userTeam.getRankTeamPollScore();
             if (winPct >= 0.65 || (rank >= 1 && rank <= 20)) {
                 addNewsStory(currentWeek + 1, "Coaching Carousel>" + hc.name + " has " + userTeam.getName()
-                        + " at " + userTeam.getWins() + "-" + userTeam.getLosses() + ". Multiple athletic directors are expected to gauge his interest once the season officially ends.");
+                        + " at " + userTeam.getWins() + "-" + userTeam.getLosses() + ". Multiple athletic directors are expected to call once the season officially ends.");
                 newsHeadlines.add(userTeam.getName() + " HC " + hc.name + " drawing national interest after a "
                         + userTeam.getWins() + "-" + userTeam.getLosses() + " campaign.");
             }
@@ -4131,6 +4131,11 @@ public class League {
         return hc != null && hc.contractYear + 1 >= hc.contractLength && t.getTeamPrestige() < hc.baselinePrestige;
     }
 
+    /** Halfway through: a losing or even record, or three losses at one of the country's biggest programs. */
+    static boolean isDisappointing(Team t) {
+        return t.getLosses() > 0 && t.getLosses() >= t.getWins() || t.getLosses() >= 3 && t.getRankTeamPrestige() <= 25;
+    }
+
     //Coaching Hot Seat News
     public void coachingHotSeat() {
         if (currentWeek == 0) {
@@ -4140,22 +4145,22 @@ public class League {
                 if (hc == null) continue;
                 if (JobSecurity.of(t) == JobSecurity.HOT_SEAT) {
                     String stakes = onHotSeat(t)
-                            ? "Because this is his final contract year, the team will be evaluating whether to continue with the coach at the end of this season."
-                            : "He has years left on his deal, but the school is prepared to buy him out if this season goes the same way.";
-                    newsStories.get(0).add("Coaching Hot Seat: " + t.getName() + ">Head Coach " + hc.name + " has struggled over the course of his current contract with " +
-                            t.strRankTeamRecord() + " and has failed to raise the team prestige. " + stakes + " He'll remain on the hot seat throughout this year.");
+                            ? "This is the final year of the contract, and the school will decide after the season whether to offer another."
+                            : "The contract has years left, but the school is prepared to buy him out if this season goes the same way.";
+                    newsStories.get(0).add("Coaching Hot Seat: " + t.getName() + ">Head Coach " + hc.name + " has struggled over the course of this contract with " +
+                            t.strRankTeamRecord() + " and has failed to raise the team prestige. " + stakes);
                 } else if (t.getTeamPrestige() > hc.baselinePrestige + 10 && t.getRankTeamPrestige() > (int) (teamList.size() * 0.35)) {
                     newsStories.get(0).add("Coaching Rising Star: " + hc.name + ">" + t.strRankTeamRecord() + " head coach " + hc.name +
-                            " has been building a strong program and if he continues this path, he'll be on the top of the wishlist at a major program in the future.");
+                            " has been building a strong program and could soon top the wish list of a major one.");
                 }
             }
         } else if (currentWeek == 7) {
             newsHeadlines.add("Coaching Hot Seat: Who's On the Brink of Being Fired?");
             for (Team t : teamList) {
                 HeadCoach hc = t.getHeadCoach();
-                if (JobSecurity.of(t) == JobSecurity.HOT_SEAT && t.getRankTeamPollScore() > (100 - hc.baselinePrestige)) {
+                if (hc != null && JobSecurity.of(t) == JobSecurity.HOT_SEAT && isDisappointing(t)) {
                     newsStories.get(currentWeek + 1).add("Coaching Hot Seat: " + t.getName() + ">Head Coach " + hc.name + "'s future is in jeopardy at " +
-                            t.strRankTeamRecord() + ". The coach has failed to get out of the hot seat this season with disappointing losses and failing to live up to the school's standards.");
+                            t.strRankTeamRecord() + ". The coach started the season on the hot seat, and the results have not helped.");
                 }
             }
         }
