@@ -53,7 +53,7 @@ final class CoordinatorHiringDialog {
 
     static JPanel page(Map<Side, List<Candidate>> lists, Map<Side, Candidate> picks) {
         JPanel page = Hud.page();
-        page.add(Hud.wrapped("A coordinator's rating counts twice as much on game day as yours. His scheme should match the one you call.",
+        page.add(Hud.wrapped("A coordinator's rating counts twice as much on game day as yours. A scheme should match the one you call.",
                 450, DesktopTheme.textSecondary()));
         lists.forEach((side, list) -> page.add(card(side, list, picks)));
         return page;

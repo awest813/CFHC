@@ -72,6 +72,18 @@ public final class SeasonPresentation {
         return "Year " + season;
     }
 
+    /**
+     * The date to put beside a record: "2026 preseason", "Week 5, 2026", "Second Round, 2026", or
+     * "After the 2026 season", when the year has moved on but the record has not.
+     */
+    public static String getWhenText(League l) {
+        int week = l.currentWeek;
+        int r = l.regSeasonWeeks;
+        if (week <= 0) return l.getYear() + " preseason";
+        if (week < SeasonFlowOrder.seasonSummaryWeek(r)) return getWeekPageName(week + 1, r, l.playoffFormat) + ", " + l.getYear();
+        return "After the " + (week == SeasonFlowOrder.seasonSummaryWeek(r) ? l.getYear() : l.lastSeason()) + " season";
+    }
+
     public static String getSeasonWeekChipText(League simLeague) {
         int week = SeasonFlowOrder.clampWeek(simLeague.currentWeek);
         SeasonFlowOrder.Phase phase = SeasonFlowOrder.phaseAt(simLeague);

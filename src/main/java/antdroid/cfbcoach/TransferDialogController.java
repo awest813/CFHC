@@ -86,6 +86,7 @@ public final class TransferDialogController {
             playerAdapter.notifyDataSetChanged();
             textCount.setText(activity.getString(R.string.dlg_portal_count, displayedPlayers.size()));
             if (textHint != null) {
+                textHint.setVisibility(displayedPlayers.isEmpty() && !view.open() ? View.GONE : View.VISIBLE);
                 textHint.setText(view.open() || view.hasRequests() ? view.offersLine() : activity.getString(R.string.player_search_tap_hint));
             }
             if (displayedPlayers.isEmpty()) {

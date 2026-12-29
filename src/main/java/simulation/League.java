@@ -5325,7 +5325,8 @@ Then conferences can see if they want to add them to their list if the teams mee
             Team t;
             for (int i = 0; i < confTeams.size(); ++i) {
                 t = confTeams.get(i);
-                confStandings.add(t.getRankStr(i + 1) + "," + t.strConfStandings() + "," + t.strTeamRecord() + "," + t.getConfWins() + "-" + t.getConfLosses());
+                confStandings.add(t.getRankStr(i + 1) + "," + t.strConfStandings() + "," + t.getWins() + "-" + t.getLosses() + ","
+                        + t.getConfWins() + "-" + t.getConfLosses() + "," + t.postseasonNote());
             }
             confTeams.clear();
             confStandings.add(" , , , ");
@@ -5340,7 +5341,8 @@ Then conferences can see if they want to add them to their list if the teams mee
         Collections.sort(teams, new CompTeamPoll());
         for (int i = 0; i < teams.size(); ++i) {
             t = teams.get(i);
-            rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + t.strTeamRecord() + "," + df2.format(t.getTeamPollScore()));
+            rankings.add(t.getRankStr(i + 1) + "," + t.getName() + "," + t.getWins() + "-" + t.getLosses() + ","
+                    + df2.format(t.getTeamPollScore()) + "," + t.postseasonNote());
         }
         return rankings;
     }

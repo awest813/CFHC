@@ -4119,8 +4119,22 @@ public class Team {
         return /*"#" + rankTeamPollScore + " " + */name + " [#" + rankTeamPrestige + "]";
     }
 
-    public String strTeamRecord() {
-        return "(" + wins + "-" + losses + ") " + confChampion + " " + sweet16 + qtFinalWL + semiFinalWL + natChampWL;
+    /** How the postseason has gone in words, "Conference champions · Lost the title game", or "" so far. */
+    public String postseasonNote() {
+        String how = "";
+        switch (sweet16 + qtFinalWL + semiFinalWL + natChampWL) {
+            case "FRW": case "SRW": case "QTW": case "SFW": how = "Still in the playoff"; break;
+            case "FRL": case "SRL": how = "Made the playoff"; break;
+            case "QTL": how = "Playoff quarterfinal"; break;
+            case "SFL": how = "Playoff semifinal"; break;
+            case "NCL": how = "Lost the title game"; break;
+            case "NCW": how = "National champions"; break;
+            case "BW": how = "Won their bowl"; break;
+            case "BL": how = "Lost their bowl"; break;
+            default: break;
+        }
+        String title = "CC".equals(confChampion) ? "Conference champions" : "";
+        return title.isEmpty() || how.isEmpty() ? title + how : title + " \u00b7 " + how;
     }
 
     /**

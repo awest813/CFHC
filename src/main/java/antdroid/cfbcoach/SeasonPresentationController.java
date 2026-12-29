@@ -38,26 +38,8 @@ public final class SeasonPresentationController {
         return conf.isEmpty() ? head : head + "  ·  " + conf;
     }
 
-    /** The toolbar's second line: {@code 5-2 · ACC · Week 8 · 2026}. */
-    static String toolbarLine(Team team, League league, int season) {
-        String when = league.currentWeek == 0 ? "Preseason" : getSeasonWeekChipText(league).split(" \u00b7 ")[0];
-        return (recordLine(team) + " \u00b7 " + when + " \u00b7 " + season).replace("  \u00b7  ", " \u00b7 ");
-    }
-
-    public static String getSeasonYearChipText(int season) {
-        return simulation.SeasonPresentation.getSeasonYearChipText(season);
-    }
-
-    public static String getSeasonWeekChipText(League simLeague) {
-        // Engine text pads with two spaces ("Week 18  Offseason"); use the header's dot separator.
-        return simulation.SeasonPresentation.getSeasonWeekChipText(simLeague).replaceFirst(" {2,}", " \u00b7 ");
-    }
-
-    public static String getSeasonPhaseChipText(League simLeague) {
-        // The engine chip reads "Phase  Preseason"; the chip itself already reads as the
-        // phase, so show just "Preseason" (as the desktop header does).
-        String chip = simulation.SeasonPresentation.getSeasonPhaseChipText(simLeague);
-        return chip.startsWith("Phase") ? chip.substring("Phase".length()).trim() : chip;
+    /** The toolbar's second line: {@code 5-2 · ACC · Week 8, 2026}. */
+    static String toolbarLine(Team team, League league) {
+        return (recordLine(team) + " \u00b7 " + simulation.SeasonPresentation.getWhenText(league)).replace("  \u00b7  ", " \u00b7 ");
     }
 }
-

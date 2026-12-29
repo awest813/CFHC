@@ -59,8 +59,8 @@ public class CoachProfilePanel implements LeagueScreen {
         StatTable postseason = c.getPostseasonTable();
         JPanel table = PlayerDetailView.buildStatTable(postseason);
         if (table != null) career.add(table);
-        career.add(Hud.stat("His awards", Hud.row(c.getCoachHonors())));
-        career.add(Hud.muted("His players: " + c.getPlayerHonors()));
+        career.add(Hud.stat("Coaching awards", Hud.row(c.getCoachHonors())));
+        career.add(Hud.muted("Players' awards: " + c.getPlayerHonors()));
         cards.add(Hud.card("Career", career));
 
         JPanel ratings = Hud.body(6);
@@ -69,11 +69,11 @@ public class CoachProfilePanel implements LeagueScreen {
         rating(ratings, "Defense", c.ratDef);
         rating(ratings, "Recruiting", c.ratTalent);
         rating(ratings, "Discipline", c.ratDiscipline);
-        ratings.add(Hud.divided(Hud.stat("Offense he runs", Hud.row(c.offPlaybook[c.offStrat]))));
-        ratings.add(Hud.stat("Defense he runs", Hud.row(c.defPlaybook[c.defStrat])));
+        ratings.add(Hud.divided(Hud.stat("Offensive scheme", Hud.row(c.offPlaybook[c.offStrat]))));
+        ratings.add(Hud.stat("Defensive scheme", Hud.row(c.defPlaybook[c.defStrat])));
         cards.add(Hud.card("Ratings", ratings));
 
-        cards.add(campaigns("Season by season", RecordBook.campaigns(c), "His first season is still being played."));
+        cards.add(campaigns("Season by season", RecordBook.campaigns(c), "The first season is still being played."));
         return cards;
     }
 

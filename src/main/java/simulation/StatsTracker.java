@@ -331,57 +331,59 @@ public class StatsTracker {
         team.teamRPI = (float) this.getRPI();
     }
 
+    /**
+     * The NCAA formula: a quarter the school's own winning percentage (a road win or home loss counts 1.4, a
+     * home win or road loss 0.6), half its opponents', a quarter their opponents'. 0 before the first game.
+     */
     public float getRPI() {
-        if (team.league.currentWeek < 7) return 0;
-        if (team.wins + team.losses <= 0) return 0;
-        float rpi = 0;
-        float teamWP = 0;
+        double won = 0;
+        double played = 0;
+        double opponents = 0;
+        double theirs = 0;
+        int games = 0;
         for (Game g : team.gameSchedule) {
-            if (g.isByeWeek()) continue;
-            if (!g.gameName.equals("Conference") && !g.gameName.equals("OOC")) {
-                if (g.homeTeam == team && g.homeScore > g.awayScore) teamWP += 0.6;
-                else if (g.homeTeam == team && g.homeScore < g.awayScore) teamWP -= 1.4;
-                else if (g.awayTeam == team && g.awayScore > g.homeScore) teamWP += 1.4;
-                else if (g.awayTeam == team && g.awayScore < g.homeScore) teamWP -= 0.6;
-            } else {
-                if (g.homeTeam == team && g.homeScore > g.awayScore) teamWP += 1;
-                else if (g.homeTeam == team && g.homeScore < g.awayScore) teamWP -= 1;
-                else if (g.awayTeam == team && g.awayScore > g.homeScore) teamWP += 1;
-                else if (g.awayTeam == team && g.awayScore < g.homeScore) teamWP -= 1;
-            }
+            Team opp = opponentIn(g);
+            if (opp == null) continue;
+            boolean home = g.homeTeam == team;
+            boolean win = (g.homeScore > g.awayScore) == home;
+            double weight = g.isNeutralSite() ? 1 : home == win ? 0.6 : 1.4;
+            if (win) won += weight;
+            played += weight;
+            opponents += opp.statsTracker.winShareWithout(team);
+            theirs += opp.statsTracker.opponentsWinShare();
+            games++;
         }
-        teamWP = teamWP / (team.wins + team.losses);
-        float oppWP = 0;
-        float oppoppWP = 0;
-        int teamOPWP = 0;
-        for (Team t : team.gameWinsAgainst) {
-            if (t.wins + t.losses > 0) oppWP += (float) t.wins / (t.wins + t.losses);
-            for (int i = 0; i < t.getGameWinsAgainst().size(); i++) {
-                for (int j = 0; j < t.getGameWinsAgainst().get(i).getGameWinsAgainst().size(); j++) {
-                    Team teamX = t.getGameWinsAgainst().get(i).getGameWinsAgainst().get(j);
-                    if (teamX.wins + teamX.losses > 0) oppoppWP += (float) teamX.wins / (teamX.wins + teamX.losses);
-                    teamOPWP++;
-                }
-            }
+        return games == 0 ? 0 : (float) (0.25 * won / played + 0.5 * opponents / games + 0.25 * theirs / games);
+    }
+
+    /** The other school in a finished game, or null. */
+    private Team opponentIn(Game g) {
+        return !g.hasPlayed || g.isByeWeek() ? null : g.homeTeam == team ? g.awayTeam : g.homeTeam;
+    }
+
+    /** Winning percentage, leaving out games against {@code other}; even when there are no others. */
+    private double winShareWithout(Team other) {
+        int won = 0;
+        int games = 0;
+        for (Game g : team.gameSchedule) {
+            Team opp = opponentIn(g);
+            if (opp == null || opp == other) continue;
+            games++;
+            if ((g.homeScore > g.awayScore) == (g.homeTeam == team)) won++;
         }
-        for (Team t : team.gameLossesAgainst) {
-            if (t.wins + t.losses > 0) oppWP += (float) t.wins / (t.wins + t.losses);
-            for (int i = 0; i < t.getGameLossesAgainst().size(); i++) {
-                for (int j = 0; j < t.getGameLossesAgainst().get(i).getGameLossesAgainst().size(); j++) {
-                    Team teamX = t.getGameLossesAgainst().get(i).getGameLossesAgainst().get(j);
-                    if (teamX.wins + teamX.losses > 0) oppoppWP += (float) teamX.wins / (teamX.wins + teamX.losses);
-                    teamOPWP++;
-                }
-            }
+        return games == 0 ? 0.5 : (double) won / games;
+    }
+
+    private double opponentsWinShare() {
+        double sum = 0;
+        int games = 0;
+        for (Game g : team.gameSchedule) {
+            Team opp = opponentIn(g);
+            if (opp == null) continue;
+            sum += opp.statsTracker.winShareWithout(team);
+            games++;
         }
-        if (team.gameWinsAgainst.size() + team.gameLossesAgainst.size() > 0) {
-            oppWP = (float) oppWP / (team.gameWinsAgainst.size() + team.gameLossesAgainst.size());
-        }
-        if (teamOPWP > 0) {
-            oppoppWP = (float) oppoppWP / teamOPWP;
-        }
-        rpi = (float) (0.25 * teamWP + 0.5 * oppWP + 0.25 * oppoppWP);
-        return rpi;
+        return games == 0 ? 0.5 : sum / games;
     }
 
     public void updatePollScore() {

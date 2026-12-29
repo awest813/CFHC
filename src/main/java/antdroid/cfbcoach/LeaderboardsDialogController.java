@@ -44,7 +44,7 @@ final class LeaderboardsDialogController {
                     : r.coach() != null ? () -> activity.openCoachProfile(r.coach()) : null;
             lines.add(new Line(String.valueOf(r.rank()), r.name(), r.detail(), r.value(), r.yours(), false, open));
         }
-        if (lines.isEmpty()) lines.add(Line.note(activity.getString(R.string.leaders_none)));
+        if (lines.isEmpty()) lines.add(Line.note(Leaderboards.emptyNote(activity.simLeague)));
         return lines;
     }
 }

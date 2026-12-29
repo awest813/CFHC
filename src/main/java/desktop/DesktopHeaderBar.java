@@ -36,14 +36,13 @@ public class DesktopHeaderBar extends JPanel {
                 BorderFactory.createEmptyBorder(8, 20, 8, 20)));
 
         Team team = league.userTeam;
-        String when = SeasonPresentation.getSeasonWeekChipText(league).split("\\s{2,}")[0]
-                + "   \u00b7   " + SeasonPresentation.getSeasonCycleLabel(league);
+        String when = SeasonPresentation.getWhenText(league);
 
         JPanel name = Hud.stack(1);
         name.add(Hud.text(team != null ? team.getName() + (team.nickname == null ? "" : " " + team.nickname)
                 : "College Football", 20, true, DesktopTheme.headerText()));
         name.add(Hud.text((team != null ? team.getWins() + "-" + team.getLosses() + "   \u00b7   " : "")
-                + league.getYear() + "   \u00b7   " + when, 12, false, DesktopTheme.headerSubtleText()));
+                + when, 12, false, DesktopTheme.headerSubtleText()));
         add(centered(team != null ? Hud.crest(team, 46) : null, name), BorderLayout.WEST);
 
         HeadCoach hc = team != null ? team.getHeadCoach() : null;

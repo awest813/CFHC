@@ -63,6 +63,9 @@ public class MainRankings extends RowAdapter<String> {
             textRecord.setText(record);
             textRecord.setVisibility(record.isEmpty() ? View.GONE : View.VISIBLE);
         }
+        TextView textNote = holder.view(R.id.textRankNote);
+        textNote.setText(row.note());
+        textNote.setVisibility(row.note().isEmpty() ? View.GONE : View.VISIBLE);
         textRight.setText(stat);
         textRight.setVisibility(stat.isEmpty() ? View.GONE : View.VISIBLE);
 

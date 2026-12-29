@@ -205,8 +205,7 @@ public class DashboardPanel implements LeagueScreen {
 
     /** "Week 8, ACC game. Last time out: beat UConn 33-21." */
     private String gameLine(Team user, Game game) {
-        StringBuilder sb = new StringBuilder(league.currentWeek == 0 ? "Week 1"
-                : SeasonPresentation.getSeasonWeekChipText(league).split("  ")[0]);
+        StringBuilder sb = new StringBuilder("Week " + Math.max(1, league.currentWeek));
         String name = game.gameName == null ? "" : game.gameName;
         if (name.equals("OOC")) sb.append(", non-conference");
         else if (name.equals("Conference") || name.contains(String.valueOf(user.getConference()))) sb.append(", conference game");

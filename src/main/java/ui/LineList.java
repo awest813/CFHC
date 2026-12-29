@@ -1,8 +1,10 @@
 package ui;
 
 import android.content.Context;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.core.content.ContextCompat;
@@ -51,6 +53,8 @@ public class LineList extends RowAdapter<LineList.Line> {
         }
     }
 
+    private static final float BIG_TYPE = 1.3f;
+
     private Runnable pressed = () -> { };
 
     /** Runs after any row's button did its work, to show what changed. */
@@ -90,7 +94,8 @@ public class LineList extends RowAdapter<LineList.Line> {
         if (!line.header()) title.setTextColor(accent);
         ((TextView) holder.view(R.id.lineValue)).setTextColor(accent);
 
-        View row = holder.itemView;
+        LinearLayout row = (LinearLayout) holder.itemView;
+        stack(row, holder.view(R.id.lineText), !line.button().isEmpty() && row.getResources().getConfiguration().fontScale >= BIG_TYPE);
         int side = row.getPaddingLeft();
         int edge = row.getPaddingTop();
         row.setMinimumHeight(line.header() ? 0 : context.getResources().getDimensionPixelSize(R.dimen.cf_touch_target_lg));
@@ -100,6 +105,14 @@ public class LineList extends RowAdapter<LineList.Line> {
         row.setForeground(line.open() == null ? null : ContextCompat.getDrawable(context, R.drawable.bg_cf_ripple));
         row.setOnClickListener(line.open() == null ? null : v -> line.open().run());
         row.setClickable(line.open() != null);
+    }
+
+    /** With large type a button leaves no room beside the words, so it goes under them. */
+    private static void stack(LinearLayout row, View words, boolean stacked) {
+        row.setOrientation(stacked ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        row.setGravity(stacked ? Gravity.START : Gravity.CENTER_VERTICAL);
+        words.setLayoutParams(stacked ? new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                : new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
     }
 
     private static void text(TextView view, String text) {

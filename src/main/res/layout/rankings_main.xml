@@ -24,17 +24,32 @@
         android:textAppearance="@style/TextAppearance.Cfhc.Cf.StatAccent"
         tools:text="#1" />
 
-    <TextView
-        android:id="@+id/textRankCenter"
+    <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/cf_space_md"
         android:layout_marginEnd="@dimen/cf_space_sm"
         android:layout_weight="1"
-        android:ellipsize="end"
-        android:maxLines="2"
-        android:textAppearance="@style/TextAppearance.Cfhc.Cf.Title"
-        tools:text="Alabama" />
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/textRankCenter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Title"
+            tools:text="Alabama" />
+
+        <TextView
+            android:id="@+id/textRankNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textAppearance="@style/TextAppearance.Cfhc.Cf.Caption"
+            android:visibility="gone"
+            tools:text="Conference champions"
+            tools:visibility="visible" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/textRankRecord"
@@ -46,7 +61,7 @@
         android:maxLines="1"
         android:maxWidth="@dimen/cf_name_max_width"
         android:textAppearance="@style/TextAppearance.Cfhc.Cf.Stat"
-        tools:text="(8-1)" />
+        tools:text="8-1" />
 
     <TextView
         android:id="@+id/textRankRight"

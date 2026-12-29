@@ -145,4 +145,29 @@ public class ByeWeekInvariantTest {
         assertFalse(Float.isNaN(sos));
         assertFalse(Float.isNaN(rpi));
     }
+
+    /** Three schools: a beat b away, b beat c at home. */
+    @Test
+    public void rpi_followsTheFormula() {
+        Team a = league.getTeamList().get(0);
+        Team b = league.getTeamList().get(1);
+        Team c = league.getTeamList().get(2);
+        for (Team t : new Team[]{a, b, c}) t.clearGameSchedule();
+        assertEquals(0, a.getRPI(), 0);
+        result(b, a, 10, 20);
+        result(b, c, 30, 7);
+        // Own 1.000, b 1-0 without this game, b's opponents a (no other game: .500) and c (.500).
+        assertEquals(0.25 + 0.5 + 0.25 * 0.5, a.getRPI(), 1e-5);
+        // b: a road-less 0.6 won and 1.4 lost; neither opponent played anybody else; theirs is b without them, 0 and 1.
+        assertEquals(0.25 * 0.6 / 2 + 0.5 * 0.5 + 0.25 * 0.5, b.getRPI(), 1e-5);
+    }
+
+    private static void result(Team home, Team away, int homeScore, int awayScore) {
+        Game g = new Game(home, away, "OOC");
+        g.hasPlayed = true;
+        g.homeScore = homeScore;
+        g.awayScore = awayScore;
+        home.addGameToSchedule(g);
+        away.addGameToSchedule(g);
+    }
 }

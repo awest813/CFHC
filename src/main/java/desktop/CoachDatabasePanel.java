@@ -21,7 +21,7 @@ public class CoachDatabasePanel implements LeagueScreen {
                 RecordBook.CoachStat.values(), s -> RecordBook.coaches(ctx.league(), s),
                 l -> CoachProfilePanel.show(ctx.parent(), l.coach()));
         stat = card.choice;
-        return Hud.screen("Coaches", "Career leaders among every coach in the league. Click one for his profile.", null, card);
+        return Hud.screen("Coaches", "Career leaders among every coach in the league. Click one for a full profile.", null, card);
     }
 
     @Override

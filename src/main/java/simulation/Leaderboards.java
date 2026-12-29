@@ -14,6 +14,12 @@ import staff.HeadCoach;
 /** This season's league tables: schools by {@link TeamStat} and players by {@link PlayerStat}. Reading them changes nothing. */
 public final class Leaderboards {
 
+    /** What a page of player leaders says while it has none. */
+    public static String emptyNote(League league) {
+        return league.currentWeek > SeasonFlowOrder.nationalChampionshipWeek(league.regSeasonWeeks)
+                ? "Last season is closed. New leaders show up after Week 1." : "Nothing yet. It fills in as games are played.";
+    }
+
     private static final int PLAYERS_SHOWN = 100;
     /** Pass attempts a game to be ranked by a rate. */
     private static final int MIN_ATTEMPTS = 10;

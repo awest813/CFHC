@@ -104,7 +104,11 @@ public class PlayoffFormatTest {
     @Test
     public void theBracketPlaysOut() {
         int r = league.regSeasonWeeks;
+        assertEquals("2026 preseason", SeasonPresentation.getWhenText(league));
+        playTo(5);
+        assertEquals("Week 5, 2026", SeasonPresentation.getWhenText(league));
         playTo(r);
+        assertEquals("Second Round, 2026", SeasonPresentation.getWhenText(league));
         List<Team> field = new ArrayList<>(league.getPlayoffTeams());
         Set<Team> bowlTeams = new HashSet<>();
         for (Game g : league.bowlGames) {
@@ -142,7 +146,17 @@ public class PlayoffFormatTest {
         }
         assertEquals(1, champions);
 
+        for (String line : league.getConfStandings()) {
+            String note = simulation.rows.RankingRow.parse(line).note();
+            assertTrue(line, note.isEmpty() || note.matches("(Conference champions)?( . )?(Made the playoff|Playoff quarterfinal"
+                    + "|Playoff semifinal|Lost the title game|National champions|Won their bowl|Lost their bowl)?"));
+        }
+        Team winner = league.bowlManager.getWinner(league.ncg);
+        assertTrue(winner.postseasonNote().endsWith("National champions"));
+        assertEquals("Playoff quarterfinal", quarterLoser.postseasonNote().replace("Conference champions \u00b7 ", ""));
+
         playTo(SeasonFlowOrder.recruitingWeek(r));
+        assertEquals("After the 2026 season", SeasonPresentation.getWhenText(league));
         assertEquals("Playoff quarterfinal", honor(quarterLoser));
         assertEquals("Made the playoff", honor(roundTwoLoser));
     }

@@ -162,11 +162,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         if (team.conference != null && !team.conference.trim().isEmpty()) {
             sb.append("  ·  ").append(team.conference.trim());
         }
-        for (String honor : new String[]{team.getConfChampion(), team.semiFinalWL, team.natChampWL}) {
-            if (honor != null && !honor.trim().isEmpty()) {
-                sb.append(' ').append(honor.trim());
-            }
-        }
+        if (!team.postseasonNote().isEmpty()) sb.append('\n').append(team.postseasonNote());
         return sb.toString();
     }
 
@@ -733,7 +729,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         if (getSupportActionBar() != null) {
             getSupportActionBar().setTitle(currentTeam.getName());
             getSupportActionBar().setSubtitle(simLeague != null
-                    ? SeasonPresentationController.toolbarLine(currentTeam, simLeague, gameState.getSeason())
+                    ? SeasonPresentationController.toolbarLine(currentTeam, simLeague)
                     : null);
         }
     }
@@ -741,18 +737,6 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     /** The season the header shows (the one being played; the league year rolls over at season end). */
     int getDisplayedSeason() {
         return gameState.getSeason();
-    }
-
-    public String getSeasonYearChipText() {
-        return SeasonPresentationController.getSeasonYearChipText(gameState.getSeason());
-    }
-
-    public String getSeasonWeekChipText() {
-        return SeasonPresentationController.getSeasonWeekChipText(simLeague);
-    }
-
-    public String getSeasonPhaseChipText() {
-        return SeasonPresentationController.getSeasonPhaseChipText(simLeague);
     }
 
     void selectTeam() {

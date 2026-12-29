@@ -55,6 +55,11 @@ Changes since v1.5.0. Version numbers are not bumped yet.
 - **Your postseason at a glance.** Home names your next bowl or playoff game, tells a top seed whose winner he waits for,
   and says when your season is over. School and coach histories now record early playoff exits too.
 - **Fixed:** Schools level on a stat could swap places in the poll without a game being played, which shuffled playoff seeds.
+- **Plain words for results.** The phone's rankings and standings say "Lost the title game" instead of "CC NCL".
+- **Dates that make sense.** Beside your record it now says "Week 5, 2026", "Second Round, 2026" or "After the 2026 season".
+  The offseason used to show last season's record beside the new year, as "Week 24".
+- **Fixed:** RPI read 0 until week 7 and then followed only part of each opponent's schedule. It now uses the real formula.
+- **Fixed:** On a phone with large type, the schemes and other lists with buttons squeezed their text into a thin column.
 - **Clearer settings.** Every league rule says what it does, and why it is locked if it is. On desktop the window drew
   wrongly once the season was underway, and new leagues now start with the twelve-team playoff, as on Android.
 - **Wider realignment stays off when you turn it off.** It used to switch itself back on every season.

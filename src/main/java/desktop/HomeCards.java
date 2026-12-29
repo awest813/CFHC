@@ -153,7 +153,7 @@ final class HomeCards {
         leader(body, t, "Sacks", "DL LB CB S", "", Player::getSacks, onPlayer);
         leader(body, t, "Interceptions", "DL LB CB S", "", Player::getInterceptions, onPlayer);
         if (body.getComponentCount() == 0) {
-            body.add(Hud.muted("Your leaders show up after the first game."));
+            body.add(Hud.wrapped(simulation.Leaderboards.emptyNote(t.league), 260, DesktopTheme.textSecondary()));
         }
         return card("Season Leaders", "Stats", open, body);
     }

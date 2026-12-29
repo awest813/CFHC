@@ -70,7 +70,7 @@ final class LeaderboardPanel implements LeagueScreen {
                             if (r.player() != null) PlayerDetailView.show(ctx.parent(), r.player());
                             else ctx.nav().openTeamDetail(r.team());
                         }),
-                players ? "Nothing yet. It fills in as games are played." : "");
+                players ? Leaderboards.emptyNote(ctx.league()) : "");
         card.choice.setSelectedIndex(picked.getOrDefault(title, 0));
         card.choice.addActionListener(e -> picked.put(title, card.choice.getSelectedIndex()));
         if (first == null) first = card.choice;
