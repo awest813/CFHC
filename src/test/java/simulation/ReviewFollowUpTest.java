@@ -105,4 +105,20 @@ public class ReviewFollowUpTest {
         }
         assertTrue("expected some practice injuries", hurt > 0);
     }
+
+    /** A player hurt in practice kept the top spot and was credited with starts he never made. */
+    @Test
+    public void nobodyStartsMoreGamesThanHePlays() {
+        League l = new PerfBenchmark(new FileSystemResourceProvider(System.getProperty("user.dir"))).newLeague(4711L);
+        l.userTeam.practiceFocus = PracticeFocus.PHYSICAL;
+        l.userTeam.focusIntensity = PracticeFocus.FocusIntensity.INTENSE;
+        SeasonController c = new SeasonController(l, GameUiBridge.NO_OP);
+        while (l.currentWeek < 13) c.advanceWeek();
+        for (Team t : l.getTeamList()) {
+            for (Player p : t.getAllPlayers()) {
+                assertTrue(t.getName() + " " + p.position + " " + p.name + ": " + p.getGamesStarted() + " starts, "
+                        + p.getGames() + " games", p.getGamesStarted() <= p.getGames());
+            }
+        }
+    }
 }

@@ -26,7 +26,6 @@ import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Transfer portal registry plus Android-parity transfer summaries
@@ -96,9 +95,9 @@ public class TransferPortalDialog extends JDialog {
         };
         topBar.setBackground(DesktopTheme.tableBase());
 
-        JLabel posLabel = new JLabel("PORTAL FILTER:");
-        posLabel.setFont(DesktopTheme.font(Font.BOLD, 10));
-        posLabel.setForeground(DesktopTheme.accentBlue());
+        JLabel posLabel = new JLabel("Position");
+        posLabel.setFont(DesktopTheme.font(Font.PLAIN, 12));
+        posLabel.setForeground(DesktopTheme.textSecondary());
         topBar.add(posLabel);
 
         JComboBox<String> filterBox = new JComboBox<>(view.filters());
@@ -213,13 +212,13 @@ public class TransferPortalDialog extends JDialog {
         hintLabel.setBorder(BorderFactory.createEmptyBorder(0, 30, 0, 0));
         bottom.add(hintLabel, BorderLayout.WEST);
 
-        JButton closeBtn = DesktopTheme.createGlassButton("CLOSE PORTAL", DesktopTheme.accentBlue());
+        JButton closeBtn = DesktopTheme.createGlassButton("Close", DesktopTheme.accentBlue());
         DesktopTheme.installDialogKeys(this, closeBtn);
         closeBtn.addActionListener(e -> dispose());
 
         JPanel closePanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 30, 20));
         closePanel.setOpaque(false);
-        JButton offerBtn = DesktopTheme.createGlassButton("MAKE OFFER", DesktopTheme.emerald());
+        JButton offerBtn = DesktopTheme.createGlassButton("Make Offer", DesktopTheme.emerald());
         offerBtn.setEnabled(false);
         if (view.open() || view.hasRequests()) closePanel.add(offerBtn);
         closePanel.add(closeBtn);
@@ -233,23 +232,23 @@ public class TransferPortalDialog extends JDialog {
                     if (line.section || !matches((String) filterBox.getSelectedItem(), line.position)) continue;
                     tableModel.addRow(new Object[]{line.position, line.name, Integer.valueOf(line.overall), line.destination});
                 }
-                countLabel.setText("  " + tableModel.getRowCount() + " TRANSFERS");
+                countLabel.setText("  " + tableModel.getRowCount() + " transfers");
                 return;
             }
             shown = view.players((String) filterBox.getSelectedItem());
             for (Player p : shown) {
                 tableModel.addRow(playerRow(p));
             }
-            countLabel.setText(shown.isEmpty() && view.players(null).isEmpty() ? "  THE PORTAL IS EMPTY"
-                    : "  " + shown.size() + (shown.size() == 1 ? " PLAYER" : " PLAYERS")
-                    + (view.open() ? "  \u00b7  " + view.offersLine().toUpperCase(Locale.ROOT) : ""));
+            countLabel.setText(shown.isEmpty() && view.players(null).isEmpty() ? "  The portal is empty"
+                    : "  " + shown.size() + (shown.size() == 1 ? " player" : " players")
+                    + (view.open() ? "  \u00b7  " + view.offersLine() : ""));
         };
         Runnable updateOffer = () -> {
             int row = table.getSelectedRow();
             Player p = row < 0 || showResults ? null : shown.get(table.convertRowIndexToModel(row));
             String action = p == null ? null : view.isRequest(p) ? "Answer Request" : view.offerAction(p);
             offerBtn.setEnabled(action != null);
-            offerBtn.setText(action == null ? view.open() ? "MAKE OFFER" : "ANSWER REQUEST" : action.toUpperCase(Locale.ROOT));
+            offerBtn.setText(action == null ? view.open() ? "Make Offer" : "Answer Request" : action);
             hintLabel.setText(p == null || !view.open() ? hint : view.offerNote(p));
         };
         offerBtn.addActionListener(e -> {
@@ -272,6 +271,7 @@ public class TransferPortalDialog extends JDialog {
         table.getSelectionModel().addListSelectionListener(e -> updateOffer.run());
         filterBox.addActionListener(e -> applyFilter.run());
         applyFilter.run();
+        updateOffer.run();
     }
 
     private void answerRequest(Player p) {

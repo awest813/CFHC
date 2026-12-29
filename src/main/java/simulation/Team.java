@@ -2080,6 +2080,7 @@ public class Team {
         PracticeFocus.FocusIntensity intensity = focusIntensity != null
                 ? focusIntensity : PracticeFocus.FocusIntensity.NORMAL;
 
+        boolean hurt = false;
         for (Player p : getAllPlayers()) {
             p.applyWeeklyPractice(focus, posGroup, intensity);
             if (p.injury == null && SimRandom.nextDouble() < intensity.injuryModifier()) {
@@ -2088,8 +2089,10 @@ public class Team {
                 // Register it like a game injury, so the injury report, box
                 // score and healing pass all see it.
                 addPlayerInjured(p);
+                hurt = true;
             }
         }
+        if (hurt) sortPlayers(); // the next man up starts
     }
 
     /**

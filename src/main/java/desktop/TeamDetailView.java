@@ -45,7 +45,7 @@ public class TeamDetailView extends JDialog {
 
     private static final String[] ROSTER_COLUMNS   = {"Pos", "Name", "Yr", "OVR", "Pot", "IQ"};
     private static final String[] SCHEDULE_COLUMNS = {"Wk", "Opponent", "Site", "Result"};
-    static final String DEPTH_CHART = "DEPTH CHART";
+    static final String DEPTH_CHART = "Depth chart";
 
     private final JFrame ownerFrame;
     private final Team liveTeam;
@@ -71,21 +71,21 @@ public class TeamDetailView extends JDialog {
 
         JTabbedPane tabs = new JTabbedPane();
         tabs.setFont(DesktopTheme.font(Font.BOLD, 12));
-        tabs.addTab("ROSTER",  buildRosterTab(team));
+        tabs.addTab("Roster",  buildRosterTab(team));
         if (liveTeam != null) {
-            tabs.addTab("SCHEDULE", buildScheduleTab(liveTeam));
+            tabs.addTab("Schedule", buildScheduleTab(liveTeam));
             tabs.addTab(DEPTH_CHART, DepthChartPanel.build(ownerFrame, liveTeam, this.onChanged));
         }
-        tabs.addTab("COACHES", buildCoachesTab(team, liveTeam));
+        tabs.addTab("Coaches", buildCoachesTab(team, liveTeam));
         if (liveTeam != null) {
-            tabs.addTab("TEAM STATS", buildTeamStatsTab(liveTeam));
-            tabs.addTab("PROGRAM", buildProgramTab(ownerFrame, liveTeam));
+            tabs.addTab("Team stats", buildTeamStatsTab(liveTeam));
+            tabs.addTab("Program", buildProgramTab(ownerFrame, liveTeam));
         }
         if (liveTeam != null && !liveTeam.getTeamHistory().isEmpty()) {
-            tabs.addTab("HISTORY", buildHistoryTab(liveTeam));
+            tabs.addTab("History", buildHistoryTab(liveTeam));
         }
         if (liveTeam != null) {
-            tabs.addTab("RECORDS", buildRecordsTab(liveTeam));
+            tabs.addTab("Records", buildRecordsTab(liveTeam));
         }
 
         JPanel footer = buildFooter(team, liveTeam);

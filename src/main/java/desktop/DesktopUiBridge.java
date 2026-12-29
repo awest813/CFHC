@@ -95,7 +95,7 @@ public class DesktopUiBridge implements GameUiBridge {
             if (digest.length() > 0) {
                 digest.append("\n\n");
             }
-            digest.append("— ").append(title.toUpperCase(java.util.Locale.ROOT))
+            digest.append("— ").append(title)
                     .append(" —\n\n").append(body == null ? "" : body.trim());
         }
         deferredDigests.clear();
@@ -303,10 +303,10 @@ public class DesktopUiBridge implements GameUiBridge {
                 .append("Your coaching legacy is written into the league and team histories.");
 
         if (owner instanceof LeagueHomeView view) {
-            DesktopTheme.showScrollableText(view, "COACH RETIREMENT", text.toString());
+            DesktopTheme.showScrollableText(view, "Coach Retirement", text.toString());
             String[] options = team != null
-                    ? new String[]{"NEW CAREER AT " + team.getAbbr(), "CAREER HUB"}
-                    : new String[]{"CAREER HUB"};
+                    ? new String[]{"New Career at " + team.getAbbr(), "Career Hub"}
+                    : new String[]{"Career Hub"};
             int choice = JOptionPane.showOptionDialog(view,
                     DesktopTheme.messageForDialog("Life after football — what's next?\n\n"
                             + "New career: take over " + (team != null ? team.getName() : "the program")

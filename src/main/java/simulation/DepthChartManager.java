@@ -124,8 +124,13 @@ public class DepthChartManager {
     }
 
     public void addGamePlayedList(ArrayList<? extends Player> playerList, int starters) {
-        for (int i = 0; i < starters; ++i) {
-            playerList.get(i).recordGameStarted(1);
+        int started = 0;
+        for (Player p : playerList) {
+            if (started == starters) break;
+            if (!Game.canPlay(p)) continue;
+            p.recordGameStarted(1);
+            p.gameSnaps++; // a start is a game played, even for a kicker who never kicks
+            started++;
         }
     }
 
