@@ -188,7 +188,7 @@ public class Game implements Serializable {
      * this). At 18 teams ran ~66 plays a game once they ran as often as college
      * offenses do (FBS ~70).
      */
-    final int timePerPlay = 17;
+    final int timePerPlay = 20;
     /** League-average pressure on a dropback (2 x pass rush - protection). */
     static final int LEAGUE_PRESSURE = 80;
     /** Pick chance for a QB of {@link #INT_QB_PIVOT} skill under league-average pressure. */
@@ -233,11 +233,18 @@ public class Game implements Serializable {
      */
     static final double BOOK_LEAN_SCALE = 0.5;
 
+    /** Added to the pass preference of a team two scores behind in the fourth quarter; less for milder needs. */
+    static final double CHASE_PASS_LEAN = 0.35;
+
     static double bookWeight(int pref) {
         return 1 + BOOK_LEAN_SCALE * (pref - 1);
     }
+    /** Seconds a play takes when the ball changes hands at the end of it, which stops the clock. */
+    static final int CHANGE_SECONDS = 6;
+    /** Seconds a field-goal try takes (it was 20, so a go-ahead kick at 0:19 ended the game). */
+    static final int FIELD_GOAL_SECONDS = 5;
     /** Divides the fumble score into a per-play chance (was 50: ~0.85 lost a team-game). */
-    static final double FUMBLE_DIVISOR = 75;
+    static final double FUMBLE_DIVISOR = 95;
     private final int escapeValue = 150;
     private static final double RB_CARRY_SCALE = 9.2;
     /**
@@ -258,6 +265,10 @@ public class Game implements Serializable {
     static final double PASS_BREAKAWAY_CHANCE = 0.32;
     /** Deepest throw as a share of the even roll it replaces; see {@link #throwDepth}. */
     static final double DEPTH_TOP = 1.5;
+    /** Chance a heave into the end zone is intercepted. */
+    static final double HEAVE_PICKED = 0.25;
+    /** Chance a sack knocks the ball loose and the defense gets it. */
+    static final double STRIP_SACK = 0.07;
     /** Share of a receiver's bad hands (100 - catching) that shows as drops among his incompletions. */
     static final double DROP_SHARE = 0.75;
     /** Scramble chance for a quarterback of {@link #SCRAMBLE_SPEED} at league-average pressure. */
@@ -540,6 +551,13 @@ public class Game implements Serializable {
         return Math.max(-4, Math.min(4, adj));
     }
 
+    /** Whether a flag for interfering with a receiver makes sense: not on a kick, nor on a run the user has called. */
+    private boolean mayThrow(Team offense) {
+        OffenseCall call = sheet != null && sheet.controls(offense) ? sheet.offenseCall() : null;
+        if (call != null) return !call.isRun() && call != OffenseCall.PUNT && call != OffenseCall.FIELD_GOAL && call != OffenseCall.KNEEL;
+        return gameDown < 4 && !canKneelOut(offense);
+    }
+
     /**
      * Pre-snap penalty check. Flag rate rises as staff discipline falls; roughly
      * half the flags are offensive (replay the down), the rest are defensive
@@ -565,7 +583,7 @@ public class Game implements Serializable {
                 // Offsides: 5 yards, a first down only if that reaches the marker.
                 return new PenaltyCall(false, "Defensive Offsides", 5, false);
             }
-            if (kind < 0.65) {
+            if (kind < 0.65 && mayThrow(offense)) {
                 // Pass interference: a spot foul, here 5-15 yards downfield (the college cap)
                 // and always a first down.
                 return new PenaltyCall(false, "Pass Interference", 5 + (int) (SimRandom.nextDouble() * 11), true);
@@ -622,11 +640,16 @@ public class Game implements Serializable {
             }
         }
         tape.end(PlayRecord.Result.FLAG, gameYardLine);
-        gameTime -= timePerPlay * SimRandom.nextDouble();
+        // A flag before the snap takes no time; the others are called once the play is under way.
+        if (!call.beforeSnap()) gameTime -= CHANGE_SECONDS;
     }
 
     /** Small value object for one pre-snap penalty. */
-    private record PenaltyCall(boolean onOffense, String name, int yards, boolean autoFirstDown) {}
+    private record PenaltyCall(boolean onOffense, String name, int yards, boolean autoFirstDown) {
+        boolean beforeSnap() {
+            return name.equals("False Start") || name.equals("Delay of Game") || name.equals("Defensive Offsides");
+        }
+    }
 
     /**
      * Halftime adjustment: a trailing staff with game-prep skill or a strong
@@ -1049,10 +1072,11 @@ public class Game implements Serializable {
                 else runPlay(awayTeam, homeTeam);
                 approachTempo(offense, possBefore, clockBefore);
                 boolean running = gamePoss == possBefore && (offense == homeTeam) == gamePoss && clockBefore - gameTime > timePerPlay;
-                timeoutClock = running ? Math.min(clockBefore - 10, lastLoggedClock) : 0;
                 int timeoutsBefore = homeTimeouts + awayTimeouts;
                 clockTimeout(offense, possBefore, clockBefore);
-                if (homeTimeouts + awayTimeouts != timeoutsBefore) timeoutClock = 0;
+                boolean stopped = homeTimeouts + awayTimeouts != timeoutsBefore;
+                if (!stopped) hurry(offense, possBefore, clockBefore);
+                timeoutClock = running && !stopped ? Math.min(clockBefore - 10, lastLoggedClock) : 0;
                 if (gameTime > 0) return true;
             }
             return endRegulation();
@@ -1275,6 +1299,13 @@ public class Game implements Serializable {
             } else if (controlling(offense) && gameDown < 4) {
                 preferRush += CONTROL_RUN_LEAN;
             }
+            // Behind, with less and less time: throw. Teams two scores down in the fourth
+            // quarter used to run as often as anybody.
+            if (!playingOT && gameDown < 4 && !hurryUpPass) {
+                if (gameTime <= 900 && offenseLead <= -9) preferPass += CHASE_PASS_LEAN;
+                else if (gameTime <= 1800 && offenseLead <= -17 || gameTime <= 300 && offenseLead < 0) preferPass += CHASE_PASS_LEAN / 2;
+                else if (gameTime > 1800 && gameTime <= 1920 && gameYardLine >= 25) preferPass += CHASE_PASS_LEAN;
+            }
             if (hurryUpPass) {
                 preferPass += 0.45 + 0.15 * SimRandom.nextDouble();
                 preferRush -= 0.15;
@@ -1340,14 +1371,21 @@ public class Game implements Serializable {
                         puntPlay(offense, defense);
                     }
                 } else {
-                    //hail mary
-                    passingPlay(offense, defense);
+                    lastThrow(offense, defense);
                 }
             } else if (gameDown < 4 && !playingOT && gameTime > 1800 && gameTime - 1800 <= timePerPlay
                     && gameYardLine > 60 && fgInRange(offense)) {
                 // Last snap of the first half in range: take the points. Offenses
                 // used to run a play here and let the half expire.
                 fieldGoalAtt(offense, defense);
+            } else if (gameDown < 4 && !playingOT && gameTime > 1800 && gameTime <= 1825 && gameYardLine < 35) {
+                // Nothing to gain before halftime from here but a turnover.
+                tape.snap(PlayRecord.Kind.KNEEL);
+                gameEventLog.append(getEventLog()).append(offense.getAbbr()).append(" kneels and goes in for halftime.");
+                gameTime -= KNEEL_RUNOFF;
+                kneelLoss();
+            } else if (gameDown < 4 && !playingOT && gameTime > 1800 && gameTime - 1800 <= timePerPlay) {
+                lastThrow(offense, defense);
             } else if (gameDown >= 4) {
                 countFourthDown(offense, () -> fourthDownPlay(offense, defense));
             } else if (gameDown == 3) {
@@ -1374,6 +1412,27 @@ public class Game implements Serializable {
 
     }
 
+    /** The next pass is thrown up for grabs in the end zone. */
+    private boolean heave;
+
+    /**
+     * The last snap or two of a half with the end zone out of reach of an ordinary play: a heave into it. The
+     * last throw used to be any pass, so most games ended on a catch in the middle of the field.
+     */
+    private void lastThrow(Team offense, Team defense) {
+        int deficit = offense == homeTeam ? awayScore - homeScore : homeScore - awayScore;
+        int far = 100 - gameYardLine;
+        int left = gameTime > 1800 ? gameTime - 1800 : gameTime;
+        heave = far >= 20 && far <= 65 && (left <= 10 || gameTime > 1800 || deficit > 3);
+        passingPlay(offense, defense);
+        heave = false;
+    }
+
+    /** Chance the offense comes down with a heave: about 16% from the 20, 10% from midfield. */
+    static double heaveChance(int yardsToGoal) {
+        return 0.20 - yardsToGoal * 0.002;
+    }
+
     /** Plays a fourth down and keeps the book on what came of it. */
     private void countFourthDown(Team offense, Runnable play) {
         boolean offenseIsHome = offense == homeTeam;
@@ -1396,6 +1455,11 @@ public class Game implements Serializable {
             case PUNT -> () -> puntPlay(offense, defense);
             case FIELD_GOAL -> () -> fieldGoalAtt(offense, defense);
             case KNEEL -> () -> takeAKnee(offense, defense);
+            case DEEP_SHOT -> () -> {
+                int left = gameTime > 1800 ? gameTime - 1800 : gameTime;
+                if (!playingOT && left <= timePerPlay) lastThrow(offense, defense);
+                else passingPlay(offense, defense);
+            };
             default -> call.isRun() ? () -> rushingPlay(offense, defense) : () -> passingPlay(offense, defense);
         };
         if (gameDown >= 4) countFourthDown(offense, play);
@@ -1429,7 +1493,7 @@ public class Game implements Serializable {
      * <ul>
      * <li>Trailing late (under 5:00, and all of overtime): a field goal when 1-3
      * down and it is makeable; a field goal down 9-11 with 2:00+ left (it keeps
-     * the game one score); otherwise go. Only a team down 1-3 with 3:00+ left,
+     * the game one score); otherwise go. Only a team down 1-8 with 3:00+ left,
      * backed up on 4th and long plays it straight.</li>
      * <li>Last snap before halftime: kick if in range, else go.</li>
      * <li>Otherwise by distance (FBS-like, about 1.6 tries a team a game at
@@ -1455,8 +1519,8 @@ public class Game implements Serializable {
 
         if (late && margin < 0) {
             int deficit = -margin;
-            if (deficit <= 3) {
-                if (playingOT ? inRange : makeable) return FourthDownCall.FIELD_GOAL;
+            if (deficit <= 8) {
+                if (deficit <= 3 && (playingOT ? inRange : makeable)) return FourthDownCall.FIELD_GOAL;
                 boolean timeToPlayDefense = !playingOT && gameTime >= 180 && yl < 40 && need > 4;
                 if (!timeToPlayDefense) return FourthDownCall.GO;
             } else if (deficit <= 11 && deficit >= 9) {
@@ -1752,6 +1816,7 @@ public class Game implements Serializable {
 
     /** Who a called pass goes to: its own target, else whoever got open. */
     private String calledTarget(String open, List<Player> receivers) {
+        if (heave) return open.equals("RB") ? "WR" : open;
         if (calls.offense == null) return open;
         return switch (calls.offense) {
             case SCREEN -> "RB";
@@ -1931,7 +1996,7 @@ public class Game implements Serializable {
                 return;
             }
 
-        } else if (SimRandom.nextDouble() < scrambleChance(selQB.getRatSpeed(), pressureOnQB) * calls.scramble()) {
+        } else if (!heave && SimRandom.nextDouble() < scrambleChance(selQB.getRatSpeed(), pressureOnQB) * calls.scramble()) {
             // Nobody open and a way out: he takes off himself.
             selQB.gameSim = 1;
             selRB.gameSim = 0;
@@ -1954,6 +2019,7 @@ public class Game implements Serializable {
                 pickChance *= calls.picks();
                 if (attacking(offense)) pickChance *= ATTACK_PICKS;
                 else if (controlling(offense)) pickChance *= CONTROL_TURNOVERS;
+                if (heave) pickChance = HEAVE_PICKED;
                 if (SimRandom.nextDouble() < pickChance) {
                     //Interception
                     // Who comes down with it. Safeties took ~17% of picks (FBS ~35%), and on
@@ -2009,7 +2075,10 @@ public class Game implements Serializable {
 
             completion *= calls.completion();
 
-            if (coverage * SimRandom.nextDouble() > completion * SimRandom.nextDouble()) {
+            boolean incomplete = heave ? SimRandom.nextDouble() > heaveChance(100 - gameYardLine) / (1 - HEAVE_PICKED)
+                    : coverage * SimRandom.nextDouble() > completion * SimRandom.nextDouble();
+            if (heave) tape.airSpot(103);
+            if (incomplete) {
                 if (pos.equals("WR")) {
                     if (100 * SimRandom.nextDouble() < (100 - selWR.getRatCatch() - getArchetypeDropReduction(selWR)) * DROP_SHARE) {
                         //drop
@@ -2126,6 +2195,7 @@ public class Game implements Serializable {
                     yardsGain += openFieldYards(receiverSpeed(pos, selRB, selWR, selTE));
                 }
 
+                if (heave) yardsGain = 103 - gameYardLine;
                 int overshoot = Math.max(0, gameYardLine + yardsGain - 100);
                 int caught = CatchPoint.depth(yardsGain - overshoot, pos, calls.offense, 31L * snapCount + yardsGain);
                 // A throw that would have carried past the goal line is often caught in the end zone.
@@ -2227,26 +2297,15 @@ public class Game implements Serializable {
                 selS.gameSim = selS.getRatTackle() * SimRandom.nextDouble() * 35;
                 selLB.gameSim = selLB.getRatTackle() * SimRandom.nextDouble() * 65;
             }
-            tape.defender(recordRecFumble(offense, selRB, selWR, selTE, selDL, selLB, selCB, selS, pos), selDL, selLB, selCB, selS);
-            tape.end(PlayRecord.Result.FUMBLED, gameYardLine);
-            momentum.turnover(!gamePoss); // the defense recovers
-
+            String recovered = recordRecFumble(offense, selRB, selWR, selTE, selDL, selLB, selCB, selS, pos);
             if (gamePoss) { // home possession
                 homeTurnovers++;
             } else {
                 awayTurnovers++;
             }
-            if (!playingOT) {
-                gameDown = 1;
-                gameYardsNeed = 10;
-                gamePoss = !gamePoss;
-                gameYardLine = 100 - gameYardLine;
-                gameTime -= timePerPlay * SimRandom.nextDouble();
-                return;
-            } else {
-                resetForOT();
-                return;
-            }
+            gameTime -= CHANGE_SECONDS;
+            lostFumble(offense, defense, credited(recovered, selDL, selLB, selCB, selS));
+            return;
         }
 
         if (gotTD) {
@@ -2365,6 +2424,7 @@ public class Game implements Serializable {
             if (!playingOT) kickOff(offense, defense);
             else resetForOT();
         } else {
+            int clockBefore = gameTime;
             gameTime -= timePerPlay + timePerPlay * SimRandom.nextDouble();
             if (milkingClock(offense)) {
                 // Protecting a lead: huddle up and let the play clock run down.
@@ -2388,16 +2448,9 @@ public class Game implements Serializable {
                     selLB.gameSim = selLB.getRatTackle() * SimRandom.nextDouble() * 75;
                 }
 
-                tape.defender(recordRushFumble(offense, selQB, selRB, selDL, selLB, selCB, selS), selDL, selLB, selCB, selS);
-                tape.end(PlayRecord.Result.FUMBLED, stoppedAt);
-                momentum.turnover(!gamePoss); // the defense recovers
-
-                if (!playingOT) {
-                    gameDown = 1;
-                    gameYardsNeed = 10;
-                    gamePoss = !gamePoss;
-                    gameYardLine = 100 - gameYardLine;
-                } else resetForOT();
+                String recovered = recordRushFumble(offense, selQB, selRB, selDL, selLB, selCB, selS);
+                gameTime = Math.max(gameTime, Math.min(clockBefore - CHANGE_SECONDS, lastLoggedClock));
+                lostFumble(offense, defense, credited(recovered, selDL, selLB, selCB, selS));
                 return;
             }
             tape.end(PlayRecord.Result.ADVANCED, stoppedAt);
@@ -2902,7 +2955,7 @@ public class Game implements Serializable {
             } else {
                 resetForOT();
             }
-            gameTime -= 15;
+            gameTime -= FIELD_GOAL_SECONDS;
             return;
         }
 
@@ -2929,7 +2982,7 @@ public class Game implements Serializable {
                 selK.gameFGMade++;
                 selK.gameFGAttempts++;
 
-                gameTime -= 20; // made kicks used to skip the clock runoff below
+                gameTime -= FIELD_GOAL_SECONDS;
                 if (!playingOT) { kickOff(offense, defense); return; }
                 else { resetForOT(); return; }
 
@@ -2940,7 +2993,7 @@ public class Game implements Serializable {
                 selK.recordFGAtt(1);
                 selK.gameFGAttempts++;
                 if (!playingOT) {
-                    gameYardLine = Math.max(100 - gameYardLine, 20);
+                    gameYardLine = missedKickSpot();
                     gameDown = 1;
                     gameYardsNeed = 10;
                     gamePoss = !gamePoss;
@@ -2968,7 +3021,7 @@ public class Game implements Serializable {
                 selK.gameFGMade++;
                 selK.gameFGAttempts++;
 
-                gameTime -= 20;
+                gameTime -= FIELD_GOAL_SECONDS;
                 if (!playingOT) { kickOff(offense, defense); return; }
                 else { resetForOT(); return; }
 
@@ -2979,7 +3032,7 @@ public class Game implements Serializable {
                 selK.recordFGAtt(1);
                 selK.gameFGAttempts++; // overtime misses used to skip the game line
                 if (!playingOT) {
-                    gameYardLine = Math.max(100 - gameYardLine, 20); //Misses inside the 20 = defense takes over on the 20
+                    gameYardLine = missedKickSpot();
                     gameDown = 1;
                     gameYardsNeed = 10;
                     gamePoss = !gamePoss;
@@ -2987,8 +3040,16 @@ public class Game implements Serializable {
             }
         }
 
-        gameTime -= 20;
+        gameTime -= FIELD_GOAL_SECONDS;
 
+    }
+
+    /**
+     * Where the defense takes over after a miss: the spot of the snap, or its 20 if that is better. The kick
+     * itself is 7 yards behind the snap, where the professionals put the ball and this used to.
+     */
+    private int missedKickSpot() {
+        return Math.max(100 - (gameYardLine + 7), 20);
     }
 
     /**
@@ -3197,8 +3258,6 @@ public class Game implements Serializable {
                     endKick(returner);
                 }
             }
-
-            gameTime -= timePerPlay * SimRandom.nextDouble();
         }
     }
 
@@ -3271,9 +3330,6 @@ public class Game implements Serializable {
                     }
                     endKick(returner);
                 }
-
-                gameTime -= timePerPlay * SimRandom.nextDouble();
-
             }
         }
     }
@@ -3390,7 +3446,8 @@ public class Game implements Serializable {
 
         gameDown = 1;
         gameYardsNeed = 10;
-        gameTime -= timePerPlay + timePerPlay * SimRandom.nextDouble();
+        // The clock stops when the ball changes hands (a punt used to run it 17-34 seconds).
+        gameTime -= CHANGE_SECONDS + (int) (SimRandom.nextDouble() * 5);
     }
 
     /**
@@ -3488,6 +3545,9 @@ public class Game implements Serializable {
         returnYards = Math.min(returnYards, 100 - landing);
 
         if (kickoff) {
+            // The clock runs only while the ball is brought back: a touchback takes no time. Every
+            // kickoff used to cost up to 17 seconds.
+            gameTime -= 3 + returnYards / 7;
             returner.kYards += returnYards;
             returner.kReturns++;
         } else {
@@ -3614,7 +3674,7 @@ public class Game implements Serializable {
         }
         // The pick is made downfield and run back. Picks used to be spotted at the
         // line of scrimmage with no return, so the defense never scored.
-        int depth = 5 + (int) (SimRandom.nextDouble() * 15);
+        int depth = heave ? 98 - gameYardLine + (int) (SimRandom.nextDouble() * 8) : 5 + (int) (SimRandom.nextDouble() * 15);
         boolean inEndZone = gameYardLine + depth >= 100;
         int pickedAt = Math.min(99, gameYardLine + depth);
         tape.airSpot(gameYardLine + depth);
@@ -3652,19 +3712,75 @@ public class Game implements Serializable {
 
     private void recordSack(Team offense, Team defense, PlayerQB selQB, PlayerDL selDL, PlayerLB selLB, PlayerCB selCB, PlayerS selS) {
         GameStatRecorder.SackResult sack = statRecorder.recordSack(offense, defense, selQB, selDL, selLB, selCB, selS);
+        Player by = credited(sack.defender(), selDL, selLB, selCB, selS);
+        boolean loose = gameYardLine > sack.loss() && SimRandom.nextDouble() < STRIP_SACK * weather.fumbleMultiplier();
+        if (loose) statRecorder.recordStripSack(offense, selQB, by);
         // Rule-engine state change (kept out of the stat recorder)
         gameDown++;
         gameYardsNeed += sack.loss();
         gameYardLine -= sack.loss();
-        tape.defender(sack.defender(), selDL, selLB, selCB, selS);
-        if (gameYardLine > 0) {
-            tape.end(PlayRecord.Result.SACKED, gameYardLine);
-        } else {
+        tape.defender(by);
+        if (gameYardLine <= 0) {
             gameTime -= 10 * SimRandom.nextDouble();
             awardSafety(offense.getAbbr() + " QB " + selQB.name, sack.defender());
             return;
         }
+        if (loose) {
+            tape.carrier(selQB);
+            gameTime -= CHANGE_SECONDS;
+            lostFumble(offense, defense, by);
+            return;
+        }
+        tape.end(PlayRecord.Result.SACKED, gameYardLine);
         gameTime -= timePerPlay + timePerPlay * SimRandom.nextDouble();
+    }
+
+    /** The one of these the stat book credited, as "LB Name". */
+    private static Player credited(String name, Player... players) {
+        for (Player p : players) if (p != null && name.equals(p.position + " " + p.name)) return p;
+        return null;
+    }
+
+    /**
+     * The defense has the ball after a fumble at the spot. It usually falls on it, sometimes runs it back and
+     * now and then scores (fumbles used to be dead where they were dropped).
+     */
+    private void lostFumble(Team offense, Team defense, Player by) {
+        tape.defender(by);
+        int spot = gameYardLine;
+        tape.lostSpot(spot);
+        momentum.turnover(!gamePoss);
+        if (playingOT) {
+            tape.end(PlayRecord.Result.FUMBLED, spot);
+            resetForOT();
+            return;
+        }
+        int back = by == null ? 0 : fumbleReturnYards(returnSpeed(by));
+        gamePoss = !gamePoss;
+        gameDown = 1;
+        gameYardsNeed = 10;
+        gameYardLine = 100 - spot + back;
+        if (gameYardLine < 100) {
+            if (back > 0) gameEventLog.append(" Returned ").append(yards(back)).append(".");
+            tape.end(PlayRecord.Result.FUMBLED, 100 - gameYardLine);
+            gameTime -= back / 8;
+            return;
+        }
+        addPointsQuarter(6);
+        if (gamePoss) homeScore += 6;
+        else awayScore += 6;
+        tdInfo = defense.getAbbr() + " " + by.position + " " + by.name + " returned the fumble " + yards(spot) + " for a TOUCHDOWN!";
+        tape.touchdown(PlayRecord.Result.FUMBLED, 0);
+        gameTime -= spot / 8;
+        kickXP(defense, offense);
+        kickOff(defense, offense);
+    }
+
+    /** Six fumbles in ten are fallen on, three are run back a little and one breaks loose. */
+    static int fumbleReturnYards(int speed) {
+        double roll = SimRandom.nextDouble();
+        if (roll < 0.6) return 0;
+        return roll < 0.9 ? 1 + (int) (SimRandom.nextDouble() * 12) : openFieldYards(speed);
     }
 
     private String recordRecFumble(Team offense, PlayerRB selRB, PlayerWR selWR, PlayerTE selTE, PlayerDL selDL, PlayerLB selLB, PlayerCB selCB, PlayerS selS, String pos) {
@@ -3912,6 +4028,31 @@ public class Game implements Serializable {
         // stamped after the snap made the play-by-play clock run backwards).
         gameTime = Math.max(gameTime, Math.min(clockBefore - 10, lastLoggedClock));
         spendTimeout(caller);
+    }
+
+    /**
+     * The no-huddle offense. A team that is a score or two behind in the last four minutes, or level with the ball
+     * across its 40 in the last two, snaps again 14-18 seconds after a play that leaves the clock
+     * running, sooner after a first down (the clock stops for those in the last two minutes). So does anyone
+     * past his own 25 in the last two minutes before halftime. A team two scores behind in the rest of the
+     * fourth quarter saves less. A failed fourth down stops the clock. Every offense used to burn 17-34 seconds a snap right to the end.
+     */
+    void hurry(Team offense, boolean possBefore, int clockBefore) {
+        if (playingOT || gamePoss != possBefore || (offense == homeTeam) != gamePoss) return;
+        if (sheet != null && sheet.controls(offense) && sheet.tempo() == CallSheet.Tempo.SLOW) return;
+        int runoff = clockBefore - gameTime;
+        if (runoff <= timePerPlay) return;
+        int margin = offense == homeTeam ? homeScore - awayScore : awayScore - homeScore;
+        boolean drill = clockBefore > 1800 && clockBefore <= 1920 && gameYardLine >= 25
+                || clockBefore <= 240 && margin < 0 && margin >= -16
+                || clockBefore <= 120 && margin == 0 && gameYardLine >= 40;
+        int takes;
+        if (gameDown > 4) takes = 8;
+        else if (drill) takes = gameDown == 1 ? 10 : 14;
+        else if (clockBefore <= 900 && margin <= -9) takes = 19;
+        else return;
+        takes += (int) (SimRandom.nextDouble() * 5);
+        if (takes < runoff) gameTime = Math.max(gameTime, Math.min(clockBefore - takes, lastLoggedClock));
     }
 
     // What the coached team's second-half approach changes. Attack: more passes and deep shots,

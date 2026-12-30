@@ -2,14 +2,14 @@ package simulation;
 
 /**
  * How likely a team is to win a game, from the rating gap and home field.
- * Fitted to 10,203 simulated games over 12 seasons; in each tenth of the scale
- * the share won stayed within 2 points of the estimate. Refit it after changes
+ * Fitted to 7,653 simulated games over 9 seasons; in each tenth of the scale the
+ * share won stayed within 4 points of the estimate. Refit it after changes
  * to {@link Game} that move how much talent or home field decide.
  */
 public final class WinChance {
 
-    private static final double PER_RATING_POINT = 0.33;
-    private static final double HOME_FIELD = 0.43;
+    private static final double PER_RATING_POINT = 0.31;
+    private static final double HOME_FIELD = 0.38;
 
     private WinChance() {}
 

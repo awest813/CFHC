@@ -122,6 +122,21 @@ public class ChoreographerTest {
     }
 
     @Test
+    public void aFumbleComesLooseWhereItWasLost_andIsCarriedBack() {
+        int returned = 0;
+        for (PlayScene s : SCENES) {
+            PlayRecord p = s.play();
+            if (p.result() != Result.FUMBLED) continue;
+            double loose = s.moments().stream().filter(m -> m.cue() == PlayScene.Cue.LOOSE).findFirst().orElseThrow().time();
+            assertEquals(about(s), PlayScene.fieldX(p, p.lostSpot()), s.ballX(loose), 1);
+            if (p.endSpot() == p.lostSpot()) continue;
+            returned++;
+            assertSame(about(s), p.defender(), s.holder(s.whistle()).player());
+        }
+        assertTrue(returned > 0);
+    }
+
+    @Test
     public void theNamedTacklerIsThere_andTheNamedManHasTheBall() {
         int checked = 0;
         for (PlayScene s : SCENES) {

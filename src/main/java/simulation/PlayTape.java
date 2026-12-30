@@ -28,6 +28,7 @@ final class PlayTape {
     private int toGo;
     private int ballSpot;
     private int airSpot;
+    private int lostSpot;
     private int logStart;
     private List<Player> offense;
     private List<Player> defense;
@@ -75,6 +76,7 @@ final class PlayTape {
         toGo = 0;
         ballSpot = spot;
         airSpot = PlayRecord.UNKNOWN;
+        lostSpot = PlayRecord.UNKNOWN;
         logStart = game.gameEventLog.length();
         offense = List.of();
         defense = List.of();
@@ -159,6 +161,11 @@ final class PlayTape {
         airSpot = spot;
     }
 
+    /** Where the ball came loose. */
+    void lostSpot(int spot) {
+        lostSpot = spot;
+    }
+
     void end(Result result, int endSpot) {
         end(result, endSpot, false);
     }
@@ -171,7 +178,7 @@ final class PlayTape {
         if (!on || kind == null) return;
         // A touchdown's line is only logged with the try after it.
         String text = touchdown ? game.tdInfo : game.gameEventLog.substring(logStart).trim();
-        plays.add(new PlayRecord(kind, result, quarter, clock, homeBall, down, toGo, ballSpot, airSpot, endSpot,
+        plays.add(new PlayRecord(kind, result, quarter, clock, homeBall, down, toGo, ballSpot, airSpot, lostSpot, endSpot,
                 eleven(offense, "RB", "WR"), eleven(defense, "CB", "LB"), passer, carrier, returner, defender, touchdown, game.homeScore, game.awayScore, text,
                 calls.offense, calls.defense, calls.edge));
         kind = null;

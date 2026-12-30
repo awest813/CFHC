@@ -59,6 +59,9 @@ public final class Choreographer {
     /** Whom the defense is after, once it knows. */
     private Man carrier;
     private double known = Double.MAX_VALUE;
+    /** Who picks up a fumble and runs, and when. */
+    private Man next;
+    private double nextFrom;
     /** From when the other side has the ball to run back; kicks are blocked for that from the start. */
     private double returned = Double.MAX_VALUE;
 
@@ -85,7 +88,8 @@ public final class Choreographer {
         switch (p.kind()) {
             case RUN, SCRAMBLE, TWO_POINT_RUN -> run();
             case PASS, TWO_POINT_PASS -> {
-                boolean sacked = p.result() == PlayRecord.Result.SACKED || p.result() == PlayRecord.Result.SAFETY && p.carrier() == null;
+                boolean sacked = p.result() == PlayRecord.Result.SACKED || p.result() == PlayRecord.Result.SAFETY && p.carrier() == null
+                        || p.result() == PlayRecord.Result.FUMBLED && p.carrier() == p.passer();
                 if (sacked) sack();
                 else pass();
             }
@@ -386,8 +390,14 @@ public final class Choreographer {
         path.run(toX, toY, speed);
     }
 
+    /** The side with the ball scored with it. */
+    private boolean scored() {
+        return p.touchdown() && p.result() != PlayRecord.Result.FUMBLED || p.result() == PlayRecord.Result.GOOD;
+    }
+
     /** Where a ball carrier stops: the engine's spot, or in the end zone on a score. */
     private double stop() {
+        if (p.result() == PlayRecord.Result.FUMBLED) return clamp(p.lostSpot(), 0.5, 99.5);
         boolean good = p.result() == PlayRecord.Result.GOOD;
         if (p.touchdown() || good) return p.endSpot() <= 0 ? -rnd(1.5, 3.5) : 100 + rnd(1.5, 3.5);
         return p.endSpot() <= 0 ? Math.min(-0.5, p.endSpot()) : p.endSpot();
@@ -412,10 +422,49 @@ public final class Choreographer {
             if (tackler != null) {
                 tackler.then = new double[]{t + 0.9, x, to};
             }
-            whistle(t + 1);
+            if (tackler != null && (p.touchdown() || p.endSpot() < p.lostSpot())) fumbleReturn(tackler, with, t + 0.9, x, to);
+            else whistle(t + 1);
         } else {
             whistle(t + 0.05);
         }
+    }
+
+    /** Whoever picked the ball up goes the other way with it. */
+    private void fumbleReturn(Man by, Man fumbler, double from, double x, double y) {
+        double stop = p.touchdown() ? -rnd(1.5, 3.5) : p.endSpot();
+        Path run = new Path(from, x, y);
+        double toY = inBounds(y + side() * Math.min(12, (x - stop) * rnd(0.05, 0.4)));
+        carry(run, stop, toY, x - stop < 5 ? 3.5 : 7);
+        Man tackler = null;
+        for (Man m : men) {
+            Man.Job before = m.job;
+            if (!m.offense) {
+                m.job = (me, t) -> {
+                    if (t > from) me.go(me.x - 5, me.y, 0.6);
+                    else if (before != null) before.think(me, t);
+                };
+                continue;
+            }
+            m.freeAfter = true;
+            m.job = (me, t) -> {
+                if (t <= from - 0.7) {
+                    if (before != null) before.think(me, t);
+                    return;
+                }
+                double lead = Math.min(1.4, me.distance(by.x, by.y) / 12);
+                me.go(by.x + by.vx * lead, inBounds(by.y + by.vy * lead), 0.95);
+            };
+            boolean free = m != fumbler && m.path == null && !m.position.equals("QB");
+            if (free && !p.touchdown() && (tackler == null || needsAfterKick(m, stop, toY) < needsAfterKick(tackler, stop, toY))) tackler = m;
+        }
+        if (tackler != null) tackle(tackler, run, SET, from, false);
+        by.next = run;
+        next = by;
+        nextFrom = returned = from;
+        hold(from, by);
+        endY = run.endY();
+        if (tackler != null) cue(run.endTime(), Cue.HIT);
+        whistle(run.endTime() + 0.05);
     }
 
     // Runs ----------------------------------------------------------------------------------------
@@ -494,7 +543,7 @@ public final class Choreographer {
 
     /** The tackle at the end of a run, by the man the engine names; nobody catches a scorer. */
     private void finishRun(Man runner, List<Man> def, double snap) {
-        boolean scored = p.touchdown() || p.result() == PlayRecord.Result.GOOD;
+        boolean scored = scored();
         Man tackler = null;
         if (!scored) {
             tackler = who(def, p.defender(), "LB");
@@ -576,7 +625,7 @@ public final class Choreographer {
         double meet = Math.max(route.endTime(), early + flight);
         if (picker != null) meet = Math.max(meet, snap + 0.3 + picker.distance(catchX, catchY) / 7.8);
         // A catch without a yard after it needs its tackler there already: the passer waits for that.
-        else if (!miss && !p.touchdown() && p.defender() != null && Math.abs(stop() - catchX) < 4) {
+        else if (!miss && !scored() && p.defender() != null && Math.abs(stop() - catchX) < 4) {
             meet = Math.max(meet, Math.min(snap + needs(who(def, p.defender(), "LB"), catchX, catchY), early + flight + 1.2));
         }
         route.stretchTo(meet, snap + 0.05);
@@ -624,7 +673,7 @@ public final class Choreographer {
             hold(meet, target);
             cue(meet, Cue.CATCH);
             carrier = target;
-            boolean scored = p.touchdown() || p.result() == PlayRecord.Result.GOOD;
+            boolean scored = scored();
             double y = inBounds(catchY + side() * Math.min(8, Math.abs(yards) * rnd(0, 0.35)));
             if (scored && catchX >= 100) carry(route, clamp(catchX + 1, 101, 108), y, 3);
             else if (Math.abs(yards) < 1) route.run(stop(), y, 2.2);
@@ -1041,11 +1090,25 @@ public final class Choreographer {
     private void step(double t) {
         double dt = PlayScene.STEP;
         boolean over = t > dead;
+        if (next != null && t >= nextFrom) {
+            // He is close to where his run starts; the rest of the way goes over a few steps.
+            next.offX = next.x - next.next.pos(t)[0];
+            next.offY = next.y - next.next.pos(t)[1];
+            next.offFrom = t;
+            next.path = next.next;
+            next.freeAfter = false;
+            next.meet = null;
+            carrier = next;
+            next = null;
+        }
         for (Man m : men) {
             m.wasX = m.x;
             m.wasY = m.y;
             if (onPath(m, t)) {
                 double[] to = m.path.pos(t);
+                double off = Math.max(0, 1 - (t - m.offFrom) / 0.6);
+                to[0] += m.offX * off;
+                to[1] += m.offY * off;
                 m.vx = (to[0] - m.x) / dt;
                 m.vy = (to[1] - m.y) / dt;
                 m.x = to[0];

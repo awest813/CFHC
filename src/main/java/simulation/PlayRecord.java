@@ -19,6 +19,7 @@ import positions.Player;
  * @param down      0 when there is no down (kickoffs and tries after a touchdown)
  * @param ballSpot  where the play starts
  * @param airSpot   where a throw or kick came down, or {@link #UNKNOWN} when the engine does not say
+ * @param lostSpot  where a lost fumble came loose, or {@link #UNKNOWN}
  * @param endSpot   where the play ended, after any return
  * @param offense   the eleven on the side with the ball; empty except on runs and throws, where the engine picks a side
  * @param defense   who lined up against them
@@ -33,7 +34,7 @@ import positions.Player;
  * @param edge      how well the offense's call matched up, in points; below zero the defense had the better call
  */
 public record PlayRecord(Kind kind, Result result, int quarter, String clock, boolean homeBall, int down, int toGo,
-                         int ballSpot, int airSpot, int endSpot, List<Player> offense, List<Player> defense,
+                         int ballSpot, int airSpot, int lostSpot, int endSpot, List<Player> offense, List<Player> defense,
                          Player passer, Player carrier, Player returner, Player defender,
                          boolean touchdown, int homeScore, int awayScore, String text,
                          OffenseCall offenseCall, DefenseCall defenseCall, double edge) {
@@ -50,7 +51,7 @@ public record PlayRecord(Kind kind, Result result, int quarter, String clock, bo
         /** The ball carrier or receiver was brought down, or scored. */
         ADVANCED,
         INCOMPLETE, DROPPED, SACKED, INTERCEPTED,
-        /** Lost to the defense at endSpot. */
+        /** Lost to the defense at lostSpot and maybe run back; the carrier is the quarterback when a sack did it. */
         FUMBLED,
         SAFETY,
         /** A kick or a try that counted, or did not. */
@@ -65,8 +66,8 @@ public record PlayRecord(Kind kind, Result result, int quarter, String clock, bo
         FLAG
     }
 
-    /** Yards from where the play started to where it ended. */
+    /** Yards from where the play started to where it ended, or to where the ball was fumbled away. */
     public int yards() {
-        return endSpot - ballSpot;
+        return (lostSpot != UNKNOWN ? lostSpot : endSpot) - ballSpot;
     }
 }

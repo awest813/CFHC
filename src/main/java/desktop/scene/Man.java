@@ -24,6 +24,11 @@ final class Man {
     Path path;
     /** Goes back to his job when the path ends, instead of staying there. */
     boolean freeAfter;
+    /** A second path, for a man who picks up a fumble, and how far he was from its start when he set off. */
+    Path next;
+    double offX;
+    double offY;
+    double offFrom;
     Job job;
     /** A place to be at an exact time, whatever his job is: the tackle, the loose ball. */
     double[] meet; // t, x, y

@@ -43,8 +43,8 @@ and from what the user has been calling. Measured over 1,000 games a strategy (2
 |---|---|
 | Coach's pick every snap | 0 |
 | Sensible, varied calls | about 0 |
-| Always the best answer to what the other staff leans to | about +3 on offense, +0.5 on defense |
-| Random calls on offense | -4.6 |
+| Always the best answer to what the other staff leans to | about +3 on offense, a few tenths on defense |
+| Random calls on offense | -4.3 |
 | Any two calls in turn (200 games each) | -4 to -30 |
 | The same call every snap | -10 to -33, except Base on defense, about 0 |
 
@@ -63,6 +63,7 @@ Not called by the user yet: two-point tries, onside kicks and the two-point over
   to be at that exact time (`Man.meet`). Everyone else has a `Job` (block, rush, cover, run a route, pursue).
 - Throws leave about 2.6 seconds after the snap (NFL 2.7 to 2.9), sooner on a quick pass or screen. With time to spare on
   a short throw the target crosses the field or curls back, and a back helps the line first.
+- A lost fumble comes loose at `PlayRecord.lostSpot` and whoever recovers it runs back to `endSpot` (`Choreographer.fumbleReturn`).
 - `simulation.CatchPoint` splits a finished gain into air yards and yards after the catch, for views only.
 - Kicks, flags and tries have no lineups in the record; those scenes use unnamed players (`Actor.player` is null).
 - One play's ball position across the field (`nextY`) sets up the next one, between the hash marks.

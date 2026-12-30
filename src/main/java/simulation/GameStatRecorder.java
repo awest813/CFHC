@@ -468,6 +468,20 @@ class GameStatRecorder {
         return new SackResult(sackloss, defender);
     }
 
+    /** The ball a sacked quarterback lost to the man who hit him. */
+    void recordStripSack(Team offense, PlayerQB qb, Player by) {
+        qb.gameFumbles++;
+        qb.recordFumbles(1);
+        if (game.gamePoss) game.homeTurnovers++;
+        else game.awayTurnovers++;
+        if (by != null) {
+            by.gameFumbles++;
+            by.recordFumblesRec(1);
+        }
+        game.gameEventLog.append(game.keepsFullLog() ? " " : game.getEventLog()).append("FUMBLE! ").append(offense.getAbbr()).append(" QB ")
+                .append(qb.name).append(" lost the ball. Recovered by ").append(by == null ? "the defense" : by.position + " " + by.name).append(".");
+    }
+
     /** Records a fumble lost after a catch and returns who recovered it. */
     String recordRecFumble(Team offense, PlayerRB selRB, PlayerWR selWR, PlayerTE selTE, PlayerDL selDL, PlayerLB selLB, PlayerCB selCB, PlayerS selS, String pos) {
         String defender;

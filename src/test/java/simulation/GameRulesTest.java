@@ -311,6 +311,58 @@ public class GameRulesTest {
     }
 
     @Test
+    public void lastThrowOfAHalf_isAHeaveThatRarelyWorks() throws Exception {
+        Game g = liveGame();
+        int caught = 0, picked = 0, elsewhere = 0;
+        for (int i = 0; i < 400; i++) {
+            g.homeScore = 17;
+            g.awayScore = 21;
+            g.gameTime = 6;
+            g.gamePoss = true;
+            g.gameDown = 1;
+            g.gameYardsNeed = 10;
+            g.gameYardLine = 55;
+            call(g, "lastThrow", homeTeam, awayTeam);
+            if (g.homeScore > 17) caught++;
+            else if (!g.gamePoss || g.awayScore > 21) picked++; // or run back to score, and kicked off again
+            else if (g.gameYardLine > 60) elsewhere++;
+        }
+        assertTrue("caught " + caught, caught > 15 && caught < 80);
+        assertTrue("picked " + picked, picked > 40);
+        assertEquals("nobody is tackled short of the end zone", 0, elsewhere);
+    }
+
+    @Test
+    public void touchbackTakesNoTime_andAKickTakesFiveSeconds() throws Exception {
+        Game g = liveGame();
+        int touchbacks = 0;
+        for (int i = 0; i < 40; i++) {
+            g.homeScore = 30;
+            g.awayScore = 10;
+            g.gameTime = 2000;
+            g.gamePoss = true;
+            g.gameEventLog.setLength(0);
+            call(g, "kickOff", homeTeam, awayTeam);
+            if (g.gameEventLog.indexOf("touchback") < 0) continue;
+            touchbacks++;
+            assertEquals(2000, g.gameTime);
+        }
+        assertTrue(touchbacks > 5);
+        for (int i = 0; i < 40; i++) {
+            g.gameTime = 2000;
+            g.gamePoss = true;
+            g.gameYardLine = 60;
+            g.gameEventLog.setLength(0);
+            call(g, "fieldGoalAtt", homeTeam, awayTeam);
+            if (g.gameEventLog.indexOf("missed the") < 0) continue;
+            assertEquals("a miss goes back to where it was snapped", 40, g.gameYardLine);
+            assertEquals(1995, g.gameTime);
+            return;
+        }
+        throw new AssertionError("no 57-yard try was missed");
+    }
+
+    @Test
     public void penaltyLog_showsTheDownItWasThrownOn() throws Exception {
         Game g = liveGame();
         g.gameDown = 2;

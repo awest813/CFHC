@@ -149,8 +149,11 @@ public class AiGameDecisionTest {
     }
 
     @Test
-    public void trailingByOneScoreLate_alwaysGoes() {
-        assertEquals(FourthDownCall.GO, fourth(12, 20, 270, 10, 16));
+    public void trailingByOneScoreLate_goesUnlessBackedUpWithTimeLeft() {
+        // 4:30 left and 4th and 12 at our own 20: punt and get it back, as with a field goal to make up.
+        assertEquals(FourthDownCall.PUNT, fourth(12, 20, 270, 10, 16));
+        assertEquals(FourthDownCall.GO, fourth(3, 20, 270, 10, 16));
+        assertEquals(FourthDownCall.GO, fourth(12, 20, 170, 10, 16));
         assertEquals(FourthDownCall.GO, fourth(3, 85, 200, 10, 17));
         assertEquals(FourthDownCall.GO, fourth(15, 30, 100, 0, 30));
     }
@@ -255,6 +258,29 @@ public class AiGameDecisionTest {
         g.gameTime = 1815;
         g.clockTimeout(home, true, 1845);
         assertEquals(2, g.homeTimeouts);
+    }
+
+    /** Seconds from 100 to the next snap after a play that left the clock running for 38. */
+    private int hurried(int down, int ourScore, int theirScore, int yardLine, int clock) {
+        g.homeScore = ourScore;
+        g.awayScore = theirScore;
+        g.gameDown = down;
+        g.gameYardLine = yardLine;
+        g.gameTime = clock - 38;
+        g.hurry(home, true, clock);
+        return clock - g.gameTime;
+    }
+
+    @Test
+    public void offensesHurry_whenTheClockIsAgainstThem() {
+        assertTrue(hurried(2, 17, 20, 30, 150) <= 18);
+        assertTrue("the clock stops for a first down", hurried(1, 17, 20, 30, 110) <= 14);
+        assertTrue("before halftime", hurried(2, 20, 17, 50, 1900) <= 18);
+        assertTrue("two scores behind", hurried(2, 10, 24, 50, 700) <= 23);
+        assertEquals("ahead", 38, hurried(2, 20, 17, 50, 150));
+        assertEquals("backed up before halftime", 38, hurried(2, 20, 17, 10, 1900));
+        assertEquals("early", 38, hurried(2, 17, 20, 50, 2700));
+        assertTrue("downs change the ball and stop the clock", hurried(5, 20, 17, 50, 600) <= 12);
     }
 
     @Test

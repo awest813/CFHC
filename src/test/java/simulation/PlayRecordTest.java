@@ -156,6 +156,10 @@ public class PlayRecordTest {
                 } else {
                     assertEquals(play, Result.SAFETY, p.result()); // sacked in the end zone
                 }
+                if (p.result() == Result.FUMBLED) {
+                    assertTrue(play, p.lostSpot() != PlayRecord.UNKNOWN && p.endSpot() <= p.lostSpot());
+                    if (p.touchdown()) assertEquals(play, 0, p.endSpot());
+                } else assertEquals(play, PlayRecord.UNKNOWN, p.lostSpot());
                 if (p.defender() != null) assertTrue(play, p.defense().contains(p.defender()));
                 else assertTrue("only a scorer gets away: " + play, p.touchdown());
             }

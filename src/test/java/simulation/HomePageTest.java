@@ -105,7 +105,7 @@ public class HomePageTest {
         assertEquals(100, WinChance.percent(g, g.homeTeam) + WinChance.percent(g, g.awayTeam), 1);
         g.homeTeam.teamOffTalent = g.awayTeam.teamOffTalent = 80;
         g.homeTeam.teamDefTalent = g.awayTeam.teamDefTalent = 80;
-        assertEquals("home teams win about 6 in 10 even games", 61, WinChance.percent(g, g.homeTeam), 1);
+        assertEquals("home teams win about 6 in 10 even games", 60, WinChance.percent(g, g.homeTeam), 1);
         g.awayTeam.teamOffTalent = 95;
         assertTrue(WinChance.percent(g, g.awayTeam) > 80);
     }

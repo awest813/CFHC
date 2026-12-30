@@ -177,7 +177,7 @@ public final class CallSheet {
             default -> { }
         }
         return text.replaceFirst(" and was tackled by .*?FUMBLE! .*?fumbled on the run\\.", ". FUMBLE!")
-                .replaceFirst("(\\d+:\\d\\d Q\\d|(TOP|BOT) OT\\d+) (?=SAFETY!)", "");
+                .replaceAll("(\\d+:\\d\\d Q\\d|(TOP|BOT) OT\\d+) ", "");
     }
 
     /** "You: Power. Them: Stack the box. They were ready for it."; empty when nobody called the play. */
