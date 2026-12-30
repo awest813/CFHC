@@ -4,12 +4,12 @@ import java.util.List;
 
 /** What the coach can call without the ball. {@link CallMatchup} says what each is good against. */
 public enum DefenseCall {
-    BASE("Base", "Sound against everything, great against nothing", 0, 1, 1),
+    BASE("Base", "Sound against everything", 0, 1, 1),
     STACK_BOX("Stack the box", "Stops the run. Open to play action", 0, 1, 1.15),
     RUN_BLITZ("Run blitz", "Stops runs cold or gives up a long one", 4, 1.5, 1.1),
     PASS_BLITZ("Pass blitz", "Rushes the passer. Open to screens", 14, 1.2, 1.1),
     PRESS_MAN("Press man", "No quick throws. Open to crossers", 2, 1.1, 1.15),
-    COVER_2("Cover 2", "Crowds short throws. Open deep middle", 0, 1, 0.9),
+    COVER_2("Cover 2", "Crowds short throws. Thin inside", 0, 1, 0.9),
     QUARTERS("Quarters", "No long passes. Soft underneath", 0, 0.9, 0.7),
     PREVENT("Prevent", "Nothing deep. Everything short is open", -10, 0.6, 0.3);
 
