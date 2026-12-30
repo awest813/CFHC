@@ -4292,25 +4292,6 @@ public class Team {
         return SchemeFit.NEITHER;
     }
 
-    /** How a shell should colour a scheme's fit note. */
-    public enum SchemeFitTone { GOOD, CAUTION, BAD, NEUTRAL }
-
-    /**
-     * Colour rule for {@link #schemeFitNote}: the coordinator's own book is good
-     * unless it is a QB-run book with a slow starter (caution); the head coach's
-     * book costs a little (caution); a book neither coach runs costs more (bad).
-     */
-    public SchemeFitTone schemeFitTone(boolean offense, int index) {
-        boolean slowQb = offense && PlaybookOffense.forIndex(index).featuresQbRuns()
-                && starterQbSpeed() < READ_OPTION_QB_SPEED;
-        return switch (schemeFit(offense, index)) {
-            case COORDINATOR -> slowQb ? SchemeFitTone.CAUTION : SchemeFitTone.GOOD;
-            case HEAD_COACH_ONLY -> SchemeFitTone.CAUTION;
-            case NEITHER -> SchemeFitTone.BAD;
-            case NO_COORDINATOR -> SchemeFitTone.NEUTRAL;
-        };
-    }
-
     /** One line on how the scheme fits the staff (and, for read-option books, the quarterback). */
     public String schemeFitNote(boolean offense, int index) {
         staff.Staff coordinator = offense ? OC : DC;
@@ -4319,14 +4300,13 @@ public class Team {
         switch (schemeFit(offense, index)) {
             case NO_COORDINATOR -> note = "No " + role + " on staff";
             case COORDINATOR -> note = index != (offense ? coordinator.offStrat : coordinator.defStrat)
-                    ? "\u2713 What your " + role + " runs without a running quarterback"
-                    : "\u2713 Your " + role + "'s scheme" + (HC != null && index == (offense ? HC.offStrat : HC.defStrat) ? " and your head coach's" : "");
-            case HEAD_COACH_ONLY -> note = "Your scheme, not your " + role + "'s: costs about a point a game";
-            default -> note = "New to you and your " + role + ": costs about 2 points a game";
+                    ? "What your " + role + " runs without a running quarterback"
+                    : "Your " + role + "'s scheme" + (HC != null && index == (offense ? HC.offStrat : HC.defStrat) ? " and your head coach's" : "");
+            case HEAD_COACH_ONLY -> note = "Your scheme, but your " + role + " has to learn it";
+            default -> note = "New to you and your " + role;
         }
         if (offense && PlaybookOffense.forIndex(index).featuresQbRuns() && starterQbSpeed() < READ_OPTION_QB_SPEED) {
-            note += ". Built on QB runs: your starter's speed is " + starterQbSpeed()
-                    + " (CPU staffs want " + READ_OPTION_QB_SPEED + "+)";
+            note += ". It wants a running quarterback: your starter's speed is " + starterQbSpeed();
         }
         return note;
     }

@@ -107,7 +107,7 @@ final class Hud {
         return c;
     }
 
-    /** Makes a component and what is in it clickable, with a hover shade. */
+    /** Makes a component clickable, by mouse or by Tab and Enter, with a shade under the pointer or the focus. */
     static <T extends JComponent> T click(T c, String hint, Runnable action) {
         if (action == null) return c;
         MouseAdapter m = new MouseAdapter() {
@@ -132,11 +132,47 @@ final class Hud {
         c.setToolTipText(hint);
         c.getAccessibleContext().setAccessibleDescription(hint);
         c.addMouseListener(m);
+        c.setFocusable(true);
+        c.addFocusListener(new java.awt.event.FocusListener() {
+            @Override
+            public void focusGained(java.awt.event.FocusEvent e) {
+                c.scrollRectToVisible(new java.awt.Rectangle(0, 0, c.getWidth(), c.getHeight()));
+                c.repaint();
+            }
+
+            @Override
+            public void focusLost(java.awt.event.FocusEvent e) {
+                c.repaint();
+            }
+        });
+        javax.swing.AbstractAction press = new javax.swing.AbstractAction() {
+            @Override
+            public void actionPerformed(java.awt.event.ActionEvent e) {
+                action.run();
+            }
+        };
+        for (String key : new String[]{"ENTER", "SPACE"}) c.getInputMap().put(javax.swing.KeyStroke.getKeyStroke(key), "hud.press");
+        c.getActionMap().put("hud.press", press);
+        if (c.getAccessibleContext().getAccessibleName() == null) c.getAccessibleContext().setAccessibleName(words(c));
         return c;
     }
 
+    /** Everything written in a component, for a screen reader. */
+    static String words(java.awt.Container c) {
+        StringBuilder out = new StringBuilder();
+        for (Component child : c.getComponents()) {
+            String s = child instanceof JLabel l && l.getText() != null ? l.getText().replace("<br>", " ").replaceAll("<[^>]*>", "")
+                    .replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+                    : child instanceof java.awt.Container inner ? words(inner) : "";
+            if (s.isBlank()) continue;
+            if (out.length() > 0) out.append(", ");
+            out.append(s.trim());
+        }
+        return out.toString();
+    }
+
     static boolean hovered(JComponent c) {
-        return c.getClientProperty("hud.hover") != null;
+        return c.getClientProperty("hud.hover") != null || c.isFocusOwner();
     }
 
     /** A clickable list row that lights up under the pointer. */
@@ -148,6 +184,10 @@ final class Hud {
                     Graphics2D g2 = smooth(g);
                     g2.setColor(DesktopTheme.tableHoverTint());
                     g2.fillRoundRect(0, 0, getWidth(), getHeight(), 8, 8);
+                    if (isFocusOwner()) { // a shade alone is too faint to find with the keyboard
+                        g2.setColor(DesktopTheme.textPrimary());
+                        g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 8, 8);
+                    }
                     g2.dispose();
                 }
                 super.paintComponent(g);

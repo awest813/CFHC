@@ -37,7 +37,7 @@ public class PlaybookOffenseTest {
         assertEquals(1, pb.getRunUsage());
         assertEquals(1, pb.getPassPref());
         assertEquals(0, pb.getPassProtection());
-        assertEquals(0, pb.getPassPotential());
+        assertEquals(1, pb.getPassPotential());
         assertEquals(1, pb.getPassUsage());
     }
 

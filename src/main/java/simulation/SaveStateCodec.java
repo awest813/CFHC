@@ -377,6 +377,7 @@ final class SaveStateCodec {
             putNested("newsStories", l.newsStories);
             putNested("weeklyScores", l.weeklyScores);
             putStrings("newsHeadlines", l.newsHeadlines);
+            if (l.staffPicksSchemes) put("staffPicksSchemes", List.of("true"));
             putStrings("newsTV", l.newsTV);
             putStrings("teamDiscipline", l.teamDiscipline);
             if (l.teamsFCSList != null) {
@@ -854,6 +855,7 @@ final class SaveStateCodec {
             if (scores != null) {
                 l.weeklyScores = new ArrayList<>(scores);
             }
+            l.staffPicksSchemes = has("staffPicksSchemes");
             l.newsHeadlines = stringList("newsHeadlines");
             if (l.newsHeadlines == null) l.newsHeadlines = new ArrayList<>();
             l.newsTV = stringList("newsTV");

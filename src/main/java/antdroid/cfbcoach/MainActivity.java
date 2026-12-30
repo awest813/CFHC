@@ -947,8 +947,9 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     private void setupPlaybookOff() {
         final PlaybookOffense[] pbOff = currentTeam.getPlaybookOff();
         java.util.List<ChoiceCardDialog.Choice> choices = new java.util.ArrayList<>();
+        simulation.SchemeRoom room = new simulation.SchemeRoom(userTeam);
         for (PlaybookOffense pb : pbOff) {
-            choices.add(new ChoiceCardDialog.Choice(pb.getStratName(), null, pb.getStratDescription()));
+            choices.add(new ChoiceCardDialog.Choice(pb.getStratName(), room.badge(true, pb.getIndex()), pb.getStratDescription()));
         }
         ChoiceCardDialog.show(this, getString(R.string.setup_pill),
                 getString(R.string.setup_offense_title), getString(R.string.setup_offense_subtitle),
@@ -966,8 +967,9 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
     private void setupPlaybooksDef() {
         final PlaybookDefense[] pbDef = currentTeam.getPlaybookDef();
         java.util.List<ChoiceCardDialog.Choice> choices = new java.util.ArrayList<>();
+        simulation.SchemeRoom room = new simulation.SchemeRoom(userTeam);
         for (PlaybookDefense pb : pbDef) {
-            choices.add(new ChoiceCardDialog.Choice(pb.getStratName(), null, pb.getStratDescription()));
+            choices.add(new ChoiceCardDialog.Choice(pb.getStratName(), room.badge(false, pb.getIndex()), pb.getStratDescription()));
         }
         ChoiceCardDialog.show(this, getString(R.string.setup_pill),
                 getString(R.string.setup_defense_title), getString(R.string.setup_defense_subtitle),

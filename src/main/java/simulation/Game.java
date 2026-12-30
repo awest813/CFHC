@@ -994,6 +994,7 @@ public class Game implements Serializable {
             }
             coachedTeam = homeTeam.isUserControlled() ? homeTeam
                     : (awayTeam.isUserControlled() ? awayTeam : null);
+            if (coachedTeam != null) SchemeRoom.staffPicks(coachedTeam, coachedTeam == homeTeam ? awayTeam : homeTeam);
             if (coachListener != null && coachedTeam != null) {
                 // Stash the season-long books BEFORE the coach's plan mutates them,
                 // so the end-of-game restore puts the real playbooks back (D8).

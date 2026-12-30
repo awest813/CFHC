@@ -129,6 +129,8 @@ public class League {
     // getWeeklyScores(), getNewsTV().
     ArrayList<ArrayList<String>> newsStories;
     ArrayList<String> newsHeadlines;
+    /** The user's staff answers each opponent's schemes for him ({@link SchemeRoom#staffPicks}). */
+    boolean staffPicksSchemes;
     ArrayList<ArrayList<String>> weeklyScores;
     // Package-private scratch list for disciplineAction() news.
     ArrayList<String> teamDiscipline;
@@ -3359,6 +3361,7 @@ public class League {
         applyWeeklyEconomyPulse();
 
         currentWeek++;
+        if (userTeam != null) SchemeRoom.staffPicks(userTeam, SchemeRoom.nextOpponent(userTeam));
     }
 
     /** Adds this season's players of the year to the league's list of past winners. */

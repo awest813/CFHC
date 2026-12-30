@@ -100,6 +100,7 @@ public final class CoachAgenda {
     /** The side of the ball where another scheme would help most against the next opponent. */
     private static void schemes(Team team, List<Item> items) {
         SchemeRoom room = new SchemeRoom(team);
+        if (room.staffChooses()) return;
         String title = null;
         String detail = null;
         double most = SCHEME_GAIN;

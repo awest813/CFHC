@@ -36,6 +36,14 @@
     <string name="scheme_offense">Offense</string>
     <string name="scheme_defense">Defense</string>
     <string name="scheme_run">Run it</string>
+    <string name="scheme_advice">Your staff\'s advice</string>
+    <string name="scheme_use">Use it</string>
+    <string name="scheme_running">Running now</string>
+    <string name="scheme_pick">Staff pick</string>
+    <string name="scheme_weekly_on">On. They answer each opponent for you.</string>
+    <string name="scheme_weekly_off">Off. You pick the schemes yourself.</string>
+    <string name="scheme_turn_on">Turn on</string>
+    <string name="scheme_turn_off">Turn off</string>
 
     <string name="box_summary">Summary</string>
     <string name="box_stats">%1$s player stats</string>

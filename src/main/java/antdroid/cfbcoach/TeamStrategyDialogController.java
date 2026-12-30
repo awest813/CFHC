@@ -2,13 +2,12 @@ package antdroid.cfbcoach;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 
 import simulation.SchemeRoom;
 import simulation.Team;
 import ui.LineList;
 
-/** The scheme room ({@link SchemeRoom}): every offense and defense, and a button to run it. */
+/** The scheme room ({@link SchemeRoom}): the staff's advice, then every offense and defense to choose from, the best first. */
 final class TeamStrategyDialogController {
 
     private TeamStrategyDialogController() {
@@ -25,17 +24,26 @@ final class TeamStrategyDialogController {
     private static List<LineList.Line> lines(MainActivity activity, Team team, boolean offense) {
         SchemeRoom room = new SchemeRoom(team);
         List<LineList.Line> out = new ArrayList<>();
+        if (!room.advice().isEmpty()) {
+            LineList.Line advice = new LineList.Line("", activity.getString(R.string.scheme_advice), room.advice(), "", false, false, null);
+            out.add(room.staffWouldChange() ? advice.withButton(activity.getString(R.string.scheme_use), room::useStaffPicks) : advice);
+        }
+        boolean weekly = room.staffChooses();
+        out.add(new LineList.Line("", SchemeRoom.STAFF_PICKS, activity.getString(weekly ? R.string.scheme_weekly_on : R.string.scheme_weekly_off),
+                "", false, false, null)
+                .withButton(activity.getString(weekly ? R.string.scheme_turn_off : R.string.scheme_turn_on), () -> room.setStaffChooses(!weekly)));
         out.add(LineList.Line.note(room.against(offense)));
-        for (SchemeRoom.Option o : room.options(offense)) {
-            StringBuilder detail = new StringBuilder(o.plan()).append('\n');
-            for (int i = 0; i < o.traits().size(); i++) {
-                String trait = o.traits().get(i).text();
-                detail.append(i == 0 ? trait : ", " + trait.substring(0, 1).toLowerCase(Locale.ROOT) + trait.substring(1));
-            }
-            detail.append(".\n").append(o.staff());
+        for (SchemeRoom.Option o : room.ranked(offense)) {
+            StringBuilder detail = new StringBuilder();
+            if (o.current()) detail.append(activity.getString(R.string.scheme_running)).append(". ");
+            if (o.pick()) detail.append(activity.getString(R.string.scheme_pick)).append(". ");
+            if (!o.verdict().isEmpty()) detail.append(o.verdict()).append('.');
+            if (detail.length() > 0) detail.append('\n');
+            detail.append(o.plan()).append('\n').append(o.profile()).append('\n').append(o.why());
             LineList.Line line = new LineList.Line("", o.name(), detail.toString(), o.worthText(), o.current(), false, null);
             out.add(o.current() ? line : line.withButton(activity.getString(R.string.scheme_run), () -> room.choose(offense, o.index())));
         }
+        out.add(LineList.Line.note(SchemeRoom.POINTS_HELP));
         return out;
     }
 }

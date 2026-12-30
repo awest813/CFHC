@@ -46,7 +46,7 @@ public class PlaybookDefenseTest {
     public void playbook1_hasCorrectRunPassPref() {
         PlaybookDefense pb = new PlaybookDefense(1);
         assertEquals(1, pb.getRunPref());
-        assertEquals(0, pb.getRunStop());
+        assertEquals(-1, pb.getRunStop());
         assertEquals(0, pb.getRunCoverage());
         assertEquals(1, pb.getRunSpy());
         assertEquals(1, pb.getPassPref());

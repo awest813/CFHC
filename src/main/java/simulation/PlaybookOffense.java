@@ -2,8 +2,8 @@ package simulation;
 
 /**
  * An offensive scheme. The numbers are balanced by measurement: with books handed
- * out at random across simulated leagues, each wins 49-51% of its games on average
- * (Quick Game used to win 42% and Spread RPO 45%, while Zone Read won 56%). Only
+ * out at random across simulated leagues, each wins 48-52% of its games. Measure again
+ * (and refill {@link SchemeMatchup}'s tables) after changing a number. Only
  * the pass/run weights, potentials and protections, and passUsage reach the game;
  * runUsage is not used.
  */
@@ -64,20 +64,20 @@ public class PlaybookOffense {
 
     public void playBook1() {
         stratName = "Multiple Pro";
-        stratDescription = "Play a balanced, multiple offense that can shift between under-center looks, shotgun, run game, and play-action.";
+        stratDescription = "A bit of everything, half runs and half passes. No defense has an easy answer to it.";
         runPref = 1;
         runProtection = 0;
         runPotential = 0;
         runUsage = 1;
         passPref = 1;
         passProtection = 0;
-        passPotential = 0;
+        passPotential = 1;
         passUsage = 1;
     }
 
     public void playBook2() {
         stratName = "Power Spread";
-        stratDescription = "Play a run-first spread built around physical blocking, tempo control, and play-action shots.";
+        stratDescription = "Run the ball behind strong blocking, then fake the run and throw.";
         runPref = 2;
         runProtection = 1;
         runPotential = 0;
@@ -90,20 +90,20 @@ public class PlaybookOffense {
 
     public void playBook3() {
         stratName = "Quick Game";
-        stratDescription = "Use high-percentage throws, spacing concepts, and timing routes to stay on schedule.";
+        stratDescription = "Short, safe passes that keep the chains moving. The ball is out before the rush arrives.";
         runPref = 2;
         runProtection = 0;
         runPotential = 1;
         runUsage = 0;
         passPref = 3;
-        passProtection = 1;
+        passProtection = 2;
         passPotential = 0;
         passUsage = 1;
     }
 
     public void playBook4() {
         stratName = "Air Raid";
-        stratDescription = "Play a pass-heavy spread with wide formations and explosive potential, accepting protection risk.";
+        stratDescription = "Spread the receivers wide and throw most of the time. Big plays, but the quarterback gets hit.";
         runPref = 1;
         runProtection = -2;
         runPotential = 1;
@@ -116,20 +116,20 @@ public class PlaybookOffense {
 
     public void playBook5() {
         stratName = "Zone Read";
-        stratDescription = "Feature QB run reads and option looks that stress linebackers and create rushing lanes.";
+        stratDescription = "The quarterback reads one defender, then hands off or keeps it. A fast quarterback helps.";
         runPref = 3;
         runProtection = 0;
         runPotential = 1;
         runUsage = 1;
         passPref = 2;
         passProtection = -1;
-        passPotential = -1;
+        passPotential = 0;
         passUsage = 0;
     }
 
     public void playBook6() {
         stratName = "Spread RPO";
-        stratDescription = "Blend option runs with packaged throws, leaning pass-first while still punishing light boxes.";
+        stratDescription = "One play, two choices: the quarterback hands off or throws, whichever is open. Passes more than it runs.";
         runPref = 2;
         runProtection = -1;
         runPotential = 1;

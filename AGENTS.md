@@ -67,7 +67,8 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
 - Scores and season review: `simulation.GameBoard` groups the scoreboard and postseason, `simulation.SeasonReview` is built
   once at the summary step (`League.getSeasonReview()`); both shells only draw them. Week w's scores and news are filed on
   page w + 1 of `weeklyScores` / `newsStories`; name pages with `SeasonPresentation.getWeekPageName`.
-- Matchday: `simulation.SchemeMatchup` prices one book against another (`SchemeRoom` is the scheme page over it), `MatchupView`
+- Matchday: `simulation.SchemeMatchup` prices one book against another in points of *margin*, plus the team's players and staff
+  (`SchemeRoom` is the scheme page over it; `League.staffPicksSchemes` lets the staff choose weekly), `MatchupView`
   is the scouting report, `BoxScoreView` the box score and play-by-play, `WeekReview` the page after a week
   (`SeasonAdvanceResult.getWeekReview()`). Desktop draws them with `MatchCards`. Coaching choices are a `GameCoachPlan`: desktop
   asks during games ("Coach Games Live"), Android keeps a standing `GamedayPlan`. An opponent saved from a lower division
@@ -100,7 +101,8 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
   table matches headlines and rewrites bodies, so change a story's wording and its pattern together (`NewsPageTest` checks).
 - Desktop look: colours, fonts and buttons come from `DesktopTheme`, card building blocks from `Hud`, home cards from
   `HomeCards`. Use `DesktopTheme.font()` / `mono()`, never `new Font(...)`; the bundled Inter lacks some symbols (arrows,
-  check marks), so check a new glyph on screen. Android's bottom tabs reuse the drawer's ids (`menu/main_tabs.xml`).
+  check marks), so check a new glyph on screen. `Hud.click` / `linkRow` give a row its keyboard and screen-reader support:
+  never add a bare mouse listener for something the user has to press. Android's bottom tabs reuse the drawer's ids (`menu/main_tabs.xml`).
 - `League.penalizeTeams()` and other loops that may fire a coach must iterate a copy of `teamList`: firings re-sort it.
 - Without the Android SDK, `python3 scripts/verify_android_res.py` checks resources and every `R.*` reference.
 - Android screen tests (Robolectric, `src/test/java/antdroid/**`): `./gradlew :app:testDebugUnitTest --tests 'antdroid.cfbcoach.*'`.

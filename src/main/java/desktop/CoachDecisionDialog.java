@@ -136,7 +136,7 @@ final class CoachDecisionDialog {
             });
             body.add(Hud.line(Hud.fixed(Hud.muted(offense ? "Offense" : "Defense"), 70), box, null));
         }
-        body.add(Hud.muted("Points are what each scheme is worth a game against theirs. A change is for this game only."));
+        body.add(Hud.wrapped("Points are how far a scheme should move the final score your way. A change is for this game only.", 390, DesktopTheme.textSecondary()));
         return Hud.card("Schemes", body);
     }
 
@@ -144,7 +144,8 @@ final class CoachDecisionDialog {
     static String[] schemeNames(SchemeRoom room, boolean offense) {
         List<String> names = new ArrayList<>();
         for (SchemeRoom.Option o : room.options(offense)) {
-            String line = o.name() + ", " + o.worthText();
+            String line = o.name() + ", " + o.worthText() + ", " + o.verdict().toLowerCase(java.util.Locale.ROOT)
+                    + (o.pick() ? " (staff pick)" : "");
             names.add(line);
             if (o.current()) names.add(0, "Keep " + line);
         }

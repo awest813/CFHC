@@ -1,9 +1,7 @@
 package simulation;
 
 /**
- * A defensive scheme, balanced like {@link PlaybookOffense} (Zero Pressure used to
- * win 56%; Cover 3 Match's pass focus of 7 pushed every opponent into running at
- * its weak front, and it won 46%). runSpy and passSpy are not used by the game.
+ * A defensive scheme, balanced like {@link PlaybookOffense}: each wins 49-52% of its games. runSpy and passSpy are not used by the game.
  */
 public class PlaybookDefense {
     public Team team;
@@ -59,9 +57,9 @@ public class PlaybookDefense {
 
     public void playBook1() {
         stratName = "Multiple 4-2-5";
-        stratDescription = "Play a balanced modern nickel defense that can fit the run without sacrificing coverage bodies.";
+        stratDescription = "Five defensive backs, ready for the run or the pass. No offense has an easy answer to it.";
         runPref = 1;
-        runStop = 0;
+        runStop = -1;
         runCoverage = 0;
         runSpy = 1;
         passPref = 1;
@@ -72,20 +70,20 @@ public class PlaybookDefense {
 
     public void playBook2() {
         stratName = "Bear Front";
-        stratDescription = "Load the box with a heavy front to squeeze the run game. Strong against rushing attacks, but vulnerable to explosive passes.";
+        stratDescription = "Crowd the line of scrimmage to shut down the run. Leaves room to throw.";
         runPref = 2;
         runStop = 1;
         runCoverage = 2;
         runSpy = 1;
         passPref = 1;
         passRush = 0;
-        passCoverage = -2;
+        passCoverage = -1;
         passSpy = 0;
     }
 
     public void playBook3() {
         stratName = "Zero Pressure";
-        stratDescription = "Bring aggressive man pressure with no deep safety help. Creates disruption, but one missed coverage can turn into a big play.";
+        stratDescription = "Send extra rushers and leave no one deep. Stops runs and hurries throws, but one miss is a big play.";
         runPref = 1;
         runStop = 0;
         runCoverage = 1;
@@ -98,7 +96,7 @@ public class PlaybookDefense {
 
     public void playBook4() {
         stratName = "Tampa 2";
-        stratDescription = "Play a two-high zone shell with linebacker help underneath. Protects against quick passing, but can soften the run front.";
+        stratDescription = "Two safeties stay deep and the rest guard the short throws. Gives up some yards on the ground.";
         runPref = 2;
         runStop = -1;
         runCoverage = 0;
@@ -111,7 +109,7 @@ public class PlaybookDefense {
 
     public void playBook5() {
         stratName = "Cover 3 Match";
-        stratDescription = "Play a match-zone structure built to limit deep shots while conceding some space underneath and on the ground.";
+        stratDescription = "Take away the pass first, above all the long one. A good running team can gash it.";
         runPref = 3;
         runStop = -1;
         runCoverage = -2;
