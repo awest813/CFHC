@@ -37,16 +37,20 @@ Phases 1 to 3 need no 3D and end in a playable flat version. Phase 4 is the poin
 
 `CallMatchup.TABLE` gives each pair of calls an edge in points. Scheme fit adds to it, and a call used more than
 about four times in fourteen loses some. The other staff picks before seeing the call, from the down and distance
-and from what the user has been calling. Measured over 2,000 to 3,000 games a strategy, average margin against an equal team:
+and from what the user has been calling. Measured over 1,000 games a strategy (200 for a single call), average margin against an equal team:
 
 | Strategy | Margin |
 |---|---|
 | Coach's pick every snap | 0 |
 | Sensible, varied calls | about 0 |
-| Always the best answer to what the other staff leans to | +2.5 on offense, +1.5 on defense |
+| Always the best answer to what the other staff leans to | about +3 on offense, +0.5 on defense |
 | Random calls on offense | -4.6 |
-| Any two calls in turn (300 games each) | -3 to -30 |
-| The same call every snap | -12 to -35, except Base on defense, about -1 |
+| Any two calls in turn (200 games each) | -4 to -30 |
+| The same call every snap | -10 to -33, except Base on defense, about 0 |
+
+The table follows what coaches teach. Rubs and crossers beat man coverage, quick throws and screens beat a blitz.
+Quarters gives up the flat and hitches, and its safeties fit the run and bite on a fake. Cover 2 is thin inside and up
+the seams. A play fake moves zone defenders, not a man who follows a receiver. A loaded box costs a runner about a yard.
 
 Measure again after changing any number in `OffenseCall`, `DefenseCall`, `CallMatchup` or `CallSheet`.
 Not called by the user yet: two-point tries, onside kicks and the two-point overtimes. The staff decides those.
@@ -57,6 +61,9 @@ Not called by the user yet: two-point tries, onside kicks and the two-point over
   goal line is x = 0), plus the moments that matter (snap, throw, catch, hit, whistle). A 3D scene needs nothing else.
 - The ball carrier, passer and target follow a `Path` that ends at the engine's spot. The credited tackler has a place
   to be at that exact time (`Man.meet`). Everyone else has a `Job` (block, rush, cover, run a route, pursue).
+- Throws leave about 2.6 seconds after the snap (NFL 2.7 to 2.9), sooner on a quick pass or screen. With time to spare on
+  a short throw the target crosses the field or curls back, and a back helps the line first.
+- `simulation.CatchPoint` splits a finished gain into air yards and yards after the catch, for views only.
 - Kicks, flags and tries have no lineups in the record; those scenes use unnamed players (`Actor.player` is null).
 - One play's ball position across the field (`nextY`) sets up the next one, between the hash marks.
 - `ChoreographerTest` checks whole games: ends at the engine's spot, tackler there, no impossible speeds, nobody off the field.

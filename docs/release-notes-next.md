@@ -8,6 +8,12 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   chance to win) and a "This week" list: hurt players to play or sit, short positions, redshirts, transfer offers and
   more. Each line opens the screen that handles it.
 - **Win chance you can trust.** It is fitted to more than 10,000 simulated games.
+- **Games closer to real college football.** More long completions, quarterbacks who scramble, a believable number of drops,
+  and third downs that convert at real rates (about 72% with a yard to go, 28% with ten). Staffs go for two when down
+  eight in the fourth quarter.
+- **Play calls follow real coaching** (desktop, Call the Plays). Crossers beat man coverage, quick throws beat quarters, a play
+  fake fools zones but not man, and man coverage gives the quarterback room to run.
+- **Plays look right.** Receivers run after the catch, passers wait for the route, backs help the line before going out.
 - **Phone navigation.** Tabs along the bottom for Home, Roster, Schedule, Standings and More. The header that repeated your
   school's name is gone, so lists show much more. The Depth Chart button opens the depth chart; it used to open Redshirts
   all season.

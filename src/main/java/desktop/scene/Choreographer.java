@@ -329,7 +329,7 @@ public final class Choreographer {
 
     private void routes(List<Man> off, Man target, double depth) {
         for (Man m : off) {
-            if (m == target || m.job != null) continue;
+            if (m == target || m.job != null || m.position.equals("QB")) continue;
             double in = m.y < MIDDLE ? 1 : -1;
             double d = clamp(depth * rnd(0.6, 1.3), 4, 28);
             double end = Math.min(107.5, los + d);
@@ -348,6 +348,11 @@ public final class Choreographer {
         return 0.35 + tackler.distance(x, y) / 7.6;
     }
 
+    /** The same for a man who has been running flat out since the kick. */
+    private static double needsAfterKick(Man tackler, double x, double y) {
+        return 0.35 + tackler.distance(x, y) / Math.max(7.6, tackler.top() * 0.99);
+    }
+
     /**
      * Be there when the ball carrier goes down. A man too far off to make it lines up nearer, and if
      * that is not enough the play after {@code keep} takes longer.
@@ -360,7 +365,8 @@ public final class Choreographer {
             tackler.x = Math.max(Math.min(tackler.x, los + 1.8), tackler.x + (run.endX() - tackler.x) * part);
             tackler.y += (run.endY() - tackler.y) * part;
         }
-        run.stretchTo(from + needs(tackler, run.endX(), run.endY()), keep);
+        boolean kick = p.kind() != PlayRecord.Kind.PASS && !mayCheat;
+        run.stretchTo(from + (kick ? needsAfterKick(tackler, run.endX(), run.endY()) : needs(tackler, run.endX(), run.endY())), keep);
         double dx = tackler.x - run.endX();
         double dy = tackler.y - run.endY();
         double d = Math.max(0.5, Math.hypot(dx, dy));
@@ -519,6 +525,16 @@ public final class Choreographer {
         };
     }
 
+    /** From the snap to the throw: about 2.7 seconds on average, less when the call or a short throw says so. */
+    private double throwTime(double depth, boolean toBack) {
+        OffenseCall call = p.offenseCall();
+        if (call == OffenseCall.QUICK_PASS) return rnd(1.4, 1.9);
+        if (call == OffenseCall.SCREEN) return rnd(1.7, 2.2);
+        if (toBack) return rnd(2.2, 3.1);
+        double usual = depth < 5 ? rnd(1.6, 2.6) : depth < 15 ? rnd(2.2, 3) : rnd(2.6, 3.3);
+        return usual + (call == OffenseCall.PLAY_ACTION ? 0.3 : 0);
+    }
+
     private void pass() {
         List<Man> off = lineUpOffense(5);
         List<Man> def = lineUpDefense(off);
@@ -537,15 +553,23 @@ public final class Choreographer {
         // The target's route.
         double in = target.y < MIDDLE ? 1 : -1;
         double catchY;
-        if (target.position.equals("RB")) catchY = inBounds(spotY + (target.y < spotY ? -1 : 1) * rnd(5, 11));
+        boolean back = target.position.equals("RB");
+        double wait = throwTime(depth, back);
+        // Time to spare on a short throw: he works across the field, or goes past the spot and comes back.
+        double spare = back ? 0 : Math.max(0, wait + 0.4 - Math.hypot(catchX - target.x, 4) / 6);
+        boolean across = depth < 20 && spare > 0.4 && (p.offenseCall() == OffenseCall.CROSSERS || random.nextInt(2) == 0);
+        if (back) catchY = inBounds(spotY + (target.y < spotY ? -1 : 1) * rnd(5, 11));
         else if (depth > 20) catchY = inBounds(target.y + in * rnd(0, 7));
-        else catchY = inBounds(target.y + in * rnd(2, 6 + Math.max(0, depth) * 0.5));
-        Path route = new Path(snap + (target.position.equals("RB") ? 0.5 : 0.05), target.x, target.y);
+        else catchY = inBounds(target.y + in * (across ? 4 + Math.min(16, spare * 6) : rnd(2, 6 + Math.max(0, depth) * 0.5)));
+        // A back helps with the rush before he slips out.
+        double leaves = back ? Math.max(0.5, wait + 0.4 - Math.hypot(catchX - target.x, catchY - target.y) / 6) : 0.05;
+        Path route = new Path(snap + leaves, target.x, target.y);
         double toX = Math.max(target.x + 2.5, target.x + (catchX - target.x) * 0.62);
-        if (!target.position.equals("RB")) route.run(Math.min(107, toX), target.y + in * 0.4, 6.2);
+        if (!back && !across && depth < 20 && spare > 0.4) toX = Math.max(toX, catchX + Math.min(5, spare * 3));
+        if (!back) route.run(Math.min(107, toX), target.y + in * 0.4, 6.2);
         route.run(catchX, catchY, depth > 20 ? 7.6 : 6);
         double flight = 0.25 + Math.hypot(catchX - (los - 6.5), catchY - spotY) / 23;
-        double early = snap + (p.offenseCall() == OffenseCall.QUICK_PASS || p.offenseCall() == OffenseCall.SCREEN ? 1 : 1.5);
+        double early = snap + wait;
 
         // Whoever comes down with it instead has to get there too.
         Man picker = picked ? who(def, p.defender(), "CB") : null;
@@ -666,8 +690,9 @@ public final class Choreographer {
             Man.Job before = m.job;
             Man.Job after = pursue(0.1);
             m.job = (me, t) -> {
-                if (t > from || before == null) after.think(me, t);
-                else before.think(me, t);
+                if (t > from) after.think(me, t);
+                else if (before != null) before.think(me, t);
+                else me.go(me.x, me.y, 0);
             };
             m.freeAfter = true;
         }
@@ -676,7 +701,7 @@ public final class Choreographer {
             // Not where he lined up but where he will be when the ball is caught.
             for (Man m : chasers) {
                 if (m.position.equals("K") || m.position.equals("QB")) continue;
-                if (tackler == null || m.distance(stop, y) < tackler.distance(stop, y)) tackler = m;
+                if (tackler == null || needsAfterKick(m, stop, y) < needsAfterKick(tackler, stop, y)) tackler = m;
             }
             if (tackler != null) {
                 tackler.path = null;

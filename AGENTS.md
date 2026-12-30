@@ -78,6 +78,9 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
 - Play calling (desktop, "Call the Plays"): `Game.callSheet()` holds the user's calls (`OffenseCall`, `DefenseCall`) and picks the
   other staff's; `CallMatchup` is everything a call changes, and `NONE` must change nothing. `GameCoachListener.play` hands
   `desktop.PlayCallWindow` the game before kickoff. The balance table is in the plan above: re-measure after changing a number.
+- Game balance: `Game.throwDepth` (depth of throws), `scrambleChance` and `DROP_SHARE` are set against college averages; `CatchPoint` only
+  splits a finished gain for views and must not use `SimRandom`. After changing game balance refit `WinChance` and re-measure the table
+  in the plan.
 - Showing plays (desktop): `desktop.scene.Choreographer.stage(record, y)` makes a `PlayScene` (22 players and the ball over time) that
   ends where the engine said; `PlayFieldView` only draws it. It has its own seeded random numbers. `PlayCallWindow` tells a play's
   result at its whistle, so anything new there must not give it away earlier; call `catchUp()` before asking something mid-snap.

@@ -391,7 +391,7 @@ public class GameRulesTest {
     public void twoPointChart_secondHalfOnly_onScoreChangingMargins() {
         Game g = liveGame();
         g.gamePoss = true;
-        int[][] yes = {{13, 12}, {12, 14}, {20, 15}, {10, 15}, {26, 14}, {10, 20}};
+        int[][] yes = {{13, 12}, {12, 14}, {20, 15}, {10, 15}, {26, 14}, {10, 20}, {13, 21}};
         int[][] no = {{14, 7}, {7, 7}, {21, 14}, {10, 13}, {3, 10}};
         g.gameTime = 600;
         for (int[] sc : yes) {
@@ -402,6 +402,13 @@ public class GameRulesTest {
             g.homeScore = sc[0]; g.awayScore = sc[1];
             assertFalse("kick at " + sc[0] + "-" + sc[1], g.wantsTwoPoint());
         }
+        g.homeScore = 20; g.awayScore = 24; // down 4: only once a field goal could decide it
+        assertFalse(g.wantsTwoPoint());
+        g.gameTime = 400;
+        assertTrue(g.wantsTwoPoint());
+        g.gameTime = 1200; // down 8 with most of the half left: kick
+        g.homeScore = 13; g.awayScore = 21;
+        assertFalse(g.wantsTwoPoint());
         g.gameTime = 2400; // first half: always kick
         g.homeScore = 13; g.awayScore = 12;
         assertFalse(g.wantsTwoPoint());

@@ -17,21 +17,26 @@ final class CallMatchup {
     private static final double EDGE_DEPTH = 0.06;
     private static final double EDGE_PICKS = 0.16;
 
-    /** Points of edge for the offense: a row for each {@link OffenseCall}, a column for each {@link DefenseCall}. */
+    /**
+     * Points of edge for the offense: a row for each {@link OffenseCall}, a column for each {@link DefenseCall}.
+     * It follows what coaches teach. Rubs and crossers beat man, quick throws and screens beat a blitz. Quarters
+     * gives up the flat and hitches, and its safeties fit the run and bite on a fake. Cover 2 is thin inside and up
+     * the seams. A fake moves zone defenders, not a man told to follow a receiver, and takes too long against a blitz.
+     */
     private static final double[][] TABLE = {
             // Base Stack RunBl PassBl Press Cov2 Quart Prev
-            {0, -2, -1, 0, 0, 1, 1, 2},      // Inside zone
-            {0, -1, -2, 1, 0, 1, 1, 2},      // Power
-            {0, -1, 1, 0, -1, 0, 1, 2},      // Outside zone
-            {-0.5, -2, -1, 2, 0, 0.5, 1, 2}, // Draw
-            {0, -1, 1, 0, 1, -1, 0, 1},      // Read option
-            {0, -2, -1, 0, 0, 0, 0, 1},      // QB sneak
-            {0, 1, 1, 2, -2, -1, 0, 1},      // Quick pass
-            {0, 0, 1, 2, -1, -1, 0, 1},      // Screen
-            {0, 1, 1, -1, 0, -1, 0, 1},      // Crossing routes
-            {0, 1, 1, 0, 0, 1, -1, -1},      // Tight end seam
-            {0, 2, 2, -2, 1, -1, -1, -2},    // Play action
-            {0, 1, 2, -1, 1, 0, -2, -2},     // Deep shot
+            {0, -2, -1, 0, 0, 1, 0.5, 2},      // Inside zone
+            {0, -1, -2, 1, 0, 1, 0, 2},        // Power
+            {0, -1, 1, 0, 0.5, -0.5, 0, 2},    // Outside zone
+            {-0.5, -2, -1, 2, 0.5, 0.5, 1, 2}, // Draw
+            {0, -1, 1, 0, 1, -1, -0.5, 1},     // Read option
+            {0, -2, -1, 0, 0, 0, 0, 1},        // QB sneak
+            {0, 1, 1, 1.5, -2, -1, 1, 1},      // Quick pass
+            {0, 0, 1, 2, -1, -1, 1, 1},        // Screen
+            {0, 1, 0, -1, 1, -1, 0.5, 1},      // Crossing routes
+            {0, 1, 1, 0, 0, 1, -1, -1},        // Tight end seam
+            {0, 2, 2, -2, -1, 0.5, 0.5, -2},   // Play action
+            {0, 1, 2, -1, 1, 0, -2, -2},       // Deep shot
     };
 
     final OffenseCall offense;
@@ -81,6 +86,18 @@ final class CallMatchup {
 
     double depth() {
         return offense == null ? 1 : offense.depth * (1 + EDGE_DEPTH * edge);
+    }
+
+    /** On the chance the quarterback takes off: man coverage turns its back on him, a quick throw is gone too soon. */
+    double scramble() {
+        if (offense == null) return 1;
+        double early = offense == OffenseCall.QUICK_PASS || offense == OffenseCall.SCREEN ? 0.3 : 1;
+        return early * switch (defense) {
+            case PRESS_MAN -> 1.5;
+            case PASS_BLITZ -> 1.2;
+            case COVER_2 -> 0.8;
+            default -> 1;
+        };
     }
 
     double picks() {

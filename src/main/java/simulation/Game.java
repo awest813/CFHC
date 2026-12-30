@@ -224,7 +224,7 @@ public class Game implements Serializable {
     /** Change in that share per point of blocking advantage. */
     static final double RUN_STUFF_PER_BLOCK = 0.005;
     /** Added to the run preference on first and second down. */
-    static final double EARLY_DOWN_RUN_LEAN = 0.12;
+    static final double EARLY_DOWN_RUN_LEAN = 0.07;
     /**
      * How strongly a book's run/pass preference sets its early-down calls. At full
      * strength a 2-to-1 preference made Power Spread run 82% of early downs and
@@ -255,7 +255,14 @@ public class Game implements Serializable {
      */
     static final double PASS_TIMING_BONUS = 10;
     /** Chance a receiver who shakes free after the catch reaches the open field. */
-    static final double PASS_BREAKAWAY_CHANCE = 0.20;
+    static final double PASS_BREAKAWAY_CHANCE = 0.32;
+    /** Deepest throw as a share of the even roll it replaces; see {@link #throwDepth}. */
+    static final double DEPTH_TOP = 1.5;
+    /** Share of a receiver's bad hands (100 - catching) that shows as drops among his incompletions. */
+    static final double DROP_SHARE = 0.75;
+    /** Scramble chance for a quarterback of {@link #SCRAMBLE_SPEED} at league-average pressure. */
+    static final double SCRAMBLE_RATE = 0.04;
+    static final int SCRAMBLE_SPEED = 70;
     /** Divides the carrier's speed plus blocking into yards before contact. */
     static final double RUN_BASE_DIVISOR = 10;
     private final int fatigueDropSuper = 13;
@@ -1800,7 +1807,7 @@ public class Game implements Serializable {
 
         selQB = firstHealthy(offense.getTeamQBs(), x);
         if (offense.getPlaybookOffense().featuresQbRuns())
-            selQB.gameSim = Math.pow(selQB.getRatSpeed(), 1.485) * SimRandom.nextDouble();
+            selQB.gameSim = 0.9 * Math.pow(selQB.getRatSpeed(), 1.485) * SimRandom.nextDouble();
         else
             selQB.gameSim = 0.25 * Math.pow(selQB.getRatSpeed(), 1.485) * SimRandom.nextDouble();
         if (calls.offense != null) {
@@ -1924,6 +1931,12 @@ public class Game implements Serializable {
                 return;
             }
 
+        } else if (SimRandom.nextDouble() < scrambleChance(selQB.getRatSpeed(), pressureOnQB) * calls.scramble()) {
+            // Nobody open and a way out: he takes off himself.
+            selQB.gameSim = 1;
+            selRB.gameSim = 0;
+            tape.becomes(PlayRecord.Kind.SCRAMBLE);
+            rushPlay(offense, defense, selQB, selRB, selTE, selDL, selLB, selCB, selS2, selS);
         } else {
 
             //Throw  Ball
@@ -1998,7 +2011,7 @@ public class Game implements Serializable {
 
             if (coverage * SimRandom.nextDouble() > completion * SimRandom.nextDouble()) {
                 if (pos.equals("WR")) {
-                    if (100 * SimRandom.nextDouble() < (100 - selWR.getRatCatch() - getArchetypeDropReduction(selWR)) / 3) {
+                    if (100 * SimRandom.nextDouble() < (100 - selWR.getRatCatch() - getArchetypeDropReduction(selWR)) * DROP_SHARE) {
                         //drop
                         if (keepsFullLog())
                             gameEventLog.append(getEventLog()).append(offense.getAbbr()).append(" WR ").append(selWR.name).append(" dropped the catch.");
@@ -2013,7 +2026,7 @@ public class Game implements Serializable {
                     }
                 }
                 if (pos.equals("TE")) {
-                    if (100 * SimRandom.nextDouble() < (100 - selTE.getRatCatch() - getArchetypeDropReduction(selTE)) / 3) {
+                    if (100 * SimRandom.nextDouble() < (100 - selTE.getRatCatch() - getArchetypeDropReduction(selTE)) * DROP_SHARE) {
                         //drop
                         if (keepsFullLog())
                             gameEventLog.append(getEventLog()).append(offense.getAbbr()).append(" TE ").append(selTE.name).append(" dropped the catch.");
@@ -2028,7 +2041,7 @@ public class Game implements Serializable {
                     }
                 }
                 if (pos.equals("RB")) {
-                    if (100 * SimRandom.nextDouble() < (100 - selRB.getRatCatch() - getArchetypeDropReduction(selRB)) / 3) {
+                    if (100 * SimRandom.nextDouble() < (100 - selRB.getRatCatch() - getArchetypeDropReduction(selRB)) * DROP_SHARE) {
                         //drop
                         if (keepsFullLog())
                             gameEventLog.append(getEventLog()).append(offense.getAbbr()).append(" RB ").append(selRB.name).append(" dropped the catch.");
@@ -2070,7 +2083,7 @@ public class Game implements Serializable {
 
                 if (pos.equals("WR")) {
 
-                    yardsGain = (int) (((selQB.getRatPassPow()) + (selWR.getRatSpeed()) - (selCB.getRatSpeed())) * SimRandom.nextDouble() / PASS_DEPTH_DIVISOR * calls.depth() //STRATEGIES
+                    yardsGain = (int) (((selQB.getRatPassPow()) + (selWR.getRatSpeed()) - (selCB.getRatSpeed())) * throwDepth(SimRandom.nextDouble()) / PASS_DEPTH_DIVISOR * calls.depth() //STRATEGIES
                             + offense.getPlaybookOffense().getPassPotential() - defense.getPlaybookDefense().getPassCoverage());
                     //see if receiver can get yards after catch
                     int wrYacBonus = getArchetypeYacBonus(selWR) + (selWR.hasArchetype(Archetypes.WR_DEEP_THREAT) ? 10 : 0);
@@ -2079,7 +2092,7 @@ public class Game implements Serializable {
                             + wrYacBonus - getArchetypeDeepRecoveryBonus(selCB);
                 } else if (pos.equals("TE")) {
 
-                    yardsGain = (int) (((selQB.getRatPassPow()) + (selTE.getRatSpeed()) - (selLB.getRatSpeed())) * SimRandom.nextDouble() / PASS_DEPTH_DIVISOR * calls.depth() //STRATEGIES
+                    yardsGain = (int) (((selQB.getRatPassPow()) + (selTE.getRatSpeed()) - (selLB.getRatSpeed())) * throwDepth(SimRandom.nextDouble()) / PASS_DEPTH_DIVISOR * calls.depth() //STRATEGIES
                             + offense.getPlaybookOffense().getPassPotential() - defense.getPlaybookDefense().getPassCoverage());
                     //see if receiver can get yards after catch
                     escapeChance = ((selTE.getRatEvasion()) * 3 - selLB.getRatTackle() - topSafety(defense).ratOvr) * SimRandom.nextDouble()  //STRATEGIES
@@ -2087,15 +2100,13 @@ public class Game implements Serializable {
                             + getArchetypeYacBonus(selTE);
                 } else {
 
-                    yardsGain = (int) (((selQB.getRatPassPow()) + (selRB.getRatSpeed()) - (selLB.getRatSpeed())) * SimRandom.nextDouble() / PASS_DEPTH_DIVISOR * calls.depth() //STRATEGIES
+                    yardsGain = (int) (((selQB.getRatPassPow()) + (selRB.getRatSpeed()) - (selLB.getRatSpeed())) * throwDepth(SimRandom.nextDouble()) / PASS_DEPTH_DIVISOR * calls.depth() //STRATEGIES
                             + offense.getPlaybookOffense().getPassPotential() - defense.getPlaybookDefense().getPassCoverage()) - 2;  //subtract 2 for screen pass behind line of scrimmage
                     //see if receiver can get yards after catch
                     escapeChance = ((selRB.getRatEvasion()) * 3 - selLB2.getRatTackle() - topSafety(defense).ratOvr) * SimRandom.nextDouble()  //STRATEGIES
                             + offense.getPlaybookOffense().getPassPotential() - defense.getPlaybookDefense().getPassCoverage()
                             + getArchetypeYacBonus(selRB);
                 }
-
-                tape.airSpot(Math.min(gameYardLine + yardsGain, 109));
 
                 //BIG GAIN
                 if (escapeChance > 92 || SimRandom.nextDouble() > 0.95) {
@@ -2114,6 +2125,12 @@ public class Game implements Serializable {
                 if (escapeChance > 80 && SimRandom.nextDouble() < (PASS_BREAKAWAY_CHANCE + (attacking(offense) ? ATTACK_BREAKAWAY : 0) + (offense.getPlaybookOffense().getPassPotential() - defense.getPlaybookDefense().getPassCoverage()) / 200) * calls.passBreakaway()) {
                     yardsGain += openFieldYards(receiverSpeed(pos, selRB, selWR, selTE));
                 }
+
+                int overshoot = Math.max(0, gameYardLine + yardsGain - 100);
+                int caught = CatchPoint.depth(yardsGain - overshoot, pos, calls.offense, 31L * snapCount + yardsGain);
+                // A throw that would have carried past the goal line is often caught in the end zone.
+                if (overshoot > 0 && caught + 4 >= yardsGain - overshoot) caught = yardsGain;
+                tape.airSpot(Math.min(gameYardLine + caught, 109));
 
                 //add yardage
                 gameYardLine += yardsGain;
@@ -2621,6 +2638,25 @@ public class Game implements Serializable {
      */
     static double sackChance(int pressure) {
         return Math.max(0.01, Math.min(0.16, SACK_RATE * Math.exp((pressure - LEAGUE_PRESSURE) / SACK_PRESSURE_SCALE)));
+    }
+
+    /**
+     * Chance a dropback that is not a sack ends with the quarterback running: about 4% across the
+     * league, 1% for a statue and 8% or more for a runner. Pressure flushes him out. It used to take
+     * a sack he slipped out of, about one scramble every 14 team-games.
+     */
+    static double scrambleChance(int speed, int pressure) {
+        return Math.max(0.005, Math.min(0.14, SCRAMBLE_RATE + (speed - SCRAMBLE_SPEED) * 0.0017 + (pressure - LEAGUE_PRESSURE) * 0.0003));
+    }
+
+    /**
+     * How deep a throw goes for an even roll from 0 to 1: the same 0.5 on average as the roll itself,
+     * but three in twenty go well downfield. Even depths gave 8% of throws 20 yards or more
+     * (college teams manage about 12%).
+     */
+    static double throwDepth(double roll) {
+        if (roll < 0.85) return 0.91 * roll;
+        return 0.7735 + (roll - 0.85) / 0.15 * (DEPTH_TOP - 0.7735);
     }
 
     /**
@@ -3480,7 +3516,8 @@ public class Game implements Serializable {
      * touchdown and before the try. Going for two when it changes how many
      * scores the game is: up 1 (a field goal can't tie), up 5 (a TD and XP
      * can't beat you), up 12 (two TDs and XPs only tie), down 2 (tie), down 5
-     * (field goal ties), down 10 (one score). It used to fire only when down
+     * (field goal ties), down 10 (one score), and in the fourth quarter down 8 or,
+     * inside eight minutes, down 4. It used to fire only when down
      * exactly 2 inside five minutes, so regulation two-point tries never
      * happened (FBS sees ~0.4 a game).
      */
@@ -3491,6 +3528,13 @@ public class Game implements Serializable {
             case 1: case 5: case 12:
             case -2: case -5: case -10:
                 return true;
+            // Down 14 before the touchdown: a make means the next one wins it, a miss can be made
+            // good on the next try.
+            case -8:
+                return gameTime <= 900;
+            // A field goal then wins it instead of tying it.
+            case -4:
+                return gameTime <= 480;
             default:
                 return false;
         }

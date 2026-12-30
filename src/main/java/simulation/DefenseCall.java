@@ -8,9 +8,9 @@ public enum DefenseCall {
     STACK_BOX("Stack the box", "Stops the run. Open to play action", 0, 1, 1.15),
     RUN_BLITZ("Run blitz", "Stops runs cold or gives up a long one", 4, 1.5, 1.1),
     PASS_BLITZ("Pass blitz", "Rushes the passer. Open to screens", 14, 1.2, 1.1),
-    PRESS_MAN("Press man", "Take away the quick throw", 2, 1.1, 1.15),
+    PRESS_MAN("Press man", "No quick throws. Open to crossers", 2, 1.1, 1.15),
     COVER_2("Cover 2", "Crowds short throws. Open deep middle", 0, 1, 0.9),
-    QUARTERS("Quarters", "No long passes. Soft against the run", 0, 0.9, 0.7),
+    QUARTERS("Quarters", "No long passes. Soft underneath", 0, 0.9, 0.7),
     PREVENT("Prevent", "Nothing deep. Everything short is open", -10, 0.6, 0.3);
 
     private final String label;

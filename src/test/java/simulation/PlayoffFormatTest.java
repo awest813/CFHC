@@ -97,7 +97,9 @@ public class PlayoffFormatTest {
         league.userTeam = field.get(16);
         assertEquals("Next for you: " + field.get(15).getName() + " in the first round.",
                 SeasonPresentation.getNextActionHint(league));
-        league.userTeam = league.getTeamList().get(league.getTeamList().size() - 1);
+        // Somebody with neither a playoff place nor a bowl.
+        league.userTeam = league.getTeamList().stream().filter(t -> !field.contains(t) && java.util.Arrays.stream(league.bowlGames)
+                .noneMatch(g -> g != null && (g.homeTeam == t || g.awayTeam == t))).findFirst().orElseThrow();
         assertEquals("Your games are done. The postseason goes on without you.", SeasonPresentation.getNextActionHint(league));
     }
 
