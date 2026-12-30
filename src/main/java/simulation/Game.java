@@ -1982,6 +1982,7 @@ public class Game implements Serializable {
                 selRB.gameSim = 0;
                 tape.becomes(PlayRecord.Kind.SCRAMBLE);
                 rushPlay(offense, defense, selQB, selRB, selTE, selDL, selLB, selCB, selS2, selS);
+                return; // the run has had its time off the clock
             } else {
                 //sacked!
                 selDL.gameSim = selDL.getRatTackle() * SimRandom.nextDouble() * 100;
@@ -2002,6 +2003,7 @@ public class Game implements Serializable {
             selRB.gameSim = 0;
             tape.becomes(PlayRecord.Kind.SCRAMBLE);
             rushPlay(offense, defense, selQB, selRB, selTE, selDL, selLB, selCB, selS2, selS);
+            return; // the run has had its time off the clock
         } else {
 
             //Throw  Ball

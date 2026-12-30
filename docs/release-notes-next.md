@@ -14,7 +14,7 @@ Changes since v1.5.0. Version numbers are not bumped yet.
 - **Two-minute drills.** Teams that are behind, or driving before halftime, hurry and throw. Before, every offense let the clock
   run right to the end. A half can finish on a heave into the end zone, and a team backed up before halftime kneels.
 - **A truer clock.** Touchbacks and false starts take no time, a field goal takes five seconds instead of twenty, and a punt or
-  turnover stops the clock. A missed field goal goes over where it was snapped.
+  turnover stops the clock. A quarterback's scramble no longer costs two plays' worth of time. A missed field goal goes over where it was snapped.
 - **Loose balls.** Sacks can knock the ball out, and a fumble can be run back, sometimes for a touchdown. Pass interference is
   no longer called on punts, field goals or runs you call.
 - **Play calls follow real coaching** (desktop, Call the Plays). Crossers beat man coverage, quick throws beat quarters, a play

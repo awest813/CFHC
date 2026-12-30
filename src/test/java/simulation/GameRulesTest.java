@@ -313,7 +313,7 @@ public class GameRulesTest {
     @Test
     public void lastThrowOfAHalf_isAHeaveThatRarelyWorks() throws Exception {
         Game g = liveGame();
-        int caught = 0, picked = 0, elsewhere = 0;
+        int caught = 0, picked = 0, loose = 0;
         for (int i = 0; i < 400; i++) {
             g.homeScore = 17;
             g.awayScore = 21;
@@ -325,11 +325,12 @@ public class GameRulesTest {
             call(g, "lastThrow", homeTeam, awayTeam);
             if (g.homeScore > 17) caught++;
             else if (!g.gamePoss || g.awayScore > 21) picked++; // or run back to score, and kicked off again
-            else if (g.gameYardLine > 60) elsewhere++;
+            else if (g.gameYardLine > 60) loose++;
+            assertTrue("one play's time: " + g.gameTime, g.gameTime >= 6 - 2 * g.timePerPlay);
         }
         assertTrue("caught " + caught, caught > 15 && caught < 80);
         assertTrue("picked " + picked, picked > 40);
-        assertEquals("nobody is tackled short of the end zone", 0, elsewhere);
+        assertTrue("only a passer who gets away is tackled short of the end zone: " + loose, loose < 10);
     }
 
     @Test
