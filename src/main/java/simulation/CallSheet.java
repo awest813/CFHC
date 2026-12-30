@@ -176,6 +176,8 @@ public final class CallSheet {
             }
             default -> { }
         }
+        // A touchdown's line only says who scored.
+        if (p.result() == PlayRecord.Result.FUMBLED && p.touchdown()) text = "FUMBLE! " + text;
         return text.replaceFirst(" and was tackled by .*?FUMBLE! .*?fumbled on the run\\.", ". FUMBLE!")
                 .replaceAll("(\\d+:\\d\\d Q\\d|(TOP|BOT) OT\\d+) ", "");
     }
