@@ -80,8 +80,10 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
     private DesktopBulkSimulator bulkSimulator;
     private boolean bulkRunning;
     private static final String KEY_COACH_GAMES = "coachGamesLive";
+    private static final String KEY_CALL_PLAYS = "callThePlays";
     /** Whether the user's games stop for coaching decisions; kept between sessions. */
     private boolean interactiveCoaching = java.util.prefs.Preferences.userRoot().node(DesktopTheme.PREF_NODE).getBoolean(KEY_COACH_GAMES, false);
+    private boolean callingPlays = java.util.prefs.Preferences.userRoot().node(DesktopTheme.PREF_NODE).getBoolean(KEY_CALL_PLAYS, false);
 
     /** Tracks whether the league has been modified since the last save. */
     private boolean dirty = false;
@@ -370,6 +372,17 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
             installCoaching();
         });
         season.add(coachToggle);
+
+        JCheckBoxMenuItem callToggle = new JCheckBoxMenuItem("Call the Plays");
+        callToggle.setMnemonic(KeyEvent.VK_L);
+        callToggle.setToolTipText("Your games open in a window where you pick every play");
+        callToggle.setSelected(callingPlays);
+        callToggle.addActionListener(e -> {
+            callingPlays = callToggle.isSelected();
+            java.util.prefs.Preferences.userRoot().node(DesktopTheme.PREF_NODE).putBoolean(KEY_CALL_PLAYS, callingPlays);
+            installCoaching();
+        });
+        season.add(callToggle);
 
         JMenuItem offseasonHub = new JMenuItem("Offseason Hub\u2026");
         offseasonHub.setMnemonic(KeyEvent.VK_H);
@@ -1105,11 +1118,34 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
         selectScreen(selectedScreen);
     }
 
-    /** Stops the user's games for {@link CoachDecisionDialog}, except in a bulk simulation. */
+    /** Stops the user's games for {@link CoachDecisionDialog} or opens them in {@link PlayCallWindow}, except in a bulk simulation. */
     private void installCoaching() {
-        leagueCore.setGameCoachListener(interactiveCoaching
-                ? (game, checkpoint) -> bulkRunning ? null : CoachDecisionDialog.show(this, game, checkpoint)
-                : null);
+        leagueCore.setGameCoachListener(!interactiveCoaching && !callingPlays ? null : new simulation.GameCoachListener() {
+            private PlayCallWindow window;
+
+            @Override
+            public simulation.GameCoachPlan decide(simulation.Game game, Checkpoint checkpoint) {
+                if (bulkRunning || !interactiveCoaching) return null;
+                if (window == null) return CoachDecisionDialog.show(LeagueHomeView.this, game, checkpoint);
+                // Whoever calls the plays needs no fourth-down orders, and one who is skipping ahead no questions.
+                return checkpoint == Checkpoint.CRUNCH_TIME || window.isSkipping() ? null
+                        : CoachDecisionDialog.show(window, game, checkpoint);
+            }
+
+            @Override
+            public void play(simulation.Game game) {
+                if (bulkRunning || !callingPlays) return;
+                game.recordPlays();
+                game.kickOffGame();
+                window = new PlayCallWindow(LeagueHomeView.this, game);
+                try {
+                    window.setVisible(true);
+                    game.playGame(); // closed early: the staff finishes it without asking
+                } finally {
+                    window = null;
+                }
+            }
+        });
     }
 
     private void markDirty() {

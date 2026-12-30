@@ -29,4 +29,11 @@ public interface GameCoachListener {
      * @return the coach's plan, or {@code null} to defer to CPU logic
      */
     GameCoachPlan decide(Game game, Checkpoint checkpoint);
+
+    /**
+     * Before the user's game kicks off: play as much of it as you like, a snap at a time
+     * ({@link Game#kickOffGame}, {@link Game#callSheet}). Whatever is left when this returns is simulated.
+     */
+    default void play(Game game) {
+    }
 }

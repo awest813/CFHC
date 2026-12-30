@@ -7,7 +7,7 @@ its standing game plan.
 | Phase | What gets built | Done when |
 |---|---|---|
 | **1. Play-by-play engine** (done) | Games run one snap at a time (`Game.kickOffGame`, `playNext`) and can keep a `PlayRecord` of each play. | A game played snap by snap, recorded, matches one played in one go. |
-| **2. Play calling** | About 12 offensive and 8 defensive calls, punt, field goal, go for it, timeouts, "coach's pick", "sim to end", as a plain desktop window. Schemes decide which calls suit a team. | A full season game can be called, and no single call always wins. |
+| **2. Play calling** (done) | 12 offensive and 8 defensive calls, punt, field goal, kneel, timeouts, tempo, "Coach's pick", "Skip to the end", in a desktop window (Season menu, "Call the Plays"). Schemes decide which calls suit a team. | A full season game can be called, and no single call always wins. |
 | **3. Choreography** | Turns a `PlayRecord` into paths for 22 players and the ball. Shown first as a flat view from above, with dots. | Every kind of play looks right and ends at the engine's spot. |
 | **4. First 3D scene** | Field, simple players in school colors, ball, sideline and broadcast cameras. Runs and passes. | A full drive plays smoothly on an ordinary laptop. |
 | **5. Whole game** | Kicks, returns, turnovers, flags, overtime. Scoreboard, play-call panel, speed, skip. | Opening kickoff to final whistle. |
@@ -32,8 +32,27 @@ Phases 1 to 3 need no 3D and end in a playable flat version. Phase 4 is the poin
 - The sim rates twelve regulars a side; a `PlayRecord` shows eleven, leaving out one with no part in the play.
 - The engine does not say how far an incomplete pass went, or which way a run went. Phase 3 makes those up.
 
+- An uncalled snap ("Coach's pick") must stay exactly the ordinary simulation: every change a call makes goes through `CallMatchup`.
+
+## How calls are balanced
+
+`CallMatchup.TABLE` gives each pair of calls an edge in points. Scheme fit adds to it, and a call used more than
+about four times in fourteen loses some. The other staff picks before seeing the call, from the down and distance
+and from what the user has been calling. Measured over 2,000 to 3,000 games a strategy, average margin against an equal team:
+
+| Strategy | Margin |
+|---|---|
+| Coach's pick every snap | 0 |
+| Sensible, varied calls | about 0 |
+| Always the best answer to what the other staff leans to | +2.5 on offense, +1.5 on defense |
+| Random calls on offense | -4.6 |
+| Any two calls in turn (300 games each) | -3 to -30 |
+| The same call every snap | -12 to -35, except Base on defense, about -1 |
+
+Measure again after changing any number in `OffenseCall`, `DefenseCall`, `CallMatchup` or `CallSheet`.
+Not called by the user yet: two-point tries, onside kicks and the two-point overtimes. The staff decides those.
+
 ## Risks
 
-- **Balance:** picking plays could make winning too easy. Phase 2 needs thousands of simulated games per call.
 - **Believable movement:** the result is known before the snap, so players must move naturally towards it.
 - **Art:** models and animations have to be made, bought or found under a license that allows it.

@@ -75,6 +75,9 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
 - Snap by snap: `Game.playGame()` is `kickOffGame()` then `playNext()` until false. After `recordPlays()`, `takePlays()` gives a
   `PlayRecord` per play for a view to draw. A new kind of play needs `tape.snap` / `tape.end` calls; `PlayTape` must never use
   `SimRandom`. The desktop 3D game plan is in `docs/play-calling-3d-plan.md`.
+- Play calling (desktop, "Call the Plays"): `Game.callSheet()` holds the user's calls (`OffenseCall`, `DefenseCall`) and picks the
+  other staff's; `CallMatchup` is everything a call changes, and `NONE` must change nothing. `GameCoachListener.play` hands
+  `desktop.PlayCallWindow` the game before kickoff. The balance table is in the plan above: re-measure after changing a number.
 - History and awards: `simulation.RecordBook` arranges records (`RecordTable`), past seasons, leaders and the Hall of Fame;
   `AwardsView` is the awards page over `LeagueAwards`. `League.getYear()` moves on at the summary step, so date anything about
   the season just played with `League.lastSeason()`. Rename a school with `League.renameTeam`. Android lists of this kind are

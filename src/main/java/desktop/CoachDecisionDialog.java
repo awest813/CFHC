@@ -12,7 +12,6 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JDialog;
-import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.KeyStroke;
@@ -39,7 +38,7 @@ final class CoachDecisionDialog {
     record Form(JPanel page, GameCoachPlan plan) {
     }
 
-    static GameCoachPlan show(JFrame owner, Game game, GameCoachListener.Checkpoint checkpoint) {
+    static GameCoachPlan show(java.awt.Window owner, Game game, GameCoachListener.Checkpoint checkpoint) {
         Form form = form(game, checkpoint);
         JButton staff = new JButton("Leave it to the staff");
         DesktopTheme.styleSecondaryButton(staff);

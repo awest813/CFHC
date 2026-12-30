@@ -107,7 +107,7 @@ class GameStatRecorder {
                 game.awayScore += 6;
             }
         } else {
-            if (game.homeTeam.league.fullGameLog)
+            if (game.keepsFullLog())
                 if (selRB.gameSim >= selQB.gameSim) {
                     game.gameEventLog.append(game.getEventLog()).append(offense.getAbbr()).append(" RB ").append(selRB.name).append(" rushed ").append(Game.runYards(yardsGain)).append(" and was tackled by ").append(defender).append(".");
                 } else {
@@ -461,7 +461,7 @@ class GameStatRecorder {
             defender = ("S " + selS.name);
         }
 
-        if (game.homeTeam.league.fullGameLog)
+        if (game.keepsFullLog())
             game.gameEventLog.append(game.getEventLog()).append("SACK!\n").append(offense.getAbbr()).append(" QB ").append(selQB.name).append(
                     " was sacked for a loss of ").append(sackloss).append(" by ").append(defender).append(".");
 

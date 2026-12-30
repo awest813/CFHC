@@ -29,11 +29,14 @@ import positions.Player;
  * @param touchdown whether the play itself scored a touchdown, for either side
  * @param homeScore the score after the play
  * @param text      its lines in the play-by-play
+ * @param offenseCall what each side called, in a game the user calls; null when the staff ran its usual offense
+ * @param edge      how well the offense's call matched up, in points; below zero the defense had the better call
  */
 public record PlayRecord(Kind kind, Result result, int quarter, String clock, boolean homeBall, int down, int toGo,
                          int ballSpot, int airSpot, int endSpot, List<Player> offense, List<Player> defense,
                          Player passer, Player carrier, Player returner, Player defender,
-                         boolean touchdown, int homeScore, int awayScore, String text) {
+                         boolean touchdown, int homeScore, int awayScore, String text,
+                         OffenseCall offenseCall, DefenseCall defenseCall, double edge) {
 
     /** A spot the engine never works out, such as how far downfield an incomplete pass went. */
     public static final int UNKNOWN = Integer.MIN_VALUE;

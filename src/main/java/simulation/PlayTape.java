@@ -35,6 +35,7 @@ final class PlayTape {
     private Player carrier;
     private Player returner;
     private Player defender;
+    private CallMatchup calls = CallMatchup.NONE;
 
     PlayTape(Game game) {
         this.game = game;
@@ -81,6 +82,11 @@ final class PlayTape {
         carrier = null;
         returner = null;
         defender = null;
+        calls = CallMatchup.NONE;
+    }
+
+    void calls(CallMatchup matchup) {
+        calls = matchup;
     }
 
     @SafeVarargs
@@ -166,7 +172,8 @@ final class PlayTape {
         // A touchdown's line is only logged with the try after it.
         String text = touchdown ? game.tdInfo : game.gameEventLog.substring(logStart).trim();
         plays.add(new PlayRecord(kind, result, quarter, clock, homeBall, down, toGo, ballSpot, airSpot, endSpot,
-                eleven(offense, "RB", "WR"), eleven(defense, "CB", "LB"), passer, carrier, returner, defender, touchdown, game.homeScore, game.awayScore, text));
+                eleven(offense, "RB", "WR"), eleven(defense, "CB", "LB"), passer, carrier, returner, defender, touchdown, game.homeScore, game.awayScore, text,
+                calls.offense, calls.defense, calls.edge));
         kind = null;
     }
 }
