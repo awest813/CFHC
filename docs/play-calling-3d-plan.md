@@ -8,7 +8,7 @@ its standing game plan.
 |---|---|---|
 | **1. Play-by-play engine** (done) | Games run one snap at a time (`Game.kickOffGame`, `playNext`) and can keep a `PlayRecord` of each play. | A game played snap by snap, recorded, matches one played in one go. |
 | **2. Play calling** (done) | 12 offensive and 8 defensive calls, punt, field goal, kneel, timeouts, tempo, "Coach's pick", "Skip to the end", in a desktop window (Season menu, "Call the Plays"). Schemes decide which calls suit a team. | A full season game can be called, and no single call always wins. |
-| **3. Choreography** | Turns a `PlayRecord` into paths for 22 players and the ball. Shown first as a flat view from above, with dots. | Every kind of play looks right and ends at the engine's spot. |
+| **3. Choreography** (done) | `desktop.scene.Choreographer` turns a `PlayRecord` into a `PlayScene`: paths for 22 players and the ball. Shown as a view from above, with dots, after each call. | Every kind of play looks right and ends at the engine's spot. |
 | **4. First 3D scene** | Field, simple players in school colors, ball, sideline and broadcast cameras. Runs and passes. | A full drive plays smoothly on an ordinary laptop. |
 | **5. Whole game** | Kicks, returns, turnovers, flags, overtime. Scoreboard, play-call panel, speed, skip. | Opening kickoff to final whistle. |
 | **6. Animation and atmosphere** | Better models, throw / catch / tackle animations, stadiums, crowd, weather, sound, replays. | Good enough for store screenshots. |
@@ -30,8 +30,7 @@ Phases 1 to 3 need no 3D and end in a playable flat version. Phase 4 is the poin
 - Recording and drawing never draw from `SimRandom`. Variety in the scene needs its own random numbers.
 - Nothing else in the league may be simulated while a game is underway: all games share one random stream.
 - The sim rates twelve regulars a side; a `PlayRecord` shows eleven, leaving out one with no part in the play.
-- The engine does not say how far an incomplete pass went, or which way a run went. Phase 3 makes those up.
-
+- The engine does not say how far an incomplete pass went, or which way a run went. `Choreographer` makes those up, seeded by the play, so a replay looks the same.
 - An uncalled snap ("Coach's pick") must stay exactly the ordinary simulation: every change a call makes goes through `CallMatchup`.
 
 ## How calls are balanced
@@ -51,6 +50,16 @@ and from what the user has been calling. Measured over 2,000 to 3,000 games a st
 
 Measure again after changing any number in `OffenseCall`, `DefenseCall`, `CallMatchup` or `CallSheet`.
 Not called by the user yet: two-point tries, onside kicks and the two-point overtimes. The staff decides those.
+
+## How a play is acted out
+
+- `PlayScene` holds a position for every player and the ball each 0.05 seconds, in yards on the real field (the away
+  goal line is x = 0), plus the moments that matter (snap, throw, catch, hit, whistle). A 3D scene needs nothing else.
+- The ball carrier, passer and target follow a `Path` that ends at the engine's spot. The credited tackler has a place
+  to be at that exact time (`Man.meet`). Everyone else has a `Job` (block, rush, cover, run a route, pursue).
+- Kicks, flags and tries have no lineups in the record; those scenes use unnamed players (`Actor.player` is null).
+- One play's ball position across the field (`nextY`) sets up the next one, between the hash marks.
+- `ChoreographerTest` checks whole games: ends at the engine's spot, tackler there, no impossible speeds, nobody off the field.
 
 ## Risks
 

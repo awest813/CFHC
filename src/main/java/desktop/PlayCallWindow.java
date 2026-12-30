@@ -8,12 +8,20 @@ import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.GridLayout;
+import java.awt.SecondaryLoop;
 import java.awt.Window;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import java.util.prefs.Preferences;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -23,6 +31,8 @@ import javax.swing.JComponent;
 import javax.swing.JDialog;
 import javax.swing.JPanel;
 
+import desktop.scene.Choreographer;
+import desktop.scene.PlayScene;
 import simulation.BoxScoreView;
 import simulation.CallSheet;
 import simulation.DefenseCall;
@@ -38,6 +48,27 @@ import simulation.Team;
 final class PlayCallWindow extends JDialog {
 
     private static final int FEED = 40;
+    private static final String DOT = "   \u00b7   ";
+    private static final String KEY_WATCH = "watchPlays";
+
+    /** How plays are shown from above. */
+    private enum Watch {
+        NORMAL("Normal speed", 1), FAST("Fast", 2.5), OFF("Don't show", 1);
+
+        private final String label;
+        private final double speed;
+
+        Watch(String label, double speed) {
+            this.label = label;
+            this.speed = speed;
+        }
+
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
 
     private final Game game;
     private final CallSheet sheet;
@@ -56,19 +87,43 @@ final class PlayCallWindow extends JDialog {
     private final JButton end = new JButton("Skip to the end");
     private final JComboBox<CallSheet.Tempo> tempo = new JComboBox<>(CallSheet.Tempo.values());
     private final JCheckBox staffDefense = new JCheckBox("Staff calls the defense");
+    private final JComboBox<Watch> watch = new JComboBox<>(Watch.values());
+    private final JButton replay = new JButton("Replay");
+    private final PlayFieldView view;
+    /** Plays waiting to be shown, and what happens once they have been. */
+    private final Deque<PlayRecord> waiting = new ArrayDeque<>();
+    private Runnable shown;
+    private PlayRecord showing;
+    private boolean told;
+    private boolean replaying;
+    /** Everything since the last call, for a replay, and where its first ball was spotted. */
+    private final List<PlayRecord> latest = new ArrayList<>();
+    private double latestY = PlayScene.WIDTH / 2;
+    private double spotY = latestY;
+    /** The score as far as the user has seen. */
+    private int homeScore;
+    private int awayScore;
     private boolean skipping;
+    private boolean skipDrive;
 
     PlayCallWindow(Window owner, Game game) {
         super(owner, game.awayTeam.getName() + " at " + game.homeTeam.getName(), ModalityType.APPLICATION_MODAL);
         this.game = game;
         this.sheet = game.callSheet();
+        this.view = new PlayFieldView(game);
         DesktopTheme.styleDialogContentPane(getContentPane());
         DesktopTheme.applyWindowIcon(this);
         setContentPane(content());
         getRootPane().setDefaultButton(coach);
-        for (PlayRecord p : game.takePlays()) tell(p);
         sheet.advance();
+        List<PlayRecord> opening = game.takePlays();
         refresh();
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowOpened(WindowEvent e) {
+                show(opening, PlayCallWindow.this::proceed);
+            }
+        });
         setSize(1120, 800);
         setMinimumSize(new Dimension(980, 700));
         setLocationRelativeTo(owner);
@@ -77,6 +132,29 @@ final class PlayCallWindow extends JDialog {
     /** Whether the rest is being played without the user, so nothing should stop to ask. */
     boolean isSkipping() {
         return skipping || !isVisible();
+    }
+
+    /** Shows what has happened so far, before a question that comes in the middle of a snap. */
+    void catchUp() {
+        SecondaryLoop loop = getToolkit().getSystemEventQueue().createSecondaryLoop();
+        boolean[] over = {false};
+        show(game.takePlays(), () -> {
+            over[0] = true;
+            loop.exit();
+        });
+        if (!over[0]) loop.enter();
+    }
+
+    @Override
+    public void dispose() {
+        view.stop();
+        super.dispose();
+        waiting.clear();
+        showing = null;
+        Runnable after = shown;
+        shown = null;
+        // Lets a question waiting for its play go on; the rest has nobody left to see it.
+        if (after != null) after.run();
     }
 
     private JPanel content() {
@@ -90,12 +168,15 @@ final class PlayCallWindow extends JDialog {
         calls.add(offenseCalls(), "offense");
         calls.add(defenseCalls(), "defense");
         calls.add(over, "over");
+        calls.add(watching(), "watch");
         CustomCardPanel plays = Hud.card("Play by play", new JPanel(new BorderLayout()));
         plays.getContentArea().removeAll();
         javax.swing.JScrollPane scroll = Hud.scroll(feed);
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
+        if (scroll.getViewport().getView() instanceof JComponent inner) inner.setOpaque(false);
         plays.getContentArea().add(scroll, BorderLayout.CENTER);
+        plays.getContentArea().add(watchBar(), BorderLayout.SOUTH);
         plays.setPreferredSize(new Dimension(410, 100));
         JPanel middle = new JPanel(new BorderLayout(12, 0));
         middle.setOpaque(false);
@@ -104,6 +185,57 @@ final class PlayCallWindow extends JDialog {
         root.add(middle, BorderLayout.CENTER);
         root.add(footer(), BorderLayout.SOUTH);
         return root;
+    }
+
+    private JComponent watching() {
+        view.onFrame(() -> {
+            if (!told && view.time() >= view.whistle()) reveal();
+        });
+        view.setToolTipText("Click to go on");
+        view.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mousePressed(MouseEvent e) {
+                view.finish();
+            }
+        });
+        return view;
+    }
+
+    private JPanel watchBar() {
+        DesktopTheme.styleFormControl(watch);
+        watch.getAccessibleContext().setAccessibleName("Show plays");
+        watch.setToolTipText("How fast plays are shown from above");
+        String saved = preferences().get(KEY_WATCH, Watch.NORMAL.name());
+        for (Watch w : Watch.values()) if (w.name().equals(saved)) watch.setSelectedItem(w);
+        watch.addActionListener(e -> {
+            preferences().put(KEY_WATCH, speed().name());
+            if (speed() == Watch.OFF) skipShow();
+            else view.setSpeed(speed().speed);
+        });
+        DesktopTheme.styleHudQuickButton(replay, false);
+        replay.setToolTipText("Shows the last play again");
+        replay.addActionListener(e -> {
+            replaying = true;
+            spotY = latestY;
+            waiting.addAll(latest);
+            shown = this::proceed;
+            next();
+        });
+        JPanel bar = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        bar.setOpaque(false);
+        bar.setBorder(BorderFactory.createEmptyBorder(8, 0, 0, 0));
+        bar.add(Hud.muted("Show plays"));
+        bar.add(watch);
+        bar.add(replay);
+        return bar;
+    }
+
+    private static Preferences preferences() {
+        return Preferences.userRoot().node(DesktopTheme.PREF_NODE);
+    }
+
+    private Watch speed() {
+        return (Watch) watch.getSelectedItem();
     }
 
     private JPanel offenseCalls() {
@@ -157,9 +289,9 @@ final class PlayCallWindow extends JDialog {
 
     private JPanel footer() {
         DesktopTheme.stylePrimaryButton(coach);
-        coach.setToolTipText("The staff calls this one (Enter)");
         coach.addActionListener(e -> {
-            if (!game.isUnderway()) dispose();
+            if (showing != null) view.finish();
+            else if (!game.isUnderway()) dispose();
             else {
                 sheet.call((OffenseCall) null);
                 snap();
@@ -173,14 +305,18 @@ final class PlayCallWindow extends JDialog {
         DesktopTheme.styleHudQuickButton(drive, false);
         drive.setToolTipText("The staff calls the plays until the ball changes hands");
         drive.addActionListener(e -> {
-            boolean mine = sheet.onOffense();
-            leaveToStaff(() -> sheet.onOffense() == mine);
+            // A play on show may have ended its drive already.
+            PlayRecord last = latest.isEmpty() ? null : latest.get(latest.size() - 1);
+            skipDrive = showing == null || last.down() == 0 || last.homeBall() == sheet.homeBall();
+            if (showing != null) skipShow();
+            else proceed();
         });
         DesktopTheme.styleHudQuickButton(end, false);
         end.setToolTipText("The staff finishes the game");
         end.addActionListener(e -> {
             skipping = true;
-            leaveToStaff(() -> true);
+            if (showing != null) skipShow();
+            else proceed();
         });
         DesktopTheme.styleFormControl(tempo);
         tempo.getAccessibleContext().setAccessibleName("Tempo");
@@ -190,7 +326,7 @@ final class PlayCallWindow extends JDialog {
         staffDefense.setForeground(DesktopTheme.textPrimary());
         staffDefense.setFont(DesktopTheme.font(java.awt.Font.PLAIN, 12));
         staffDefense.addActionListener(e -> {
-            if (staffDefense.isSelected() && !sheet.onOffense()) leaveToStaff(() -> !sheet.onOffense());
+            if (showing == null) proceed();
         });
 
         JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
@@ -211,29 +347,104 @@ final class PlayCallWindow extends JDialog {
         return footer;
     }
 
-    /** Runs the snap just called, and the other side's plays when the staff has the defense. */
+    /** Runs the snap just called and shows it. */
     private void snap() {
-        play();
-        if (staffDefense.isSelected() && !sheet.onOffense()) leaveToStaff(() -> !sheet.onOffense());
-        else refresh();
+        latest.clear();
+        latestY = spotY;
+        show(play(), this::proceed);
     }
 
+    /** What comes after a play: the staff's plays when it has been left some, or the user's next call. */
+    private void proceed() {
+        if (skipping) leaveToStaff(() -> true);
+        if (skipDrive) {
+            boolean mine = sheet.onOffense();
+            leaveToStaff(() -> sheet.onOffense() == mine);
+            skipDrive = false;
+        }
+        if (game.isUnderway() && staffDefense.isSelected() && !sheet.onOffense()) {
+            sheet.call((DefenseCall) null);
+            snap();
+        } else {
+            refresh();
+        }
+    }
+
+    /** Plays on without showing it. */
     private void leaveToStaff(BooleanSupplier until) {
         while (game.isUnderway() && until.getAsBoolean()) {
             sheet.call((OffenseCall) null);
-            play();
+            latest.clear();
+            latestY = spotY;
+            for (PlayRecord p : play()) {
+                latest.add(p);
+                tell(p);
+            }
         }
+    }
+
+    private List<PlayRecord> play() {
+        game.playNext();
+        sheet.advance();
+        return game.takePlays();
+    }
+
+    // Showing plays -------------------------------------------------------------------------------
+
+    /** Shows the plays one after another, or just tells of them, and goes on with {@code after}. */
+    private void show(List<PlayRecord> plays, Runnable after) {
+        latest.addAll(plays);
+        if (speed() == Watch.OFF || isSkipping()) {
+            for (PlayRecord p : plays) tell(p);
+            after.run();
+            return;
+        }
+        waiting.addAll(plays);
+        shown = after;
+        next();
+    }
+
+    private void next() {
+        showing = waiting.poll();
+        if (showing == null) {
+            replaying = false;
+            Runnable after = shown;
+            shown = null;
+            if (after != null) after.run();
+            return;
+        }
+        PlayScene scene = Choreographer.stage(showing, spotY);
+        spotY = scene.nextY();
+        told = replaying;
+        refresh();
+        coach.requestFocusInWindow();
+        view.play(scene, speed().speed, () -> {
+            if (!told) reveal();
+            next();
+        });
+    }
+
+    /** The whistle: now the user may know. */
+    private void reveal() {
+        told = true;
+        tell(showing);
         refresh();
     }
 
-    private void play() {
-        game.playNext();
-        sheet.advance();
-        for (PlayRecord p : game.takePlays()) tell(p);
+    /** Goes straight to the end of everything waiting to be shown. */
+    private void skipShow() {
+        if (showing == null) return;
+        view.stop();
+        if (!told) tell(showing);
+        for (PlayRecord p : waiting) if (!replaying) tell(p);
+        waiting.clear();
+        next();
     }
 
     /** Puts a play on top of the list. */
     private void tell(PlayRecord p) {
+        homeScore = p.homeScore();
+        awayScore = p.awayScore();
         boolean mine = p.homeBall() == (sheet.team() == game.homeTeam);
         JPanel row = Hud.stack(2);
         String where = sheet.situation(p);
@@ -252,21 +463,38 @@ final class PlayCallWindow extends JDialog {
     }
 
     private void refresh() {
-        boolean on = game.isUnderway();
-        boolean mine = on && sheet.onOffense();
-        String note = !on ? "Final" : (mine ? "Your ball" : sheet.team() == game.homeTeam ? game.awayTeam.getAbbr() + " ball" : game.homeTeam.getAbbr() + " ball")
-                + "   \u00b7   " + sheet.clock() + "   \u00b7   " + sheet.situation() + "   \u00b7   Timeouts: " + sheet.timeouts();
+        boolean watched = showing != null;
+        boolean on = watched || game.isUnderway();
+        boolean home = watched ? showing.homeBall() : sheet.homeBall();
+        boolean mine = on && home == (sheet.team() == game.homeTeam);
+        if (!watched) {
+            homeScore = game.homeScore;
+            awayScore = game.awayScore;
+        }
+        String note = "Final";
+        if (on) {
+            boolean kickoff = watched && switch (showing.kind()) {
+                case KICKOFF, FREE_KICK, ONSIDE_KICK -> true;
+                default -> false;
+            };
+            note = (mine ? "Your" : (home ? game.homeTeam : game.awayTeam).getAbbr()) + (kickoff ? " kick" : " ball");
+            String where = watched ? sheet.situation(showing) : sheet.situation();
+            note += DOT + (watched ? showing.clock() : sheet.clock()) + (where.isEmpty() ? "" : DOT + where)
+                    + (watched ? "" : DOT + "Timeouts: " + sheet.timeouts());
+        }
         JPanel head = Hud.stack(8);
         head.add(MatchCards.header(game, HomeCards.record(game.awayTeam), HomeCards.record(game.homeTeam),
-                game.awayScore + "  \u2013  " + game.homeScore, note));
+                awayScore + "  \u2013  " + homeScore, note));
         head.add(field);
         top.removeAll();
-        top.add(Hud.card(on ? "Your call" : "Final", head));
+        top.add(Hud.card(replaying ? "Replay" : watched ? "On the field" : on ? "Your call" : "Final", head));
         field.repaint();
 
-        offense.forEach((c, b) -> show(b, c.label(), c.hint(), mine ? sheet.note(c) : "", mine && sheet.problem(c) == null));
-        defense.forEach((c, b) -> show(b, c.label(), c.hint(), on && !mine ? sheet.note(c) : "", true));
-        sides.show(calls, !on ? "over" : mine ? "offense" : "defense");
+        if (!watched) {
+            offense.forEach((c, b) -> show(b, c.label(), c.hint(), mine ? sheet.note(c) : "", mine && sheet.problem(c) == null));
+            defense.forEach((c, b) -> show(b, c.label(), c.hint(), on && !mine ? sheet.note(c) : "", true));
+        }
+        sides.show(calls, watched ? "watch" : !on ? "over" : mine ? "offense" : "defense");
 
         if (!on && over.getComponentCount() == 0) {
             BoxScoreView box = new BoxScoreView(game);
@@ -274,14 +502,16 @@ final class PlayCallWindow extends JDialog {
             over.add(Hud.card("Leaders", MatchCards.compare(box.leaders())));
         }
 
-        String noTimeout = on ? sheet.timeoutProblem() : "The game is over";
+        String noTimeout = watched ? "Wait for the play to end" : on ? sheet.timeoutProblem() : "The game is over";
         timeout.setEnabled(noTimeout == null);
         timeout.setToolTipText(noTimeout == null ? "Stop the clock. Your staff also calls them late in a half" : noTimeout);
         drive.setVisible(on);
         end.setVisible(on);
         tempo.setEnabled(on);
         staffDefense.setEnabled(on);
-        coach.setText(on ? "Coach's pick" : "Done");
+        coach.setText(watched ? "Next" : on ? "Coach's pick" : "Done");
+        coach.setToolTipText(watched ? "Goes to the end of this play (Enter)" : on ? "The staff calls this one (Enter)" : null);
+        replay.setEnabled(!watched && !latest.isEmpty());
 
         feed.removeAll();
         for (JComponent line : lines) feed.add(line);
@@ -328,11 +558,16 @@ final class PlayCallWindow extends JDialog {
                     g2.drawString(n, x - g2.getFontMetrics().stringWidth(n) / 2, h - 5);
                 }
             }
-            if (game.isUnderway()) {
-                boolean home = sheet.homeBall();
-                g2.setColor(new Color(0xFFD54A));
-                g2.fillRect((int) Math.round((110 - sheet.lineToGain()) * yard) - 1, 0, 3, h);
-                int x = (int) Math.round((110 - sheet.ballOn()) * yard);
+            PlayRecord p = showing;
+            if (p != null || game.isUnderway()) {
+                boolean home = p != null ? p.homeBall() : sheet.homeBall();
+                double gain = p == null ? 100 - sheet.lineToGain() : PlayScene.fieldX(p, Math.min(100, p.ballSpot() + p.toGo()));
+                double ball = p == null ? 100 - sheet.ballOn() : PlayScene.fieldX(p, p.ballSpot());
+                if (p == null || p.down() > 0) {
+                    g2.setColor(PlayFieldView.TO_GAIN);
+                    g2.fillRect((int) Math.round((10 + gain) * yard) - 1, 0, 3, h);
+                }
+                int x = (int) Math.round((10 + ball) * yard);
                 int way = home ? -1 : 1;
                 g2.setColor(Color.WHITE);
                 g2.fillPolygon(new int[]{x, x - way * 10, x - way * 10}, new int[]{h / 2 - 6, h / 2 - 13, h / 2 + 1}, 3);

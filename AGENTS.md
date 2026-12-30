@@ -78,6 +78,9 @@ Standard commands live in `README.md` and `build.gradle`; this section only cove
 - Play calling (desktop, "Call the Plays"): `Game.callSheet()` holds the user's calls (`OffenseCall`, `DefenseCall`) and picks the
   other staff's; `CallMatchup` is everything a call changes, and `NONE` must change nothing. `GameCoachListener.play` hands
   `desktop.PlayCallWindow` the game before kickoff. The balance table is in the plan above: re-measure after changing a number.
+- Showing plays (desktop): `desktop.scene.Choreographer.stage(record, y)` makes a `PlayScene` (22 players and the ball over time) that
+  ends where the engine said; `PlayFieldView` only draws it. It has its own seeded random numbers. `PlayCallWindow` tells a play's
+  result at its whistle, so anything new there must not give it away earlier; call `catchUp()` before asking something mid-snap.
 - History and awards: `simulation.RecordBook` arranges records (`RecordTable`), past seasons, leaders and the Hall of Fame;
   `AwardsView` is the awards page over `LeagueAwards`. `League.getYear()` moves on at the summary step, so date anything about
   the season just played with `League.lastSeason()`. Rename a school with `League.renameTeam`. Android lists of this kind are

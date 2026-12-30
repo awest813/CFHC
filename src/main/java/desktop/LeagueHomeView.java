@@ -1128,14 +1128,16 @@ public class LeagueHomeView extends JFrame implements DesktopRecruitingBudget.Li
                 if (bulkRunning || !interactiveCoaching) return null;
                 if (window == null) return CoachDecisionDialog.show(LeagueHomeView.this, game, checkpoint);
                 // Whoever calls the plays needs no fourth-down orders, and one who is skipping ahead no questions.
-                return checkpoint == Checkpoint.CRUNCH_TIME || window.isSkipping() ? null
-                        : CoachDecisionDialog.show(window, game, checkpoint);
+                if (checkpoint == Checkpoint.CRUNCH_TIME || window.isSkipping()) return null;
+                window.catchUp();
+                return window.isSkipping() ? null : CoachDecisionDialog.show(window, game, checkpoint);
             }
 
             @Override
             public void play(simulation.Game game) {
                 if (bulkRunning || !callingPlays) return;
                 game.recordPlays();
+                game.callSheet(); // before the kickoff, so that one is in the play-by-play too
                 game.kickOffGame();
                 window = new PlayCallWindow(LeagueHomeView.this, game);
                 try {
