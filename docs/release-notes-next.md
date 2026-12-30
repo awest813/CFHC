@@ -17,6 +17,9 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   turnover stops the clock. A quarterback's scramble no longer costs two plays' worth of time. A missed field goal goes over where it was snapped.
 - **Loose balls.** Sacks can knock the ball out, and a fumble can be run back, sometimes for a touchdown. Pass interference is
   no longer called on punts, field goals or runs you call.
+- **Fixed:** with promotion and relegation on and a playoff of 4 or 12 teams, the game crashed in the first offseason.
+- **Fixed at the end of a half:** no kickoff after a touchdown at 0:00, a trailing team uses its last timeout before time runs
+  out, a half cannot end on a foul by the defense, and late scores count in the right quarter.
 - **Play calls follow real coaching** (desktop, Call the Plays). Crossers beat man coverage, quick throws beat quarters, a play
   fake fools zones but not man, and man coverage gives the quarterback room to run.
 - **Plays look right.** Receivers run after the catch, passers wait for the route, backs help the line before going out.

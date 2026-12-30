@@ -5242,7 +5242,7 @@ public class Team {
     public void setTeamTODiff(int v) { this.teamTODiff = v; }
     public void addTeamTODiff(int v) { statsTracker.addTeamTODiff(v); }
     public int getTeamPrestige() { return teamPrestige; }
-    public void setTeamPrestige(int prestige) { this.teamPrestige = prestige; }
+    public void setTeamPrestige(int prestige) { this.teamPrestige = Math.max(0, prestige); }
     public int getTeamPrestigeStart() { return teamPrestigeStart; }
     public void setTeamPrestigeStart(int ps) { this.teamPrestigeStart = ps; }
     public void setTeamDiscipline(int d) { this.teamDiscipline = d; }

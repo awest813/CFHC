@@ -108,7 +108,7 @@ public class Game implements Serializable {
     /** Coin toss: whether the home team receives the opening kickoff (the other side gets the second half's). */
     private boolean homeReceivesOpening;
     /** Clock when the last touchdown was scored: the try after it counts in that quarter. */
-    private int touchdownClock;
+    private int touchdownPeriod;
     private boolean homeHalfAdjustment;
     private boolean awayHalfAdjustment;
 
@@ -641,7 +641,11 @@ public class Game implements Serializable {
         }
         tape.end(PlayRecord.Result.FLAG, gameYardLine);
         // A flag before the snap takes no time; the others are called once the play is under way.
-        if (!call.beforeSnap()) gameTime -= CHANGE_SECONDS;
+        if (!call.beforeSnap()) {
+            int left = !QT2 ? gameTime - 1800 : gameTime;
+            // A half cannot end on a foul by the defense.
+            gameTime -= call.onOffense() ? CHANGE_SECONDS : Math.min(CHANGE_SECONDS, Math.max(0, left - 1));
+        }
     }
 
     /** Small value object for one pre-snap penalty. */
@@ -928,7 +932,7 @@ public class Game implements Serializable {
 
     /** Whether the next {@link #playNext} is a snap a coach calls, rather than a change of ends or an overtime try. */
     boolean awaitsCall() {
-        boolean secondHalfKickoff = !playingOT && QT1 && !QT2 && gameTime < 1800;
+        boolean secondHalfKickoff = !playingOT && QT1 && !QT2 && gameTime <= 1800;
         return isUnderway() && gameDown <= 4 && !secondHalfKickoff && !(playingOT && numOT >= 3);
     }
 
@@ -1021,6 +1025,16 @@ public class Game implements Serializable {
             }
             for (int i = 0; i < allAwayPlayers.size(); ++i) {
                 allAwayPlayers.get(i).resetGameSimData();
+            }
+
+            // Every play needs somebody at each position; a loaded or edited roster may have a gap.
+            for (Team t : new Team[]{homeTeam, awayTeam}) {
+                for (String position : Team.RECRUIT_POSITIONS) {
+                    if (t.getPositionList(position).isEmpty()) {
+                        t.recruitWalkOns();
+                        break;
+                    }
+                }
             }
 
             toll = Injuries.beforeGame(homeTeam, awayTeam, isPostseason());
@@ -3065,7 +3079,7 @@ public class Game implements Serializable {
         gameYardLine = 97;
         gameDown = 1;
         gameYardsNeed = 3;
-        touchdownClock = gameTime; // the try is scored in this overtime
+        touchdownPeriod = playPeriod(); // the try is scored in this overtime
         attemptTwoPoint(offense, defense, "OVERTIME TWO-POINT TRY: " + offense.getAbbr() + " from the 3.");
         resetForOT();
     }
@@ -3195,10 +3209,14 @@ public class Game implements Serializable {
         PlayerReturner returner = selectReturner();
         int specialTeams = getSpecialTeamsD(offense);
         PlayerK kicker = kicker(offense);
+        if (timeIsUp()) {
+            gameYardLine = 35; // no kick, but the ball cannot stay in the end zone
+            return;
+        }
+        // A score on the last play of the first or third quarter: the kick opens the next one.
+        quarterCheck();
         gameYardLine = 65;
-
-        if (gameTime <= 0) return;
-        else {
+        {
             // Onside when trailing late (see wantsOnsideKick).
             if (kicker != null && wantsOnsideKick()) {
                 // Yes, do onside
@@ -3263,9 +3281,18 @@ public class Game implements Serializable {
         }
     }
 
+    /** Whether the half or the game has run out. There used to be a kickoff after a touchdown at 0:00 of the half. */
+    private boolean timeIsUp() {
+        return gameTime <= 0 || !QT2 && gameTime <= 1800;
+    }
+
     void freeKick(Team offense, Team defense) {
-        if (gameTime <= 0) return;
-        else {
+        if (timeIsUp()) {
+            gameYardLine = 20;
+            return;
+        }
+        quarterCheck();
+        {
             PlayerReturner returner = selectReturner();
             int specialTeams = getSpecialTeamsD(offense);
             PlayerK kicker = kicker(offense);
@@ -3565,7 +3592,8 @@ public class Game implements Serializable {
      * and a 95 kicked ~60.
      */
     static int puntDistance(int power) {
-        return 34 + (power - 85) / 2 + (int) (SimRandom.nextDouble() * 20);
+        // Even the worst leg kicks it forward.
+        return Math.max(12, 34 + (power - 85) / 2 + (int) (SimRandom.nextDouble() * 20));
     }
 
     /** Kickoff distance: 58-78 yards for an 80-power leg, a yard more per 4 points of power. */
@@ -3869,46 +3897,19 @@ public class Game implements Serializable {
     //CLOCK AND HEALTH MANAGEMENT
 
     private void addPointsQuarter(int points) {
-        if (points == 6) touchdownClock = gameTime;
-        addPointsQuarter(points, gameTime);
+        if (points == 6) touchdownPeriod = playPeriod();
+        addPointsIn(playPeriod(), points);
     }
 
     /** Points for the try after a touchdown, counted in the touchdown's quarter (it used to slip into the next one). */
     private void addTryPoints(int points) {
-        addPointsQuarter(points, touchdownClock);
+        addPointsIn(touchdownPeriod, points);
     }
 
-    private void addPointsQuarter(int points, int gameTime) {
+    /** By quarter, not by the clock: a score on a play that ran past 0:00 belongs to the quarter it began in. */
+    private void addPointsIn(int period, int points) {
         momentum.score(gamePoss, points);
-        if (gamePoss) {
-            //home poss
-            if (gameTime > 2700) {
-                homeQScore[0] += points;
-            } else if (gameTime > 1800) {
-                homeQScore[1] += points;
-            } else if (gameTime > 900) {
-                homeQScore[2] += points;
-            } else if (numOT == 0) {
-                homeQScore[3] += points;
-            } else {
-                if (3 + numOT < 10) homeQScore[3 + numOT] += points;
-                else homeQScore[9] += points;
-            }
-        } else {
-            //away
-            if (gameTime > 2700) {
-                awayQScore[0] += points;
-            } else if (gameTime > 1800) {
-                awayQScore[1] += points;
-            } else if (gameTime > 900) {
-                awayQScore[2] += points;
-            } else if (numOT == 0) {
-                awayQScore[3] += points;
-            } else {
-                if (3 + numOT < 10) awayQScore[3 + numOT] += points;
-                else awayQScore[9] += points;
-            }
-        }
+        (gamePoss ? homeQScore : awayQScore)[Math.min(9, period - 1)] += points;
     }
 
     void resetForOT() {
@@ -3974,9 +3975,9 @@ public class Game implements Serializable {
             // one (lines used to read "14:55 Q2" for the last play of Q1, then
             // the clock jumped back up to 15:00).
             int endedQuarter = 0;
-            if (!QT1 && gameTime < 2700) endedQuarter = 1;
-            else if (QT1 && !QT2 && gameTime < 1800) endedQuarter = 2;
-            else if (QT2 && !QT3 && gameTime < 900) endedQuarter = 3;
+            if (!QT1 && gameTime <= 2700) endedQuarter = 1;
+            else if (QT1 && !QT2 && gameTime <= 1800) endedQuarter = 2;
+            else if (QT2 && !QT3 && gameTime <= 900) endedQuarter = 3;
             if (endedQuarter > 0) return "0:00 Q" + endedQuarter;
             int qNum = (3600 - gameTime) / 900 + 1;
             int minTime;
@@ -4013,8 +4014,9 @@ public class Game implements Serializable {
         if (playingOT || gamePoss != possBefore || (offense == homeTeam) != gamePoss) return;
         int runoff = clockBefore - gameTime;
         if (runoff <= 20) return;
-        boolean endOfHalf = clockBefore <= 1860 && gameTime > 1800;
-        boolean endOfGame = clockBefore <= 180 && gameTime > 0;
+        // Also when the clock would have run out: teams used to end a half with timeouts in hand.
+        boolean endOfHalf = clockBefore <= 1860 && clockBefore > 1810;
+        boolean endOfGame = clockBefore <= 180 && clockBefore > 10;
         if (!endOfHalf && !endOfGame) return;
         Team defense = offense == homeTeam ? awayTeam : homeTeam;
         int margin = offense == homeTeam ? homeScore - awayScore : awayScore - homeScore;
@@ -4083,7 +4085,7 @@ public class Game implements Serializable {
         if (!attack && !controlling(offense) && tempo != CallSheet.Tempo.SLOW) return;
         if (gamePoss != possBefore || (offense == homeTeam) != gamePoss || clockBefore - gameTime <= timePerPlay) return;
         if (!attack) gameTime -= APPROACH_SECONDS;
-        else if (gameTime > 0) gameTime = Math.max(gameTime, Math.min(gameTime + APPROACH_SECONDS, lastLoggedClock));
+        else gameTime = Math.max(gameTime, Math.min(gameTime + APPROACH_SECONDS, lastLoggedClock));
     }
 
     int timeoutsLeft(Team t) {
@@ -4109,14 +4111,14 @@ public class Game implements Serializable {
     static final int KNEEL_RUNOFF = 40;
 
     private void quarterCheck() {
-        if (gameTime < 2700 && !QT1) {
+        if (gameTime <= 2700 && !QT1) {
             QT1 = true;
             //Set Player Fatigue +50
             recoup(true, 1);
             gameTime = 2700;
             gameEventLog.append("\n\n-- 2nd QUARTER --");
 
-        } else if (gameTime < 1800 && !QT2) {
+        } else if (gameTime <= 1800 && !QT2) {
             QT2 = true;
             //Set Player Fatigue to 100
             recoup(true, 2);
@@ -4163,7 +4165,7 @@ public class Game implements Serializable {
                 kickOff(awayTeam, homeTeam);
             }
 
-        } else if (gameTime < 900 && !QT3) {
+        } else if (gameTime <= 900 && !QT3) {
             QT3 = true;
             //Set Player Fatigue +50
             recoup(true, 3);

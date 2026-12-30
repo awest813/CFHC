@@ -4882,23 +4882,28 @@ Then conferences can see if they want to add them to their list if the teams mee
             }
         }
         for (int i = 1; i < confSize; ++i) {
-            if (conferences.get(i).getChampionshipGame() == null) {
-                // No title game this season: the top two in the standings go up.
-                ArrayList<Team> standings = conferences.get(i).titleStandings();
-                if (standings.size() < 2) standings = conferences.get(i).confTeams; // the rest are banned
-                promotedTeams.addAll(standings.subList(0, 2));
+            Game title = conferences.get(i).getChampionshipGame();
+            if (title != null && conferences.get(i).confTeams.contains(title.homeTeam)
+                    && conferences.get(i).confTeams.contains(title.awayTeam)) {
+                // Both finalists go up. They used to be looked for at a fixed place in the schedule,
+                // which the 14-week season moved: the offseason crashed.
+                promotedTeams.add(title.homeTeam);
+                promotedTeams.add(title.awayTeam);
                 continue;
             }
-            for (int t = 0; t < conferences.get(i).confTeams.size(); t++) {
-                if (conferences.get(i).confTeams.get(t).getGameSchedule().size() > 12 && conferences.get(i).confTeams.get(t).getGameSchedule().get(12).gameName.contains("CCG"))
-                    promotedTeams.add(conferences.get(i).confTeams.get(t));
-            }
+            // No title game this season: the top two in the standings go up.
+            ArrayList<Team> standings = conferences.get(i).titleStandings();
+            if (standings.size() < 2) standings = conferences.get(i).confTeams; // the rest are banned
+            promotedTeams.addAll(standings.subList(0, 2));
         }
 
         for (int i = 0; i < confSize; ++i) {
-            int size = conferences.get(i).confTeams.size();
-            relegatedTeams.add(conferences.get(i).confTeams.get(size - 1));
-            relegatedTeams.add(conferences.get(i).confTeams.get(size - 2));
+            // The bottom two in the standings; the list itself may be in another order after a load.
+            ArrayList<Team> standings = new ArrayList<>(conferences.get(i).confTeams);
+            standings.removeAll(promotedTeams);
+            Collections.sort(standings, new CompTeamConfWins());
+            relegatedTeams.add(standings.get(standings.size() - 1));
+            relegatedTeams.add(standings.get(standings.size() - 2));
         }
 
         //Remove more prestige from teams
@@ -4947,7 +4952,10 @@ Then conferences can see if they want to add them to their list if the teams mee
         //post news in News
         newsRealignment = string.toString();
         newsStories.get(currentWeek + 1).add("Promotion/Relegation Update>" + newsRealignment);
-        newsHeadlines.add("Promotion/Relegation Update>" + newsRealignment);
+        if (!promotedTeams.isEmpty()) {
+            newsHeadlines.add(promotedTeams.get(0).getName() + " and " + promotedTeams.get(1).getName()
+                    + " go up to the " + conferences.get(0).confName + ".");
+        }
     }
 
     /**
