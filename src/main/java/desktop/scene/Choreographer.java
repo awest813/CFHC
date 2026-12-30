@@ -1,6 +1,7 @@
 package desktop.scene;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
@@ -58,7 +59,8 @@ public final class Choreographer {
     /** Whom the defense is after, once it knows. */
     private Man carrier;
     private double known = Double.MAX_VALUE;
-    private boolean returned;
+    /** From when the other side has the ball to run back; kicks are blocked for that from the start. */
+    private double returned = Double.MAX_VALUE;
 
     private Choreographer(PlayRecord p, double spotY) {
         this.p = p;
@@ -192,6 +194,7 @@ public final class Choreographer {
     private List<Man> lineUpDefense(List<Man> off) {
         List<Man> def = side(p.defense(), DEFENSE, false, p.defender());
         DefenseCall call = p.defenseCall() == null ? DefenseCall.BASE : p.defenseCall();
+        coverOwnMan(off, def);
         List<Man> line = at(def, "DL");
         for (int i = 0; i < line.size(); i++) line.get(i).lineUp(los + 1, spotY + (i - (line.size() - 1) / 2.0) * 2.7);
         boolean blitz = call == DefenseCall.PASS_BLITZ || call == DefenseCall.RUN_BLITZ;
@@ -228,6 +231,18 @@ public final class Choreographer {
         // Near the goal line there is no depth to be had.
         for (Man m : def) if (m.x > 106) m.x = 106 + (m.x - 106) * 0.1;
         return def;
+    }
+
+    /** The cornerback in the play is the one across from the receiver in it. */
+    private void coverOwnMan(List<Man> off, List<Man> def) {
+        List<Man> corners = at(def, "CB");
+        int target = -1;
+        int own = -1;
+        List<Man> wide = at(off, "WR");
+        for (int i = 0; i < wide.size(); i++) if (p.carrier() != null && wide.get(i).player == p.carrier()) target = i;
+        for (int i = 0; i < corners.size(); i++) if (p.defender() != null && corners.get(i).player == p.defender()) own = i;
+        if (target < 0 || own < 0 || target >= corners.size() || target == own) return;
+        Collections.swap(def, def.indexOf(corners.get(own)), def.indexOf(corners.get(target)));
     }
 
     // Jobs ----------------------------------------------------------------------------------------
@@ -328,10 +343,24 @@ public final class Choreographer {
         }
     }
 
-    /** Be there when the ball carrier goes down, and give him the time it takes. */
-    private void tackle(Man tackler, Path run, double from) {
-        double far = Math.hypot(tackler.x - run.endX(), tackler.y - run.endY());
-        run.stretchTo(from + 0.35 + far / 7.6);
+    /** How long a tackler needs from the snap to somewhere. */
+    private static double needs(Man tackler, double x, double y) {
+        return 0.35 + tackler.distance(x, y) / 7.6;
+    }
+
+    /**
+     * Be there when the ball carrier goes down. A man too far off to make it lines up nearer, and if
+     * that is not enough the play after {@code keep} takes longer.
+     */
+    private void tackle(Man tackler, Path run, double from, double keep, boolean mayCheat) {
+        double late = from + needs(tackler, run.endX(), run.endY()) - run.endTime();
+        if (mayCheat && late > 0) {
+            double far = tackler.distance(run.endX(), run.endY());
+            double part = Math.min(Math.min(7, late * 7.6), far * 0.45) / Math.max(1, far);
+            tackler.x = Math.max(Math.min(tackler.x, los + 1.8), tackler.x + (run.endX() - tackler.x) * part);
+            tackler.y += (run.endY() - tackler.y) * part;
+        }
+        run.stretchTo(from + needs(tackler, run.endX(), run.endY()), keep);
         double dx = tackler.x - run.endX();
         double dy = tackler.y - run.endY();
         double d = Math.max(0.5, Math.hypot(dx, dy));
@@ -463,7 +492,7 @@ public final class Choreographer {
         Man tackler = null;
         if (!scored) {
             tackler = who(def, p.defender(), "LB");
-            tackle(tackler, runner.path, snap);
+            tackle(tackler, runner.path, snap, known, true);
         }
         bringDown(runner, tackler, runner.path.endTime());
     }
@@ -521,8 +550,12 @@ public final class Choreographer {
         // Whoever comes down with it instead has to get there too.
         Man picker = picked ? who(def, p.defender(), "CB") : null;
         double meet = Math.max(route.endTime(), early + flight);
-        if (picker != null) meet = Math.max(meet, snap + 0.4 + picker.distance(catchX, catchY) / 6.8);
-        route.stretchTo(meet);
+        if (picker != null) meet = Math.max(meet, snap + 0.3 + picker.distance(catchX, catchY) / 7.8);
+        // A catch without a yard after it needs its tackler there already: the passer waits for that.
+        else if (!miss && !p.touchdown() && p.defender() != null && Math.abs(stop() - catchX) < 4) {
+            meet = Math.max(meet, Math.min(snap + needs(who(def, p.defender(), "LB"), catchX, catchY), early + flight + 1.2));
+        }
+        route.stretchTo(meet, snap + 0.05);
         meet = route.endTime();
         double thrown = meet - flight;
 
@@ -587,6 +620,8 @@ public final class Choreographer {
             Man.Job after = pursue(0.2);
             m.job = (me, t) -> {
                 if (t > known) after.think(me, t);
+                // Held up at arm's length: he does not get there, or it would be a sack.
+                else if (me.distance(qb.x, qb.y) < 2) me.go(me.x, me.y, 0);
                 else me.go(qb.x, qb.y, t > thrown ? 0.4 : 1);
             };
         }
@@ -618,7 +653,7 @@ public final class Choreographer {
 
     /** An interception or a kick, brought back towards the line the other way. */
     private void runBack(Man by, List<Man> chasers, double from, double stop, Cue cue) {
-        returned = true;
+        returned = p.kind() == PlayRecord.Kind.PASS ? from : 0;
         carrier = by;
         known = from;
         hold(from, by);
@@ -645,7 +680,7 @@ public final class Choreographer {
             }
             if (tackler != null) {
                 tackler.path = null;
-                tackle(tackler, by.path, SET);
+                tackle(tackler, by.path, SET, from, false);
             }
         }
         bringDown(by, tackler, by.path.endTime());
@@ -661,13 +696,14 @@ public final class Choreographer {
         double stop = stop();
         double back = Math.min(los - 6.5, stop + 1);
         Path path = new Path(snap + 0.35, qb.x, qb.y).run(Math.max(-9, back), spotY + rnd(-1, 1), 4);
-        path.until(path.endTime() + rnd(0.3, 0.9));
+        double set = path.endTime();
+        path.until(set + rnd(0.3, 0.9));
         path.run(stop, inBounds(path.endY() + rnd(-2, 2)), 2.6);
         qb.path = path;
         carrier = qb;
         known = Double.MAX_VALUE;
         protect(off, def, qb, null, 12, Double.MAX_VALUE);
-        tackle(sacker, path, snap);
+        tackle(sacker, path, snap, set, true);
         bringDown(qb, sacker, path.endTime());
     }
 
@@ -1013,12 +1049,12 @@ public final class Choreographer {
                     double dx = m.toX - m.x;
                     double dy = m.toY - m.y;
                     double d = Math.hypot(dx, dy);
-                    double speed = Math.min(m.top() * m.pace * held(m), d * 4);
+                    double speed = Math.min(m.top() * m.pace * held(m, t), d * 4);
                     if (d > 0.05) {
                         wantX = dx / d * speed;
                         wantY = dy / d * speed;
                     }
-                    if (chases(m) && m.distance(carrier.x, carrier.y) < 1.7) {
+                    if (chases(m, t) && m.distance(carrier.x, carrier.y) < 1.7) {
                         wantX = carrier.vx * 0.35 + (m.x - carrier.x);
                         wantY = carrier.vy * 0.35 + (m.y - carrier.y);
                     }
@@ -1053,13 +1089,13 @@ public final class Choreographer {
     }
 
     /** After the ball without being the one who gets there: he comes close and misses. */
-    private boolean chases(Man m) {
-        return carrier != null && carrier != m && (returned ? m.offense != carrier.offense : !m.offense);
+    private boolean chases(Man m, double t) {
+        return carrier != null && carrier != m && (t >= returned ? m.offense != carrier.offense : !m.offense);
     }
 
     /** A man with a blocker on him gets nowhere fast. */
-    private double held(Man m) {
-        boolean blockable = returned ? carrier != null && m.offense != carrier.offense : !m.offense;
+    private double held(Man m, double t) {
+        boolean blockable = t >= returned ? carrier != null && m.offense != carrier.offense : !m.offense;
         if (!blockable) return 1;
         for (Man b : men) {
             if (b.offense != m.offense && b != carrier && !b.position.equals("QB") && b.distance(m.x, m.y) < 1.25) return 0.3;
@@ -1077,7 +1113,7 @@ public final class Choreographer {
                 double dy = b.y - a.y;
                 double d = Math.hypot(dx, dy);
                 // A tackle that is not going to be made stays out of reach.
-                double room = t > known && t < dead - 0.3 && (a == carrier && chases(b) || b == carrier && chases(a)) ? 1.25 : 0.9;
+                double room = t > known && t < dead - 0.3 && (a == carrier && chases(b, t) || b == carrier && chases(a, t)) ? 1.25 : 0.9;
                 if (d >= room) continue;
                 boolean aFixed = fixed(a, t);
                 boolean bFixed = fixed(b, t);

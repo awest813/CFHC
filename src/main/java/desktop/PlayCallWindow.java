@@ -69,7 +69,6 @@ final class PlayCallWindow extends JDialog {
         }
     }
 
-
     private final Game game;
     private final CallSheet sheet;
     private final JPanel top = new JPanel(new BorderLayout());
@@ -103,6 +102,10 @@ final class PlayCallWindow extends JDialog {
     /** The score as far as the user has seen. */
     private int homeScore;
     private int awayScore;
+    private String homeRecord;
+    private String awayRecord;
+    /** When the last show ended. */
+    private long showEnded = System.nanoTime() - 1_000_000_000L;
     private boolean skipping;
     private boolean skipDrive;
 
@@ -124,8 +127,9 @@ final class PlayCallWindow extends JDialog {
                 show(opening, PlayCallWindow.this::proceed);
             }
         });
-        setSize(1120, 800);
-        setMinimumSize(new Dimension(980, 700));
+        java.awt.Rectangle screen = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        setSize(Math.min(1120, screen.width), Math.min(800, screen.height));
+        setMinimumSize(new Dimension(Math.min(980, screen.width), Math.min(700, screen.height)));
         setLocationRelativeTo(owner);
     }
 
@@ -277,13 +281,15 @@ final class PlayCallWindow extends JDialog {
         return all;
     }
 
-    private static JButton callButton(Runnable action) {
+    private JButton callButton(Runnable action) {
         JButton b = new JButton();
         DesktopTheme.styleHudQuickButton(b, false);
         b.setFont(DesktopTheme.font(java.awt.Font.PLAIN, 12));
         b.setHorizontalAlignment(JButton.LEFT);
-        b.setPreferredSize(new Dimension(100, 56));
-        b.addActionListener(e -> action.run());
+        b.setPreferredSize(new Dimension(100, 44));
+        b.addActionListener(e -> {
+            if (!justShown()) action.run();
+        });
         return b;
     }
 
@@ -291,6 +297,7 @@ final class PlayCallWindow extends JDialog {
         DesktopTheme.stylePrimaryButton(coach);
         coach.addActionListener(e -> {
             if (showing != null) view.finish();
+            else if (justShown()) return;
             else if (!game.isUnderway()) dispose();
             else {
                 sheet.call((OffenseCall) null);
@@ -356,12 +363,12 @@ final class PlayCallWindow extends JDialog {
 
     /** What comes after a play: the staff's plays when it has been left some, or the user's next call. */
     private void proceed() {
-        if (skipping) leaveToStaff(() -> true);
-        if (skipDrive) {
+        if (skipDrive && !skipping) {
             boolean mine = sheet.onOffense();
             leaveToStaff(() -> sheet.onOffense() == mine);
             skipDrive = false;
         }
+        if (skipping) leaveToStaff(() -> true); // also when asked for during that drive
         if (game.isUnderway() && staffDefense.isSelected() && !sheet.onOffense()) {
             sheet.call((DefenseCall) null);
             snap();
@@ -408,6 +415,7 @@ final class PlayCallWindow extends JDialog {
         showing = waiting.poll();
         if (showing == null) {
             replaying = false;
+            showEnded = System.nanoTime();
             Runnable after = shown;
             shown = null;
             if (after != null) after.run();
@@ -422,6 +430,11 @@ final class PlayCallWindow extends JDialog {
             if (!told) reveal();
             next();
         });
+    }
+
+    /** A second click on "Next" or on the field must not make a call. */
+    private boolean justShown() {
+        return System.nanoTime() - showEnded < 400_000_000L;
     }
 
     /** The whistle: now the user may know. */
@@ -470,6 +483,8 @@ final class PlayCallWindow extends JDialog {
         if (!watched) {
             homeScore = game.homeScore;
             awayScore = game.awayScore;
+            homeRecord = HomeCards.record(game.homeTeam);
+            awayRecord = HomeCards.record(game.awayTeam);
         }
         String note = "Final";
         if (on) {
@@ -483,7 +498,7 @@ final class PlayCallWindow extends JDialog {
                     + (watched ? "" : DOT + "Timeouts: " + sheet.timeouts());
         }
         JPanel head = Hud.stack(8);
-        head.add(MatchCards.header(game, HomeCards.record(game.awayTeam), HomeCards.record(game.homeTeam),
+        head.add(MatchCards.header(game, awayRecord, homeRecord,
                 awayScore + "  \u2013  " + homeScore, note));
         head.add(field);
         top.removeAll();

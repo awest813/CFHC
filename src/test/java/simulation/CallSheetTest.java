@@ -183,4 +183,33 @@ public class CallSheetTest {
         assertEquals(1, hosted[0]);
         assertTrue(g.hasPlayed);
     }
+
+    @Test
+    public void story_saysEachThingOnce() {
+        League l = new PerfBenchmark(new FileSystemResourceProvider(System.getProperty("user.dir"))).newLeague(4713L);
+        l.fullGameLog = true;
+        int tries = 0;
+        int fumbles = 0;
+        for (int i = 0; i < 40; i += 2) {
+            Game g = new Game(l.getTeamList().get(i), l.getTeamList().get(i + 1), "OOC");
+            g.recordPlays();
+            g.playGame();
+            for (PlayRecord p : g.takePlays()) {
+                String story = CallSheet.story(p);
+                switch (p.kind()) {
+                    case EXTRA_POINT, TWO_POINT_PASS, TWO_POINT_RUN -> {
+                        tries++;
+                        assertFalse(story, story.isEmpty() || story.contains("TOUCHDOWN") || story.contains(" for a TD"));
+                    }
+                    default -> { }
+                }
+                if (p.result() == PlayRecord.Result.FUMBLED) {
+                    fumbles++;
+                    assertTrue(story, story.contains("FUMBLE!") && !story.contains("FIRST DOWN"));
+                }
+                assertFalse(story, story.matches(".*\\d:\\d\\d Q\\d.*"));
+            }
+        }
+        assertTrue(tries > 40 && fumbles > 0);
+    }
 }

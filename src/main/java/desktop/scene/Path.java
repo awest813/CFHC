@@ -50,10 +50,13 @@ final class Path {
         return this;
     }
 
-    /** Puts off the end by lengthening the last leg. */
-    void stretchTo(double t) {
-        double[] last = points.get(points.size() - 1);
-        last[0] = Math.max(last[0], t);
+    /** Puts off the end by slowing everything after {@code keep}, so that no single leg crawls. */
+    void stretchTo(double t, double keep) {
+        double end = endTime();
+        if (t <= end) return;
+        double from = Math.min(keep, points.get(points.size() - 2)[0]);
+        double by = (t - from) / (end - from);
+        for (double[] p : points) if (p[0] > from) p[0] = from + (p[0] - from) * by;
     }
 
     private double peak(double from) {

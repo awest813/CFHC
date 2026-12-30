@@ -15,7 +15,7 @@ public enum OffenseCall {
     READ_OPTION("Read option", "Your quarterback may keep it", Type.RUN, 0.01, 0.3, 1.2, 0, 1, 1, 1),
     QB_SNEAK("QB sneak", "One to three yards, no more", Type.RUN, 0, 0, 0, 0, 1, 1, 1),
     QUICK_PASS("Quick pass", "Short and safe, out before the rush", Type.PASS, 0, 0, 0.8, -14, 1.15, 0.65, 0.7),
-    SCREEN("Screen", "A short throw to the back. Hurts a blitz", Type.PASS, 0, 0, 1, -14, 1.18, 0.75, 1),
+    SCREEN("Screen", "A throw to the back. Hurts a blitz", Type.PASS, 0, 0, 1, -14, 1.18, 0.75, 1),
     CROSSERS("Crossing routes", "The all-round pass", Type.PASS, 0, 0, 1, 0, 1, 1, 1),
     TE_SEAM("Tight end seam", "Up the middle, between the safeties", Type.PASS, 0, 0, 1, 2, 0.95, 1.1, 1),
     PLAY_ACTION("Play action", "Fake the run, throw behind it", Type.PASS, 0, 0, 1.1, 5, 0.95, 1.2, 1),

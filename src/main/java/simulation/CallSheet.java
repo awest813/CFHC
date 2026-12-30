@@ -1,5 +1,6 @@
 package simulation;
 
+import positions.Player;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -94,7 +95,7 @@ public final class CallSheet {
     public String problem(OffenseCall call) {
         return switch (call) {
             case PUNT -> game.playingOT ? "No punts in overtime" : game.gameDown < 4 ? "Fourth down only" : null;
-            case FIELD_GOAL -> game.fgChanceFromSpot(team) > 0 ? null : "Out of your kicker's range";
+            case FIELD_GOAL -> game.fgChanceFromSpot(team) > 0 ? null : "Out of range";
             case KNEEL -> game.kneelMakesSense(team) ? null : "Only to run out the clock";
             default -> null;
         };
@@ -165,7 +166,18 @@ public final class CallSheet {
         String text = p.text().replaceAll("(?m)^\\s*\\[.*\\]\\s*$", "")
                 .replaceAll("(\\d+:\\d\\d Q\\d|(TOP|BOT) OT\\d+) [^\\n]{2,12}? \\d and \\w+ at \\d+ yard line\\.\\s*", "")
                 .replaceFirst("^\\s*(\\d+:\\d\\d Q\\d|(TOP|BOT) OT\\d+)\\s*", "");
-        return text.trim().replaceAll("\\s*\\n\\s*", " ");
+        text = text.trim().replaceAll("\\s*\\n\\s*", " ");
+        switch (p.kind()) {
+            case EXTRA_POINT, TWO_POINT_PASS, TWO_POINT_RUN -> {
+                // The log puts the touchdown before its try; it has had its own line.
+                Player by = p.passer() != null ? p.passer() : p.carrier();
+                int at = by == null ? -1 : text.lastIndexOf(by.name);
+                if (at > 0) text = text.substring(at);
+            }
+            default -> { }
+        }
+        return text.replaceFirst(" and was tackled by .*?FUMBLE! .*?fumbled on the run\\.", ". FUMBLE!")
+                .replaceFirst("(\\d+:\\d\\d Q\\d|(TOP|BOT) OT\\d+) (?=SAFETY!)", "");
     }
 
     /** "You: Power. Them: Stack the box. They were ready for it."; empty when nobody called the play. */
