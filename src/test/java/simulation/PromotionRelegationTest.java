@@ -8,6 +8,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 
 import static org.junit.Assert.assertEquals;
@@ -40,7 +41,9 @@ public class PromotionRelegationTest {
                     Game title = k.getChampionshipGame();
                     assertEquals(format.hasTitleGames(), title != null);
                     up.add(title == null ? new HashSet<>(k.titleStandings().subList(0, 2)) : Set.of(title.homeTeam, title.awayTeam));
-                    Collections.shuffle(k.confTeams); // as a loaded save might have it
+                    List<Team> standings = k.titleStandings();
+                    Collections.shuffle(k.confTeams, new Random(season)); // as a loaded save might have it
+                    assertEquals(standings.subList(0, 2), k.titleStandings().subList(0, 2));
                 }
                 PerfBenchmark.step(l, c);
                 for (int i = 0; i < tiers.size(); i++) {

@@ -710,12 +710,14 @@ public class Conference {
     }
 
     /**
-     * The race for the title: conference wins, then the game between two tied teams; three or more level
-     * go by the poll. Teams under a bowl ban are left out.
+     * The race for the title: conference wins, then the game between two tied teams; three or more level,
+     * and two that did not meet, go by the poll. Teams under a bowl ban are left out.
      */
     ArrayList<Team> titleStandings() {
         ArrayList<Team> teams = new ArrayList<>();
         for (Team t : confTeams) if (!t.isBowlBan()) teams.add(t);
+        // Two level teams that never met go by the poll, not by the order the list happens to be in.
+        Collections.sort(teams, new CompTeamPoll());
         Collections.sort(teams, new CompTeamConfWins());
         breakTies(teams, 0);
         breakTies(teams, 1);

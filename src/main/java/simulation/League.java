@@ -4901,6 +4901,7 @@ Then conferences can see if they want to add them to their list if the teams mee
             // The bottom two in the standings; the list itself may be in another order after a load.
             ArrayList<Team> standings = new ArrayList<>(conferences.get(i).confTeams);
             standings.removeAll(promotedTeams);
+            Collections.sort(standings, new CompTeamPoll());
             Collections.sort(standings, new CompTeamConfWins());
             relegatedTeams.add(standings.get(standings.size() - 1));
             relegatedTeams.add(standings.get(standings.size() - 2));
@@ -5333,6 +5334,7 @@ Then conferences can see if they want to add them to their list if the teams mee
         ArrayList<Team> confTeams = new ArrayList<>();
         for (Conference c : conferences) {
             confTeams.addAll(c.confTeams);
+            Collections.sort(confTeams, new CompTeamPoll());
             Collections.sort(confTeams, new CompTeamConfWins());
             confStandings.add(" ," + c.confName + " Conference, , ");
             Team t;

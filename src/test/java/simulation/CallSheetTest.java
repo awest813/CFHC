@@ -68,7 +68,8 @@ public class CallSheetTest {
                 assertNotNull(p.defenseCall());
                 assertEquals(p.toString(), call.isRun(), p.kind() == PlayRecord.Kind.RUN);
                 if (call == OffenseCall.QB_SNEAK) assertEquals("QB", p.carrier().position);
-                if (call == OffenseCall.SCREEN && p.kind() == PlayRecord.Kind.PASS && p.carrier() != null) {
+                if (call == OffenseCall.SCREEN && p.kind() == PlayRecord.Kind.PASS && p.carrier() != null
+                        && p.carrier() != p.passer()) { // a sack that knocked the ball loose
                     assertEquals("RB", p.carrier().position);
                 }
                 assertFalse(CallSheet.story(p), CallSheet.story(p).isEmpty() || CallSheet.story(p).contains("yard line. "));

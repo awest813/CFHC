@@ -7,7 +7,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import comparator.CompTeamConfWins;
 import comparator.CompTeamPoll;
 
 /**
@@ -189,9 +188,9 @@ public final class GameBoard {
                 set.add(of(c.getChampionshipGame(), c.confName));
                 continue;
             }
-            List<Team> byWins = new ArrayList<>(c.confTeams);
-            byWins.sort(new CompTeamPoll());
-            byWins.sort(new CompTeamConfWins());
+            // The rule that picks the finalists, bowl bans and ties included.
+            List<Team> byWins = c.titleStandings();
+            if (byWins.size() < 2) continue;
             projected.add(projection(c.confName, byWins.get(0), byWins.get(1)));
         }
         List<Section> out = new ArrayList<>();

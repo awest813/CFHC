@@ -13,6 +13,7 @@ import comparator.CompPlayer;
 import comparator.CompPlayerOVR;
 import comparator.CompRecruit;
 import comparator.CompTeamConfWins;
+import comparator.CompTeamPoll;
 import comparator.CompTeamPrestige;
 import staff.DC;
 import staff.HeadCoach;
@@ -3470,6 +3471,7 @@ public class Team {
         for (Conference c : league.getConferences()) {
             if (c.confName.equals(conference)) {
                 confTeams.addAll(c.confTeams);
+                Collections.sort(confTeams, new CompTeamPoll());
                 Collections.sort(confTeams, new CompTeamConfWins());
                 int confRank = 11;
                 for (int i = 0; i < confTeams.size(); ++i) {
