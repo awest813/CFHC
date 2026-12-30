@@ -23,7 +23,7 @@ Changes since v1.5.0. Version numbers are not bumped yet.
   out, a half cannot end on a foul by the defense, and late scores count in the right quarter.
 - **Schemes are easier to understand.** Each one is explained in a plain sentence, with a verdict in words ("Good choice"),
   what it beats, and where its points come from. The best for this week is listed first, and one press takes the staff's
-  advice. New: **Let the staff choose every week**, for coaches who would rather not think about schemes.
+  advice. On Android, tap a scheme for its details. New: **Let the staff choose every week**, for coaches who would rather not think about schemes.
 - **Scheme points were misleading.** They counted only the points you score, so they favored passing schemes, which also give
   the other team more of the ball. They now measure the final margin, and count your players and your quarterback's speed.
 - **Fairer schemes.** Bear Front and Zone Read were weak and Multiple 4-2-5 was strong. Every scheme now wins 48 to 52% of even games.

@@ -50,6 +50,14 @@ public class MatchdayPagesTest {
                 press(activity.getString(R.string.scheme_run));
                 assertNotEquals("the button changes the offense", before, user.getPlaybookOffNum());
                 capture("matchday_schemes_changed");
+                View row = null;
+                androidx.recyclerview.widget.RecyclerView list = top().findViewById(R.id.listViewTeamRankings);
+                for (int i = 0; i < list.getChildCount(); i++) if (list.getChildAt(i).isClickable()) row = list.getChildAt(i);
+                assertNotNull("a scheme opens its details", row);
+                row.performClick();
+                ShadowLooper.idleMainLooper();
+                capture("matchday_scheme_details");
+                close();
                 close();
 
                 assertTrue(GamedayPlanDialogController.load(activity).isEmpty());

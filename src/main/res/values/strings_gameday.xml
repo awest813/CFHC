@@ -36,6 +36,7 @@
     <string name="scheme_offense">Offense</string>
     <string name="scheme_defense">Defense</string>
     <string name="scheme_run">Run it</string>
+    <string name="scheme_more">Tap a scheme to see what it beats and where its points come from.</string>
     <string name="scheme_advice">Your staff\'s advice</string>
     <string name="scheme_use">Use it</string>
     <string name="scheme_running">Running now</string>
